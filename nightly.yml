@@ -1,0 +1,60 @@
+name: Update What to watch
+on:
+  schedule:
+    - cron: "40 3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+  actions: write
+concurrency:
+  group: what-to-watch
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Load last night's data
+        run: |
+          mkdir -p store
+          if git ls-remote --exit-code --heads origin data >/dev/null; then
+            git fetch --depth 1 origin data
+            git archive FETCH_HEAD | tar -x -C store
+          fi
+      - name: Collect titles and scores
+        run: |
+          if [ "$EVENT" = "push" ] && [ -f store/data.json ]; then echo "App files changed; keeping last night's data"; else node collect.mjs store; fi
+        env:
+          TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          OMDB_KEY: ${{ secrets.OMDB_KEY }}
+          EVENT: ${{ github.event_name }}
+      - name: Save the data
+        run: |
+          [ -f store/data.json ] || exit 0
+          cd store && rm -rf .git && git init -q -b data && git add -A
+          git -c user.name="watch-bot" -c user.email="watch-bot@users.noreply.github.com" commit -q -m "Nightly data"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+          rm -rf .git
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Build the site
+        run: |
+          mkdir site && cp index.html sw.js icon.png site/
+          if [ -f store/data.json ]; then cp -r store/data.json store/d site/; fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+      - name: Keep the nightly schedule switched on
+        continue-on-error: true
+        run: gh workflow enable nightly.yml -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
