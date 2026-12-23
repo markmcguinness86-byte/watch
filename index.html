@@ -18,7 +18,7 @@ h1{font-size:34px;margin-bottom:12px}
 h2{font-size:22px;margin:26px 0 10px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .seg{display:flex;background:var(--none);border-radius:11px;padding:3px;flex:1 1 220px}
-.seg button{flex:1;min-height:40px;border-radius:8px;font-weight:600;font-size:15px;padding:0 8px;color:var(--soft)}
+.seg button{flex:1 1 auto;min-height:40px;border-radius:8px;font-weight:600;font-size:15px;padding:0 8px;color:var(--soft)}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink)}
 .fld{min-height:46px;border:1px solid var(--line);background:var(--card);border-radius:11px;padding:0 12px;width:100%}
 .half{flex:1 1 130px;width:auto;min-width:0}
@@ -34,12 +34,15 @@ img.po{padding:0;font-size:0}
 .m{font-size:14.5px;color:var(--soft);margin-top:3px}
 .m b{color:var(--ink);font-weight:600}
 /* the ticket: three scores, torn along two perforations */
-.tk{display:inline-grid;grid-template-columns:repeat(3,68px);margin-top:9px;color:var(--tink)}
-.tk span{background:var(--tick);height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:11.5px;position:relative;
+.tk{display:inline-grid;grid-template-columns:repeat(2,minmax(0,112px));margin-top:9px;color:var(--tink);position:relative;z-index:1;max-width:100%}
+.tk>*{text-decoration:none;color:inherit;background:var(--tick);height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:12.5px;position:relative;
  -webkit-mask:radial-gradient(circle 4px at 0 0,#0000 98%,#000) 0 0/51% 51% no-repeat,radial-gradient(circle 4px at 100% 0,#0000 98%,#000) 100% 0/51% 51% no-repeat,radial-gradient(circle 4px at 0 100%,#0000 98%,#000) 0 100%/51% 51% no-repeat,radial-gradient(circle 4px at 100% 100%,#0000 98%,#000) 100% 100%/51% 51% no-repeat}
-.tk span+span{border-left:1.5px dashed color-mix(in srgb,var(--tink) 45%,transparent)}
+.tk>*+*{border-left:1.5px dashed color-mix(in srgb,var(--tink) 45%,transparent)}
 .tk b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-.tk .no{background:var(--none);color:var(--nink)}
+.tk .no{background:var(--none);color:var(--nink)}.tk .low{background:color-mix(in srgb,var(--tick) 38%,var(--none));color:var(--ink)}
+.row{position:relative}.open{text-align:left;padding:0;width:100%}.open::after{content:'';position:absolute;inset:0}
+.verd{display:grid;grid-template-columns:repeat(2,minmax(0,112px));font-size:13px;color:var(--soft);margin-top:5px;gap:0}.verd span{padding-right:6px}
+.cap{font-size:14px;color:var(--soft);margin:-2px 0 12px}.sub{font-size:14px;color:var(--soft);margin:8px 0 0}fieldset .rg{margin-top:4px}
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
 nav button{flex:1;max-width:180px;min-height:52px;border-radius:11px;font-weight:600;font-size:15px;color:var(--soft)}
 nav button[aria-current=page]{background:var(--green);color:var(--on)}
@@ -64,10 +67,10 @@ fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}legend,.lb{font-weight:6
 .foot{font-size:13.5px;color:var(--soft);margin:28px 0 12px;max-width:70ch}.foot a{color:inherit}
 </style></head><body>
 <main>
-<section id="vnew"><h1>New to you</h1><div class="bar"><div class="seg" data-seg="ntype"></div><div class="seg" data-seg="ngood"></div></div><div id="nnote"></div><div id="nlist"></div></section>
+<section id="vnew"><h1>New to you</h1><div class="bar"><div class="seg" data-seg="ntype"></div><div class="seg" data-seg="scope"></div></div><div class="bar"><div class="seg" data-seg="ngood" style="flex-basis:100%"></div></div><p class="cap" id="ncap"></p><div id="nnote"></div><div id="nlist"></div></section>
 <section id="vbrowse" hidden><h1>Browse</h1>
  <div class="bar"><input class="fld" id="q" type="search" placeholder="Search titles" aria-label="Search titles" autocomplete="off"></div>
- <div class="bar"><div class="seg" data-seg="type"></div></div>
+ <div class="bar"><div class="seg" data-seg="type"></div><div class="seg" data-seg="scope"></div></div>
  <div class="bar"><select class="fld half" id="sort" aria-label="Sort by"></select><button class="btn half" id="fbtn"></button></div>
  <p class="count" id="bcount" aria-live="polite"></p><div class="rows" id="blist"></div><div id="more" style="height:1px"></div></section>
 <section id="vlist" hidden><h1>My list</h1><div class="bar"><div class="seg" data-seg="ltab"></div></div><div id="llist"></div>
@@ -78,52 +81,69 @@ fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}legend,.lb{font-weight:6
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 1, 23 December 2026';
+const VERSION='Version 2, 23 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const F0={svc:[],rt:0,mc:0,im:0,g:[],len:0,year:0,eng:0,hide:0};
-let D=null,items=[],byKey={},F={...F0,...load('w_f',{})},U={view:'new',ntype:'all',ngood:'all',type:'all',sort:'date',ltab:'want',...load('w_u',{})},L=load('w_l',{}),shown=0,res=[];
+const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,g:[],len:0,year:0,eng:0,hide:0};
+let D=null,items=[],byKey={},F={...F0,...load('w_f',{})},U={view:'new',ntype:'all',ngood:'all',scope:'mine',type:'all',sort:'date',ltab:'want',...load('w_u',{})},L=load('w_l',{}),shown=0,res=[],MINE=0;
+if(U.sort==='im')U.sort='date';if(U.ngood==='good')U.ngood='all';delete F.im;
 const saveU=()=>save('w_u',U),saveF=()=>save('w_f',F);
 const saveL=()=>{if(!save('w_l',L))alert('This device refused to save your list. Check that Safari is not in Private Browsing.')};
-const SEG={ntype:[['all','All'],['m','Films'],['t','TV']],type:[['all','All'],['m','Films'],['t','TV']],ngood:[['all','Everything'],['good','Well reviewed']],ltab:[['want','To watch'],['seen','Watched']]};
-const SORT=[['date','Newest release'],['old','Oldest release'],['rt','Rotten Tomatoes'],['mc','Metacritic'],['im','IMDb'],['add','Latest arrivals'],['pop','Most popular'],['title','A to Z']];
-const LINK={netflix:q=>'https://www.netflix.com/search?q='+q,prime:q=>'https://www.primevideo.com/search?phrase='+q,apple:q=>'https://tv.apple.com/search?term='+q,iplayer:q=>'https://www.bbc.co.uk/iplayer/search?q='+q,disney:()=>'https://www.disneyplus.com/',paramount:()=>'https://www.paramountplus.com/',itv:()=>'https://www.itv.com/',c4:()=>'https://www.channel4.com/',c5:()=>'https://www.channel5.com/'};
+const SEG={ntype:[['all','All'],['m','Films'],['t','TV']],type:[['all','All'],['m','Films'],['t','TV']],scope:[['mine','My services'],['all','All services']],ngood:[['all','Everything'],['rt','Fresh'],['mc','Favourable'],['both','Both']],ltab:[['want','To watch'],['seen','Watched']]};
+const SORT=[['date','Newest release'],['old','Oldest release'],['rt','Rotten Tomatoes'],['mc','Metacritic'],['best','Best on both'],['add','Latest arrivals'],['pop','Most popular'],['title','A to Z']];
+const LINK={netflix:q=>'https://www.netflix.com/search?q='+q,prime:q=>'https://www.primevideo.com/search?phrase='+q,apple:q=>'https://tv.apple.com/search?term='+q,iplayer:q=>'https://www.bbc.co.uk/iplayer/search?q='+q,disney:()=>'https://www.disneyplus.com/',paramount:()=>'https://www.paramountplus.com/',itv:()=>'https://www.itv.com/',c4:()=>'https://www.channel4.com/',c5:()=>'https://www.channel5.com/',hbo:()=>'https://www.hbomax.com/',hulu:()=>'https://www.hulu.com/',peacock:()=>'https://www.peacocktv.com/',starz:()=>'https://www.starz.com/',amc:()=>'https://www.amcplus.com/',mgm:()=>'https://www.mgmplus.com/',britbox:()=>'https://www.britbox.com/',criterion:()=>'https://www.criterionchannel.com/',now:()=>'https://www.nowtv.com/',mubi:()=>'https://mubi.com/'};
 const dt=(d,o)=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',o),long=d=>dt(d,{day:'numeric',month:'short',year:'numeric'});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const mins=n=>n<60?n+'m':Math.floor(n/60)+'h'+(n%60?' '+n%60+'m':'');
-const good=x=>x.rt>=75||x.mc>=65||(x.rt==null&&x.mc==null&&x.im>=7.3);
+// Each site's own bands. Certified Fresh also needs top critics, which the data does not include.
+const cert=x=>x.rt>=75&&x.rtn>=(x.type==='t'?20:40);
+const RT={'':['Any'],fresh:['Fresh',x=>x.rt>=60],cert:['Likely Certified Fresh',cert]},MC={'':['Any'],fav:['Generally favourable',x=>x.mc>=61],acc:['Universal acclaim',x=>x.mc>=81]};
+const PASS={all:()=>true,rt:RT.fresh[1],mc:MC.fav[1],both:x=>x.rt>=60&&x.mc>=61};
+const CAP={all:'',rt:'Fresh on Rotten Tomatoes: 60% or more of reviews are positive.',mc:'Generally favourable or better on Metacritic: 61 or more.',both:'Fresh on Rotten Tomatoes and generally favourable on Metacritic.'};
+const rtWord=x=>x.rt==null?'':cert(x)?'Likely Certified Fresh':x.rt>=60?'Fresh':'Rotten',mcWord=x=>x.mc==null?'':x.mc>=81?'Universal acclaim':x.mc>=61?'Generally favourable':x.mc>=40?'Mixed or average':x.mc>=20?'Generally unfavourable':'Overwhelming dislike';
+const good=x=>x.rt>=75||x.mc>=61,mineOn=x=>x.mask&MINE,added=x=>U.scope==='mine'?x.add:x.add>x.add2?x.add:x.add2;
+const page=(x,site)=>{const u=site==='rt'?x.rtu:x.mcu,b=site==='rt'?'https://www.rottentomatoes.com':'https://www.metacritic.com';
+ if(!u)return b+(site==='rt'?'/search?search=':'/search/')+encodeURIComponent(x.title);
+ if(/^https:\/\//.test(u))return u.startsWith(b+'/')?u:b;const p=u.replace(/^\/+/,''),pre=site==='rt'?(x.type==='t'?'tv/':'m/'):(x.type==='t'?'tv/':'movie/');return b+'/'+(/^(m|tv|movie)\//.test(p)?p:pre+p)};
 const onSvc=x=>D.services.filter((s,i)=>x.mask&1<<i);
 function meta(x){const a=[];if(x.type==='t'){a.push('Series');if(x.sn>1)a.push('season '+x.sn)}else a.push('Film');if(x.rel)a.push(long(x.rel));if(x.len)a.push(mins(x.len)+(x.type==='t'?' episodes':''));return a.join(', ')}
 const poster=(x,w)=>x.p?`<img class="po" loading="lazy" src="https://image.tmdb.org/t/p/${w}${E(x.p)}" alt="">`:`<span class="po">No poster</span>`;
-const cell=(v,l,suf='')=>`<span class="${v==null?'no':''}"><b>${v==null?'–':v+suf}</b>${l}</span>`;
-const ticket=x=>`<span class="tk" role="img" aria-label="Rotten Tomatoes ${x.rt==null?'no score':x.rt+'%'}, Metacritic ${x.mc??'no score'}, IMDb ${x.im??'no score'}">${cell(x.rt,'Tomatoes','%')}${cell(x.mc,'Metacritic')}${cell(x.im==null?null:x.im.toFixed(1),'IMDb')}</span>`;
-function row(x){const l=L[x.k],s=onSvc(x).map(s=>s.name).join(', ')||'Not on your services now';
- return `<button class="row" data-k="${x.k}">${poster(x,'w185')}<span><span class="t">${E(x.title)}</span><span class="m" style="display:block">${E(meta(x))}</span><span class="m" style="display:block"><b>${E(s)}</b></span>${ticket(x)}${l?.r?`<span class="m" style="display:block">You gave it ${l.r}/10</span>`:''}</span></button>`}
+const stub=(x,site,all)=>{const v=x[site],n=site==='rt'?'Rotten Tomatoes':'Metacritic',ok=site==='rt'?v>=60:v>=61,c=v==null?'no':ok?'':'low',h=`<b>${v==null?'–':v+(site==='rt'?'%':'')}</b>${n}`;
+ return v==null&&!all?`<span class="${c}">${h}</span>`:`<a class="${c}" target="_blank" rel="noopener" href="${E(page(x,site))}" aria-label="${n}, ${v==null?'no score':v+(site==='rt'?'%':' out of 100')}. Open its page">${h}</a>`};
+const ticket=(x,all)=>`<span class="tk">${stub(x,'rt',all)}${stub(x,'mc',all)}</span>`;
+function where(x){const s=onSvc(x),a=s.filter(v=>!v.other).map(v=>v.name).join(', '),b=s.filter(v=>v.other).map(v=>v.name).join(', ');
+ return a?`<b>${E(a)}</b>${b&&U.scope==='all'?', also '+E(b):''}`:b?`${E(b)} (not one of yours)`:'Not on any listed service now'}
+function row(x){const l=L[x.k];
+ return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.r?`<div class="m">You gave it ${l.r}/10</div>`:''}</div></div>`}
 function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const k=e.dataset.seg;e.innerHTML=SEG[k].map(([v,n])=>`<button data-sv="${v}" aria-pressed="${U[k]===v}">${n}</button>`).join('')})}
 function filt(){const q=$('#q').value.trim().toLowerCase(),y=today(),nf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');const nq=nf(q);
- let m=0;D.services.forEach((s,i)=>{if(!F.svc.length||F.svc.includes(s.k))m|=1<<i});
+ let m=0;D.services.forEach((s,i)=>{if(F.svc.length?F.svc.includes(s.k):U.scope==='all'||!s.other)m|=1<<i});
+ const rtOn=F.rtT||F.rt,mcOn=F.mcT||F.mc,rp=x=>F.rtT?RT[F.rtT][1](x):x.rt>=F.rt,mp=x=>F.mcT?MC[F.mcT][1](x):x.mc>=F.mc,rev=x=>rtOn&&mcOn?(F.any?rp(x)||mp(x):rp(x)&&mp(x)):rtOn?rp(x):mcOn?mp(x):true;
  const from=F.year?String(new Date().getFullYear()-F.year+1):'';
- let r=items.filter(x=>(U.type==='all'||x.type===U.type)&&x.mask&m&&(!nq||nf(x.title.toLowerCase()).includes(nq))&&(!F.rt||x.rt>=F.rt)&&(!F.mc||x.mc>=F.mc)&&(!F.im||x.im>=F.im)&&(!F.g.length||F.g.some(g=>x.g.includes(g)))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
- const s=U.sort,num=k=>(a,b)=>(b[k]??-1)-(a[k]??-1)||b.pop-a.pop,str=k=>(a,b)=>a[k]<b[k]?1:a[k]>b[k]?-1:b.pop-a.pop;
- if(s==='date')r=r.filter(x=>x.rel<=y);
- r.sort(s==='date'?str('rel'):s==='old'?(a,b)=>a.rel<b.rel?-1:a.rel>b.rel?1:0:s==='add'?(a,b)=>a.add<b.add?1:a.add>b.add?-1:str('rel')(a,b):s==='title'?(a,b)=>a.title.localeCompare(b.title,'en'):num(s));return r}
-const nF=()=>(F.svc.length?1:0)+(F.rt?1:0)+(F.mc?1:0)+(F.im?1:0)+(F.g.length?1:0)+(F.len?1:0)+(F.year?1:0)+(F.eng?1:0)+(F.hide?1:0);
+ let r=items.filter(x=>(U.type==='all'||x.type===U.type)&&x.mask&m&&(!nq||nf(x.title.toLowerCase()).includes(nq))&&rev(x)&&(!F.g.length||F.g.some(g=>x.g.includes(g)))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
+ const s=U.sort,num=k=>(a,b)=>(b[k]??-1)-(a[k]??-1)||(b[k+'n']||0)-(a[k+'n']||0)||b.pop-a.pop,str=k=>(a,b)=>a[k]<b[k]?1:a[k]>b[k]?-1:b.pop-a.pop;
+ if(s==='date')r=r.filter(x=>x.rel<=y);if(s==='best')r=r.filter(x=>x.best!=null);
+ r.sort(s==='date'?str('rel'):s==='old'?(a,b)=>a.rel<b.rel?-1:a.rel>b.rel?1:0:s==='add'?(a,b)=>added(a)<added(b)?1:added(a)>added(b)?-1:str('rel')(a,b):s==='title'?(a,b)=>a.title.localeCompare(b.title,'en'):num(s));return r}
+const nF=()=>(F.svc.length?1:0)+(F.rtT||F.rt?1:0)+(F.mcT||F.mc?1:0)+(F.g.length?1:0)+(F.len?1:0)+(F.year?1:0)+(F.eng?1:0)+(F.hide?1:0);
 function browse(){res=filt();shown=0;$('#blist').innerHTML='';const n=res.length.toLocaleString('en-GB');$('#bcount').textContent=res.length?n+(res.length===1?' title':' titles'):'Nothing matches. Lower a minimum score or clear a filter.';$('#fbtn').textContent=nF()?`Filters (${nF()})`:'Filters';$('#fshow').textContent=res.length?`Show ${n}`:'No matches';more()}
 function more(){if(!D||shown>=res.length)return;$('#blist').insertAdjacentHTML('beforeend',res.slice(shown,shown+=40).map(row).join(''))}
-function news(){const T=today(),ok=x=>(U.ntype==='all'||x.type===U.ntype)&&(U.ngood==='all'||good(x)),lim=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
- const arr=items.filter(x=>x.add>=lim&&x.add),young=arr.length<12;let h='',note='';
- if(young){note='Tracking of new arrivals has just started. Until there are enough to show, these are the latest releases on your services.'}
- const a=arr.filter(ok);const by={};a.forEach(x=>(by[x.add]??=[]).push(x));
+function news(){const T=today(),ok=x=>(U.ntype==='all'||x.type===U.ntype)&&PASS[U.ngood](x)&&(U.scope==='all'||mineOn(x)),lim=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
+ const arr=items.filter(x=>added(x)&&added(x)>=lim),young=arr.length<12;let h='',note='';
+ if(young){note='Tracking of new arrivals has just started. Until there are enough to show, these are the latest releases.'}
+ const a=arr.filter(ok);const by={};a.forEach(x=>(by[added(x)]??=[]).push(x));
  Object.keys(by).sort().reverse().forEach(d=>{const l=by[d].sort((p,q)=>(good(q)-good(p))||q.pop-p.pop);h+=`<h2>${d===T?'Arrived today':'Arrived '+dt(d,{weekday:'long',day:'numeric',month:'long'})}</h2><div class="rows">${l.slice(0,30).map(row).join('')}</div>`;if(l.length>30)h+=`<p class="count" style="margin-top:10px">And ${l.length-30} more. In Browse, sort by Latest arrivals to see them all.</p>`});
- if(young){const l=items.filter(x=>ok(x)&&x.rel<=T&&!x.add).sort((p,q)=>p.rel<q.rel?1:p.rel>q.rel?-1:q.pop-p.pop).slice(0,60);if(l.length)h+=`<h2>Latest releases</h2><div class="rows">${l.map(row).join('')}</div>`}
- $('#nnote').innerHTML=(note?`<p class="note">${note}</p>`:'')+D.notes.map(n=>`<p class="note">${E(n)}</p>`).join('');
+ if(young){const l=items.filter(x=>ok(x)&&x.rel<=T&&!added(x)).sort((p,q)=>p.rel<q.rel?1:p.rel>q.rel?-1:q.pop-p.pop).slice(0,60);if(l.length)h+=`<h2>Latest releases</h2><div class="rows">${l.map(row).join('')}</div>`}
+ $('#ncap').textContent=CAP[U.ngood];$('#nnote').innerHTML=(note?`<p class="note">${note}</p>`:'')+D.notes.map(n=>`<p class="note">${E(n)}</p>`).join('');
  $('#nlist').innerHTML=h||'<p class="note">Nothing here yet. Try Everything, or switch between films and TV.</p>'}
 function list(){const ks=Object.keys(L).filter(k=>L[k].s===U.ltab).sort((a,b)=>L[b].t-L[a].t);
  $('#llist').innerHTML=ks.length?`<div class="rows">${ks.map(k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]})).join('')}</div>`:`<p class="note">${U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it too.'}</p>`}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(D.genres).sort((a,b)=>a[1].localeCompare(b[1]));
- $('#fbody').innerHTML=`<fieldset><legend>Services</legend><div class="chips">${D.services.filter(s=>s.n).map(s=>tog('svc',s.k,s.name,F.svc.includes(s.k))).join('')}</div></fieldset>
- <fieldset><legend>Score at least</legend>${rg('rt','Rotten Tomatoes',95,5,'%')}${rg('mc','Metacritic',95,5,'')}${rg('im','IMDb',9,.5,'')}</fieldset>
+ $('#fbody').innerHTML=`<fieldset><legend>Your services</legend><div class="chips">${D.services.filter(s=>s.n&&!s.other).map(s=>tog('svc',s.k,s.name,F.svc.includes(s.k))).join('')}</div></fieldset>
+ ${D.services.some(s=>s.n&&s.other)?`<fieldset><legend>Other services</legend><div class="chips">${D.services.filter(s=>s.n&&s.other).map(s=>tog('svc',s.k,s.name,F.svc.includes(s.k))).join('')}</div></fieldset>`:''}
+ <fieldset><legend>Rotten Tomatoes</legend><div class="chips">${Object.entries(RT).map(([v,a])=>tog('rtT',v,a[0],F.rtT===v&&(v||!F.rt))).join('')}</div>${rg('rt','Or at least',95,5,'%')}<p class="sub">Fresh is 60% or more. Likely Certified Fresh is 75% or more from at least 40 reviews, or 20 for TV. The official badge also needs top critics, which this data doesn't show.</p></fieldset>
+ <fieldset><legend>Metacritic</legend><div class="chips">${Object.entries(MC).map(([v,a])=>tog('mcT',v,a[0],F.mcT===v&&(v||!F.mc))).join('')}</div>${rg('mc','Or at least',95,5,'')}<p class="sub">Generally favourable is 61 or more. Universal acclaim is 81 or more.</p></fieldset>
+ <fieldset><legend>If you set both</legend><div class="chips">${tog('any',0,'Must pass both',!F.any)}${tog('any',1,'Either is enough',F.any)}</div></fieldset>
  <fieldset><legend>Released</legend><div class="chips">${[[0,'Any time'],[1,'This year'],[2,'Last 2 years'],[5,'Last 5 years'],[10,'Last 10 years']].map(([v,n])=>tog('year',v,n,F.year===v)).join('')}</div></fieldset>
  <fieldset><legend>Film length</legend><div class="chips">${[[0,'Any'],[95,'Up to 1h 35m'],[120,'Up to 2h'],[150,'Up to 2h 30m']].map(([v,n])=>tog('len',v,n,F.len===v)).join('')}</div></fieldset>
  <fieldset><legend>Genre</legend><div class="chips">${gs.map(([i,n])=>tog('g',i,n,F.g.includes(+i))).join('')}</div></fieldset>
@@ -131,32 +151,35 @@ function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" a
 let cur=null;
 async function detail(k){const x=cur=byKey[k]||{...L[k]?.x,k,mask:0,g:[]};$('#tdk').textContent=x.type==='t'?'Series':'Film';draw(x);if(!$('#td').open)$('#td').showModal();$('#tbody').scrollTop=0;
  if(!x.d)try{const r=await fetch(`d/${+k.slice(1)%64}.json`);x.d=(await r.json())[k]||[]}catch{x.err=1}if(cur===x)draw(x)}
-function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.title),tm=`https://www.themoviedb.org/${x.type==='t'?'tv':'movie'}/${x.k.slice(1)}/watch?locale=`;
- $('#tbody').innerHTML=`<div class="top">${poster(x,'w342')}<div><div class="t">${E(x.title)}</div><p class="m" style="margin-top:6px">${E(meta(x))}</p>${x.g.length?`<p class="m" style="margin-top:3px">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}${ticket(x)}</div></div>
+function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.title),tm=`https://www.themoviedb.org/${x.type==='t'?'tv':'movie'}/${x.k.slice(1)}/watch?locale=`,loc=(s.find(v=>!v.other&&!v.uk)&&'IT')||(s.find(v=>!v.other)&&'GB')||s[0]?.r||'IT';
+ $('#tbody').innerHTML=`<div class="top">${poster(x,'w342')}<div><div class="t">${E(x.title)}</div><p class="m" style="margin-top:6px">${E(meta(x))}</p>${x.g.length?`<p class="m" style="margin-top:3px">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}${ticket(x,1)}<div class="verd"><span>${rtWord(x)}${x.rtn?`<br>${x.rtn} reviews`:''}</span><span>${mcWord(x)}${x.mcn?`<br>${x.mcn} reviews`:''}</span></div></div></div>
  <div class="act"><button class="btn ${l?.s==='want'?'':'pri'}" data-a="want">${l?.s==='want'?'Remove from my list':'Add to my list'}</button><button class="btn" data-a="seen">${l?.s==='seen'?'Mark as not watched':'Mark as watched'}</button></div>
  ${l?.s==='seen'?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rate="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
  ${d[0]?`<p>${E(d[0])}</p>`:x.err?'<p>The description needs a connection.</p>':''}${d[1]?.length?`<p>${x.type==='t'?'Created':'Directed'} by ${E(d[1].join(' and '))}</p>`:''}${d[2]?.length?`<p>With ${E(d[2].join(', '))}</p>`:''}${d[3]?`<p>Original title: ${E(d[3])}</p>`:''}
- <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}</a>`).join('')}</div>`:'<p style="margin-top:0">Not on your services now.</p>'}
- <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+(s.length&&s.every(v=>v.uk)?'GB':'IT')}">Check availability on TMDB</a></p>`}
+ <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${v.other?` (${v.r==='US'?'US':'UK'}, not yours)`:''}</a>`).join('')}</div>`:'<p style="margin-top:0">Not on any listed service now.</p>'}
+ <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>`}
 function mark(a){const x=cur,l=L[x.k];if(l?.s===a)delete L[x.k];else{const{k,d,err,mask,g,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),x:keep}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
-function upd(x){document.querySelectorAll(`main .row[data-k="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
+function upd(x){document.querySelectorAll(`main .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
 function view(v){U.view=v;saveU();['new','browse','list'].forEach(n=>$('#v'+n).hidden=n!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
 function all(){segs();news();browse();list();
- const left=D.total-D.checked;$('#foot').innerHTML=`Updated ${new Date(D.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. ${left>200?`Scores checked for ${D.checked.toLocaleString('en-GB')} of ${D.total.toLocaleString('en-GB')} titles so far, with up to 950 more each night. `:''}Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>, scores from OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB. ${VERSION}.`}
+ const left=D.total-D.checked;$('#foot').innerHTML=`Updated ${new Date(D.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. ${left>200?`Scores checked for ${D.checked.toLocaleString('en-GB')} of ${D.total.toLocaleString('en-GB')} titles so far. `:''}Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>, scores and review counts from MDBList and OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB. ${VERSION}.`}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){if(e.target.tagName==='DIALOG')e.target.close();return}const d=t.dataset;
  if(d.v){view(d.v);return}if('close'in d){t.closest('dialog').close();return}if(!D)return;
- if(d.k)detail(d.k);else if(d.sv){const k=t.parentNode.dataset.seg;U[k]=d.sv;saveU();segs();k==='type'?browse():k==='ltab'?list():news()}
- else if(d.f){const k=d.f;if(k==='svc'||k==='g'){const v=k==='g'?+d.val:d.val;F[k]=F[k].includes(v)?F[k].filter(z=>z!==v):[...F[k],v]}else if(k==='eng'||k==='hide')F[k]=F[k]?0:1;else F[k]=+d.val;saveF();t.closest('.chips').querySelectorAll('button').forEach(b=>{const q=b.dataset;b.setAttribute('aria-pressed',q.f==='g'?F.g.includes(+q.val):q.f==='svc'?F.svc.includes(q.val):F[q.f]===+q.val)});browse()}
+ if(d.k)detail(d.k);else if(d.sv){const k=t.parentNode.dataset.seg;U[k]=d.sv;saveU();segs();k==='type'?browse():k==='ltab'?list():k==='scope'?(news(),browse(),list()):news()}
+ else if(d.f){const k=d.f;if(k==='svc'||k==='g'){const v=k==='g'?+d.val:d.val;F[k]=F[k].includes(v)?F[k].filter(z=>z!==v):[...F[k],v]}else if(k==='eng'||k==='hide')F[k]=F[k]?0:1;else if(k==='rtT'||k==='mcT'){F[k]=d.val;F[k.slice(0,2)]=0}else F[k]=+d.val;saveF();if(k==='rtT'||k==='mcT'){const y=$('#fbody').scrollTop;filters();$('#fbody').scrollTop=y;$(`[data-f=${k}][data-val="${d.val}"]`).focus();browse();return}t.closest('.chips').querySelectorAll('button').forEach(b=>{const q=b.dataset;b.setAttribute('aria-pressed',q.f==='g'?F.g.includes(+q.val):q.f==='svc'?F.svc.includes(q.val):F[q.f]===+q.val)});browse()}
  else if(d.a)mark(d.a);else if(d.rate){const l=L[cur.k];l.r=l.r===+d.rate?0:+d.rate;saveL();draw(cur);list();upd(cur)}
  else if(t.id==='fbtn'){filters();$('#fd').showModal()}else if(t.id==='fclear'){F={...F0,svc:[],g:[]};saveF();filters();browse()}
  else if(t.id==='exp'){const f=new File([JSON.stringify(L)],'what-to-watch-backup.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
  else if(t.id==='imp')$('#impf').click()});
-document.addEventListener('input',e=>{if(!D)return;const r=e.target.dataset.r;if(r){F[r]=+e.target.value;e.target.nextElementSibling.textContent=F[r]?F[r]+(r==='rt'?'%':''):'Any';clearTimeout(more.t);more.t=setTimeout(()=>{saveF();browse()},120)}else if(e.target.id==='q'){clearTimeout(more.t);more.t=setTimeout(browse,150)}});
+document.addEventListener('input',e=>{if(!D)return;const r=e.target.dataset.r;if(r){F[r]=+e.target.value;F[r+'T']='';document.querySelectorAll(`[data-f=${r}T]`).forEach(b=>b.setAttribute('aria-pressed',!b.dataset.val&&!F[r]));e.target.nextElementSibling.textContent=F[r]?F[r]+(r==='rt'?'%':''):'Any';clearTimeout(more.t);more.t=setTimeout(()=>{saveF();browse()},120)}else if(e.target.id==='q'){clearTimeout(more.t);more.t=setTimeout(browse,150)}});
 $('#sort').innerHTML=SORT.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('#sort').value=U.sort;$('#sort').onchange=e=>{U.sort=e.target.value;saveU();if(D)browse()};
 $('#impf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());const ok=Object.entries(j).filter(([k,v])=>/^[mt]\d+$/.test(k)&&['want','seen'].includes(v?.s)&&v.x?.title);if(!ok.length)throw 0;ok.forEach(([k,v])=>L[k]=v);saveL();list();alert(`Restored ${ok.length} titles.`)}catch{alert('That file is not a What to watch backup.')}e.target.value=''};
 new IntersectionObserver(e=>{if(e[0].isIntersecting)more()},{rootMargin:'900px'}).observe($('#more'));
 async function get(){try{const r=await fetch('data.json');if(!r.ok)throw r.status;D=await r.json();
- items=D.items.map(a=>({k:a[0],type:a[0][0],title:a[1],rel:a[4]||a[2],sn:a[3],len:a[5],g:a[6],mask:a[7],p:a[8],rt:a[9],mc:a[10],im:a[11],pop:a[12],add:a[13],lang:a[14]}));byKey=Object.fromEntries(items.map(x=>[x.k,x]));all()}
+ items=D.items.map(a=>({k:a[0],type:a[0][0],title:a[1],rel:a[4]||a[2],sn:a[3],len:a[5],g:a[6],mask:a[7],p:a[8],rt:a[9],mc:a[10],pop:a[12],add:a[13],lang:a[14],add2:a[15]||'',rtn:a[16]||0,mcn:a[17]||0,rtu:a[18]||'',mcu:a[19]||''}));
+ MINE=D.services.reduce((m,s,i)=>s.other?m:m|1<<i,0);
+ // Best on both: where a title stands on each site, averaged, so neither scale dominates
+ const two=items.filter(x=>x.rt!=null&&x.mc!=null),st=k=>{const c=Array(102).fill(0);two.forEach(x=>c[x[k]+1]++);for(let i=1;i<102;i++)c[i]+=c[i-1];return v=>(c[v]+c[v+1])/2},pr=st('rt'),pm=st('mc');two.forEach(x=>x.best=pr(x.rt)+pm(x.mc));byKey=Object.fromEntries(items.map(x=>[x.k,x]));all()}
  catch(e){if(!D)$('#nlist').innerHTML=`<p class="note">${e===404?'No titles yet. In your GitHub repository, open Actions, choose Update What to watch, then Run workflow. The first run can take up to half an hour.':'The list could not load. Check your connection, then reopen the app.'}</p>`}}
 segs();view(U.view);get();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});

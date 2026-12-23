@@ -1,8 +1,8 @@
 // What to watch: nightly collector. Runs on GitHub, needs no packages.
-// Usage: node collect.mjs <store folder>. Keys come from TMDB_KEY and OMDB_KEY.
+// Usage: node collect.mjs <store folder>. Keys come from TMDB_KEY, MDBLIST_KEY and OMDB_KEY.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 
-const GLOBAL = 'IT', UK = 'GB';
+const GLOBAL = 'IT', UK = 'GB', US = 'US';
 const SERVICES = [
   { k: 'netflix', name: 'Netflix', region: GLOBAL, ids: [8], re: /^netflix( (basic|standard) with ads)?$/i },
   { k: 'prime', name: 'Prime Video', region: GLOBAL, ids: [119], re: /^(amazon )?prime video( with ads)?$/i },
@@ -13,24 +13,36 @@ const SERVICES = [
   { k: 'itv', name: 'ITVX', region: UK, ids: [41], re: /^itv(x| hub)?$/i },
   { k: 'c4', name: 'Channel 4', region: UK, ids: [103], re: /^(channel 4|all ?4)$/i },
   { k: 'c5', name: 'Channel 5', region: UK, ids: [], re: /^(my ?5|channel 5|5)$/i },
+  // Services Mark does not have. Only add to the end: the app relies on the order.
+  { k: 'hbo', name: 'HBO Max', region: US, other: 1, ids: [1899], re: /^(hbo )?max$/i },
+  { k: 'hulu', name: 'Hulu', region: US, other: 1, ids: [15], re: /^hulu$/i },
+  { k: 'peacock', name: 'Peacock', region: US, other: 1, ids: [386, 387], re: /^peacock( premium( plus)?)?$/i },
+  { k: 'starz', name: 'Starz', region: US, other: 1, ids: [43], re: /^starz$/i },
+  { k: 'amc', name: 'AMC+', region: US, other: 1, ids: [526], re: /^amc( ?\+| plus)$/i },
+  { k: 'mgm', name: 'MGM+', region: US, other: 1, ids: [34], re: /^mgm( ?\+| plus)$/i },
+  { k: 'britbox', name: 'BritBox', region: US, other: 1, ids: [151], re: /^britbox$/i },
+  { k: 'criterion', name: 'Criterion Channel', region: US, other: 1, ids: [258], re: /^(the )?criterion channel$/i },
+  { k: 'now', name: 'Now', region: UK, other: 1, ids: [39], re: /^now( tv)?( cinema)?$/i },
+  { k: 'mubi', name: 'MUBI', region: UK, other: 1, ids: [11], re: /^mubi$/i },
 ];
 const RANGES = [['1900-01-01','1969-12-31'],['1970-01-01','1989-12-31'],['1990-01-01','1999-12-31'],['2000-01-01','2006-12-31'],['2007-01-01','2011-12-31'],['2012-01-01','2015-12-31'],['2016-01-01','2018-12-31'],['2019-01-01','2020-12-31'],['2021-01-01','2022-12-31'],['2023-01-01','2024-12-31'],['2025-01-01','2099-12-31']];
 const OMDB_DAILY = +(process.env.OMDB_DAILY || 950);
 const TMDB = process.env.TMDB_BASE || 'https://api.themoviedb.org/3';
 const OMDB = process.env.OMDB_BASE || 'https://www.omdbapi.com/';
 const store = process.argv[2] || 'store';
-const TK = (process.env.TMDB_KEY || '').trim(), OK = (process.env.OMDB_KEY || '').trim();
+const TK = (process.env.TMDB_KEY || '').trim(), OK = (process.env.OMDB_KEY || '').trim(), MK = (process.env.MDBLIST_KEY || '').trim();
+const MDB = process.env.MDB_BASE || 'https://api.mdblist.com';
 const today = process.env.TODAY || new Date().toISOString().slice(0, 10);
 const day = d => Math.floor(Date.parse(d) / 864e5), T = day(today);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fail = m => { console.log('::error::' + m); process.exit(1); };
-if (!TK || !OK) {
-  const m = `Missing secret: ${[!TK && 'TMDB_KEY', !OK && 'OMDB_KEY'].filter(Boolean).join(' and ')}. Add it under Settings > Secrets and variables > Actions, then run this again.`;
+if (!TK || (!OK && !MK)) {
+  const m = `Missing secret: ${[!TK && 'TMDB_KEY', !OK && !MK && 'MDBLIST_KEY'].filter(Boolean).join(' and ')}. Add it under Settings > Secrets and variables > Actions, then run this again.`;
   if (process.env.EVENT === 'push') { console.log('::warning::' + m); process.exit(0); }
   fail(m);
 }
 // Never let a key reach the log
-const clean = s => String(s).split(TK).join('***').split(OK).join('***');
+const clean = s => [TK, OK, MK].filter(Boolean).reduce((a, k) => a.split(k).join('***'), String(s));
 
 let slot = 0; const GAP = +(process.env.GAP_MS || 30);
 async function tmdb(p, q = {}) {
@@ -53,12 +65,13 @@ async function pool(list, n, fn) { let i = 0; await Promise.all(Array.from({ len
 
 // ---- state
 const sf = path.join(store, 'state.json.gz');
-let S = { start: today, seen: {}, det: {}, om: {}, low: {} };
+let S = { start: today, seen: {}, det: {}, om: {}, md: {}, low: {} };
 if (fs.existsSync(sf)) S = JSON.parse(zlib.gunzipSync(fs.readFileSync(sf)));
+S.md ||= {};
 
 // ---- 1. what is on each service
 const TYPES = ['movie', 'tv'], provs = {}, notes = [], base = new Map(), report = [];
-for (const rg of [GLOBAL, UK]) for (const t of TYPES) provs[rg + t] = (await tmdb(`/watch/providers/${t}`, { watch_region: rg }))?.results || [];
+for (const rg of [GLOBAL, UK, US]) for (const t of TYPES) provs[rg + t] = (await tmdb(`/watch/providers/${t}`, { watch_region: rg }))?.results || [];
 for (const s of SERVICES) {
   const found = {}; let ok = true, matched = false;
   for (const t of TYPES) {
@@ -83,22 +96,22 @@ for (const s of SERVICES) {
     for (const k in m) if (k !== '_last' && T - m[k][1] > 60) delete m[k];
     m._last = T; S.seen[s.k] = m;
   } else notes.push(prev ? `${s.name} could not be updated last night, so its list may be a little old.` : `${s.name} was not found in the data source.`);
-  report.push({ k: s.k, name: s.name, uk: s.region === UK ? 1 : 0, n: 0 });
+  report.push({ k: s.k, name: s.name, uk: s.region === UK ? 1 : 0, r: s.region, other: s.other || 0, n: 0 });
   console.log(`${s.name}: ${n} titles${ok ? '' : ' (not used)'}`);
 }
 if (!Object.keys(S.seen).length) fail('No service returned any titles.');
 
 // ---- 2. choose the titles worth showing, and fill in the details
 const on = new Map();
-SERVICES.forEach((s, i) => { const m = S.seen[s.k]; if (m) for (const k in m) if (k !== '_last' && m[k][1] === m._last) { const o = on.get(k) || { mask: 0, add: 0 }; o.mask |= 1 << i; o.add = Math.max(o.add, m[k][0]); on.set(k, o); } });
-const ukMask = SERVICES.reduce((a, s, i) => s.region === UK ? a | 1 << i : a, 0);
+SERVICES.forEach((s, i) => { const m = S.seen[s.k]; if (m) for (const k in m) if (k !== '_last' && m[k][1] === m._last) { const o = on.get(k) || { mask: 0, add: 0, add2: 0 }; o.mask |= 1 << i; const f = s.other ? 'add2' : 'add'; o[f] = Math.max(o[f], m[k][0]); on.set(k, o); } });
+const ukMask = SERVICES.reduce((a, s, i) => s.region === UK && !s.other ? a | 1 << i : a, 0);
 const keep = [];
 for (const [k, o] of on) {
   const b = base.get(k), d = S.det[k];
   if (!b) { if (d) keep.push(k); continue; }
   const date = b.release_date || b.first_air_date; if (!date) continue;
   const min = k[0] === 't' || o.mask & ukMask ? 5 : 30;
-  if (b.vote_count >= min || (T - day(date) < 550 && b.poster_path) || (o.add && b.vote_count >= 3) || d) keep.push(k);
+  if (b.vote_count >= min || (T - day(date) < 550 && b.poster_path) || ((o.add || o.add2) && b.vote_count >= 3) || d) keep.push(k);
 }
 const due = keep.filter(k => { const d = S.det[k]; if (!d) return true; const age = T - d.at; return d.live ? age >= 7 : age >= (T - day(d.date || '1990-01-01') < 120 ? 14 : 180); })
   .sort((a, b) => (S.det[a] ? 1 : 0) - (S.det[b] ? 1 : 0)).slice(0, 25000);
@@ -120,14 +133,53 @@ await pool(due, 16, async k => {
 });
 if (bad) console.log(`::warning::${bad} titles had no details tonight; they will be tried again`);
 
-// ---- 3. scores, within the free daily allowance
+// ---- 3. scores
 const pop = k => base.get(k)?.popularity || 0, live = keep.filter(k => S.det[k]);
 const latest = k => { const d = S.det[k]; return day(d.sd || d.date || '1950-01-01'); };
-const want = live.filter(k => S.det[k].imdb), fresh = [], stale = [];
+// MDBList: 100 titles per request, with review counts and page addresses
+let mstop = '', mreq = 0, mleft = Infinity;
+async function mdb(tv, ks) {
+  if (mstop || !ks.length) return;
+  if (mreq >= 600 || mleft < 20) { mstop = 'limit'; return; }
+  let r;
+  for (let i = 0; i < 4; i++) {
+    mreq++;
+    try { r = await fetch(`${MDB}/tmdb/${tv ? 'show' : 'movie'}/?apikey=${encodeURIComponent(MK)}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': 'what-to-watch personal app' }, body: JSON.stringify({ ids: ks.map(k => k.slice(1)) }), signal: AbortSignal.timeout(60000) }); } catch { r = null; await sleep(2000 * (i + 1)); continue; }
+    const left = parseInt(r.headers.get('x-ratelimit-remaining')); if (!isNaN(left)) mleft = left;
+    if (r.status === 401 || r.status === 403) { mstop = 'key'; return; }
+    if (r.status === 429) { const t = await r.text(); if (/daily/i.test(t) || mleft < 1) { mstop = 'limit'; return; } await sleep(Math.min(+r.headers.get('retry-after') || 30, 310) * 1000); continue; }
+    if (r.status >= 500) { await sleep(2000 * (i + 1)); continue; }
+    break;
+  }
+  const j = r?.ok ? await r.json().catch(() => null) : null, list = Array.isArray(j) ? j : null;
+  if (!list) {
+    if (/key/i.test(j?.error || '')) { mstop = 'key'; return; }
+    if (ks.length > 25) { const h = ks.length >> 1; await mdb(tv, ks.slice(0, h)); await mdb(tv, ks.slice(h)); } else console.log(`::warning::MDBList skipped ${ks.length} titles (${r?.status || 'no answer'})`);
+    return;
+  }
+  const seen = {}; for (const x of list) if (x?.ids?.tmdb != null) seen[x.ids.tmdb] = x;
+  for (const k of ks) {
+    const x = seen[k.slice(1)], e = { at: T };
+    for (const q of x?.ratings || []) { const f = q.source === 'tomatoes' ? 'rt' : q.source === 'metacritic' ? 'mc' : ''; if (!f) continue; if (q.value > 0 || (q.value === 0 && q.votes)) { e[f] = Math.round(q.value); if (q.votes) e[f + 'n'] = q.votes; } if (q.url) e[f + 'u'] = String(q.url); }
+    S.md[k] = e;
+  }
+  await sleep(+(process.env.MGAP_MS || 700));
+}
+if (MK) {
+  const young = k => T - latest(k) < 150, need = live.filter(k => !S.md[k] || T - S.md[k].at >= (young(k) ? 1 : 10)).sort((a, b) => (S.md[a]?.at || 0) - (S.md[b]?.at || 0) || pop(b) - pop(a));
+  const q = [false, true].map(tv => need.filter(k => (k[0] === 't') === tv)), jobs = [];
+  for (let i = 0; i < Math.max(q[0].length, q[1].length); i += 100) for (const t of [0, 1]) if (q[t][i]) jobs.push([!!t, q[t].slice(i, i + 100)]);
+  for (const [tv, ks] of jobs) await mdb(tv, ks);
+  console.log(`MDBList: ${need.length} titles to check, ${mreq} requests used${mstop ? ', stopped: ' + mstop : ''}`);
+  if (mstop === 'key') { console.log('::warning::MDBList rejected the key. Check the MDBLIST_KEY secret.'); notes.push('Scores are not updating: MDBList rejected the key.'); }
+} else { console.log('::warning::No MDBLIST_KEY secret yet, so scores come from OMDb, which has very few for TV.'); notes.push('TV scores will appear once the MDBList key is added.'); }
+
+// OMDb is only the fallback
+const omdbOn = OK && (!MK || mstop === 'key'), want = live.filter(k => S.det[k].imdb), fresh = [], stale = [];
 for (const k of want) { const o = S.om[k]; if (!o) fresh.push(k); else { const young = T - latest(k) < 120, age = T - o.at; if (age >= (young ? 5 : 120)) stale.push(k); } }
 const rank = k => (on.get(k).add && T - on.get(k).add < 30 ? 1e6 : 0) + (T - latest(k) < 90 ? 1e5 : 0) + pop(k);
 fresh.sort((a, b) => rank(b) - rank(a)); stale.sort((a, b) => (S.om[a].at - S.om[b].at) || rank(b) - rank(a));
-const share = Math.min(stale.length, Math.max(250, OMDB_DAILY - fresh.length)), queue = [...stale.slice(0, share), ...fresh].slice(0, OMDB_DAILY);
+const share = Math.min(stale.length, Math.max(250, OMDB_DAILY - fresh.length)), queue = [...stale.slice(0, share), ...fresh].slice(0, omdbOn ? OMDB_DAILY : 0);
 let stop = '', got = 0;
 await pool(queue, 4, async k => {
   if (stop) return;
@@ -143,19 +195,21 @@ await pool(queue, 4, async k => {
   } catch { }
 });
 if (stop === 'key') { console.log('::warning::OMDb rejected the key. Check the OMDB_KEY secret, and that you clicked the activation link in their email.'); notes.push('Scores are not updating: OMDb rejected the key.'); }
-console.log(`Scores fetched tonight: ${got}. Still waiting: ${want.filter(k => !S.om[k]).length}`);
+if (omdbOn) console.log(`OMDb scores fetched tonight: ${got}`);
+const has = live.filter(k => S.md[k]), cov = tv => { const l = has.filter(k => (k[0] === 't') === tv); return `${l.filter(k => S.md[k].rt != null).length} Rotten Tomatoes and ${l.filter(k => S.md[k].mc != null).length} Metacritic from ${l.length}`; };
+if (MK) console.log(`Films: ${cov(false)}. TV: ${cov(true)}.`);
 
 // ---- 4. write the app's files
 const genres = {}, items = [], shards = Array.from({ length: 64 }, () => ({}));
 for (const k of live) {
-  const d = S.det[k], o = on.get(k), s = S.om[k] || {}; d.g.forEach(g => genres[g[0]] = g[1]);
-  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, s.im ?? null, Math.round(pop(k) * 10) / 10, o.add ? new Date(o.add * 864e5).toISOString().slice(0, 10) : '', d.lang]);
+  const d = S.det[k], o = on.get(k), m = S.md[k] || {}, s = { rt: m.rt ?? S.om[k]?.rt, mc: m.mc ?? S.om[k]?.mc }, iso = n => n ? new Date(n * 864e5).toISOString().slice(0, 10) : ''; d.g.forEach(g => genres[g[0]] = g[1]);
+  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '']);
   shards[+k.slice(1) % 64][k] = [d.ov, d.by, d.cast, d.orig !== d.title ? d.orig : '', d.imdb];
   report.forEach((r, i) => { if (o.mask & 1 << i) r.n++; });
 }
-for (const k in S.det) if (!on.has(k) && T - S.det[k].at > 200) { delete S.det[k]; delete S.om[k]; }
+for (const k in S.det) if (!on.has(k) && T - S.det[k].at > 200) { delete S.det[k]; delete S.om[k]; delete S.md[k]; }
 fs.mkdirSync(path.join(store, 'd'), { recursive: true });
 shards.forEach((x, i) => fs.writeFileSync(path.join(store, 'd', i + '.json'), JSON.stringify(x)));
-fs.writeFileSync(path.join(store, 'data.json'), JSON.stringify({ updated: new Date().toISOString(), start: S.start, checked: want.filter(k => S.om[k]).length, total: want.length, notes, genres, services: report, items }));
+fs.writeFileSync(path.join(store, 'data.json'), JSON.stringify({ v: 2, updated: new Date().toISOString(), start: S.start, checked: live.filter(k => S.md[k] || S.om[k]).length, total: live.length, notes, genres, services: report, items }));
 fs.writeFileSync(sf, zlib.gzipSync(JSON.stringify(S)));
 console.log(`Done: ${items.length} titles in the app`);
