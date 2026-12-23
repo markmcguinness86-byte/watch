@@ -30,10 +30,11 @@ jobs:
           fi
       - name: Collect titles and scores
         run: |
-          if [ "$EVENT" = "push" ] && [ -f store/data.json ]; then echo "App files changed; keeping last night's data"; else node collect.mjs store; fi
+          if [ "$EVENT" = "push" ] && grep -q '"v":2' store/data.json 2>/dev/null; then echo "App files changed; keeping last night's data"; else node collect.mjs store; fi
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
+          MDBLIST_KEY: ${{ secrets.MDBLIST_KEY }}
           EVENT: ${{ github.event_name }}
       - name: Save the data
         run: |
