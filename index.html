@@ -33,18 +33,26 @@ img.po{padding:0;font-size:0}
 .t{font-size:21px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .m{font-size:14.5px;color:var(--soft);margin-top:3px}
 .m b{color:var(--ink);font-weight:600}
-/* the ticket: three scores, torn along two perforations */
-.tk{display:inline-grid;grid-template-columns:repeat(2,minmax(0,112px));margin-top:9px;color:var(--tink);position:relative;z-index:1;max-width:100%}
-.tk>*{text-decoration:none;color:inherit;background:var(--tick);height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;font-size:12.5px;position:relative;
- -webkit-mask:radial-gradient(circle 4px at 0 0,#0000 98%,#000) 0 0/51% 51% no-repeat,radial-gradient(circle 4px at 100% 0,#0000 98%,#000) 100% 0/51% 51% no-repeat,radial-gradient(circle 4px at 0 100%,#0000 98%,#000) 0 100%/51% 51% no-repeat,radial-gradient(circle 4px at 100% 100%,#0000 98%,#000) 100% 100%/51% 51% no-repeat}
-.tk>*+*{border-left:1.5px dashed color-mix(in srgb,var(--tink) 45%,transparent)}
-.tk b{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
-.tk .no{background:var(--none);color:var(--nink)}.tk .low{background:color-mix(in srgb,var(--tick) 38%,var(--none));color:var(--ink)}
-.row{position:relative}.open{text-align:left;padding:0;width:100%}.open::after{content:'';position:absolute;inset:0}
-.verd{display:grid;grid-template-columns:repeat(2,minmax(0,112px));font-size:13px;color:var(--soft);margin-top:5px;gap:0}.verd span{padding-right:6px}
+/* scores: a drawn tomato for one site, a coloured square for the other */
+:root{--g:#1E7B3E;--y:#F2C230;--r:#B3261E}
+.sc{display:flex;flex-wrap:wrap;gap:0 18px;margin-top:5px;position:relative;z-index:1;width:fit-content;max-width:100%}
+.sc>*{display:flex;align-items:center;gap:7px;min-height:44px;text-decoration:none;color:inherit;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.sc svg,.ic{width:30px;height:30px;flex:none}.sc .no{color:var(--nink);font-weight:500}
+.sq{display:grid;place-items:center;min-width:36px;height:32px;padding:0 5px;border-radius:7px;background:var(--none);color:var(--nink);font-size:18px;font-weight:700}
+.sq.g{background:var(--g);color:#fff}.sq.y{background:var(--y);color:#241B00}.sq.r{background:var(--r);color:#fff}
+.sc small{font-size:12.5px;font-weight:500;color:var(--soft);line-height:1.15;max-width:58px}
+.big{display:grid;gap:4px;margin-top:14px}.big a{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px;min-height:58px;padding:8px 14px 8px 10px;border:1px solid var(--line);background:var(--card);border-radius:11px;text-decoration:none;color:inherit}
+.big .i{display:grid;place-items:center}.big svg{width:40px;height:40px}.big .sq{min-width:44px;height:40px;font-size:21px}
+.big b{display:block;font-weight:600}.big .w{font-size:14px;color:var(--soft)}.big .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.seg svg,.chips svg{width:20px;height:20px;vertical-align:-4px;margin-right:5px}.mini{display:inline-block;width:15px;height:15px;border-radius:4px;vertical-align:-2px;margin-right:6px;background:var(--g)}
+.link{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:8px 0;font-size:15px}
+.ask{font-weight:600;margin:14px 0 8px}.ask+.seg,.ask+.chips{margin-bottom:4px}
+.ov{font-size:15px;margin-top:2px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.wide{width:100%;margin-top:16px}
+.row{position:relative}.row>div{min-width:0}.open{text-align:left;padding:0;width:100%}.open::after{content:'';position:absolute;inset:0}
 .cap{font-size:14px;color:var(--soft);margin:-2px 0 12px}.sub{font-size:14px;color:var(--soft);margin:8px 0 0}fieldset .rg{margin-top:4px}
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
-nav button{flex:1;max-width:180px;min-height:52px;border-radius:11px;font-weight:600;font-size:15px;color:var(--soft)}
+nav button{flex:1;max-width:180px;min-height:52px;border-radius:11px;font-weight:600;font-size:15px;padding:0 4px;color:var(--soft)}
 nav button[aria-current=page]{background:var(--green);color:var(--on)}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:none;max-height:none;margin:auto auto 0;border-radius:18px 18px 0 0;height:min(92dvh,860px)}
 dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#04120dB3}
@@ -66,30 +74,44 @@ fieldset{border:0;padding:0;margin:0 0 22px;min-width:0}legend,.lb{font-weight:6
 .rate button[aria-pressed=true]{background:var(--tick);color:var(--tink);border-color:transparent}
 .foot{font-size:13.5px;color:var(--soft);margin:28px 0 12px;max-width:70ch}.foot a{color:inherit}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="leaf"><path d="M20 11c-2-3-6-4-9-2 3 0 4 2 5 4-2 0-4 1-5 3 3-1 6-1 9-3 3 2 6 2 9 3-1-2-3-3-5-3 1-2 2-4 5-4-3-2-7-1-9 2z" fill="#2E8B45"/><path d="M19 12c0-3 .6-5 2.6-7l2 1.300c-1.700 1.700-2.300 3.300-2.300 5.700z" fill="#1F6B33"/></g>
+<symbol id="fresh" viewBox="0 0 40 40"><path d="M20 12c9-3 16 2 16 11 0 8-7 14-16 14S4 31 4 23c0-9 7-14 16-11z" fill="#D9301F"/><path d="M9 20c1-3 3-4 5-4.500" stroke="#FF9C8A" stroke-width="2.200" stroke-linecap="round" fill="none"/><use href="#leaf"/></symbol>
+<symbol id="cert" viewBox="0 0 40 40"><path d="M14 27l-5 11 6-1.500 3 3 3-7 3 7 3-3 6 1.500-5-11z" fill="#C98A00"/><path d="M20 1l4 3 5-1 2 4.500 5 1.500-.5 5 3.500 4-3.500 4 .5 5-5 1.500-2 4.500-5-1-4 3-4-3-5 1-2-4.500L4 27l.5-5L1 18l3.500-4L4 9l5-1.500L11 3l5 1z" fill="#F5C233"/><g transform="translate(7.500 6) scale(.62)"><path d="M20 12c9-3 16 2 16 11 0 8-7 14-16 14S4 31 4 23c0-9 7-14 16-11z" fill="#D9301F"/><use href="#leaf"/></g></symbol>
+<symbol id="rotten" viewBox="0 0 40 40"><path d="M18 9c1-5 6-6 6-1 0 3 1 4 4 2 5-3 8 1 4 4-2 2-1 4 2 4 5 1 5 6 0 6-3 0-4 2-2 4 3 4-1 7-4 4-2-2-4-1-4 2 0 5-6 5-6 0 0-3-2-4-5-2-4 3-8-1-4-4 2-2 1-4-2-4-5 0-5-6 0-6 3 0 4-2 2-4-3-4 1-7 5-4 2 1 4 1 4-1z" fill="#5E9A2B"/><circle cx="16.500" cy="18" r="2.400" fill="#A9D46F"/><circle cx="33.500" cy="33.500" r="2.500" fill="#5E9A2B"/><circle cx="6" cy="35" r="1.800" fill="#5E9A2B"/></symbol>
+<symbol id="blank" viewBox="0 0 40 40"><path d="M20 12c9-3 16 2 16 11 0 8-7 14-16 14S4 31 4 23c0-9 7-14 16-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></symbol>
+</defs></svg>
 <main>
-<section id="vnew"><h1>New to you</h1><div class="bar"><div class="seg" data-seg="ntype"></div><div class="seg" data-seg="scope"></div></div><div class="bar"><div class="seg" data-seg="ngood" style="flex-basis:100%"></div></div><p class="cap" id="ncap"></p><div id="nnote"></div><div id="nlist"></div></section>
+<section id="vtonight" hidden><h1>Tonight</h1><div class="seg" data-seg="ttype"></div>
+ <p class="ask">How long have you got?</p><div class="seg" id="ttime"></div>
+ <p class="ask">What are you in the mood for?</p><div class="chips" id="tmood"></div>
+ <h2 id="thead">Three picks</h2><p class="cap" id="tcap" aria-live="polite" style="margin-bottom:0"></p><div class="rows" id="tpicks"></div><button class="btn pri wide" id="tmore">Show me others</button>
+ <div id="tliked"></div>
+ <h2>Critics disagree</h2><p class="cap" id="tsplit"></p><button class="btn" id="splitgo">Show them</button></section>
+<section id="vnew"><h1>New to you</h1><div class="bar"><div class="seg" data-seg="ntype"></div><div class="seg" data-seg="scope"></div></div><div class="bar"><div class="seg" data-seg="ngood" style="flex-basis:100%"></div></div><p class="cap" id="ncap"></p><div id="nnote"></div><div id="nhid"></div><div id="nlist"></div></section>
 <section id="vbrowse" hidden><h1>Browse</h1>
  <div class="bar"><input class="fld" id="q" type="search" placeholder="Search titles" aria-label="Search titles" autocomplete="off"></div>
  <div class="bar"><div class="seg" data-seg="type"></div><div class="seg" data-seg="scope"></div></div>
  <div class="bar"><select class="fld half" id="sort" aria-label="Sort by"></select><button class="btn half" id="fbtn"></button></div>
- <p class="count" id="bcount" aria-live="polite"></p><div class="rows" id="blist"></div><div id="more" style="height:1px"></div></section>
+ <p class="count" id="bcount" aria-live="polite"></p><div id="bhid"></div><div class="rows" id="blist"></div><div id="more" style="height:1px"></div></section>
 <section id="vlist" hidden><h1>My list</h1><div class="bar"><div class="seg" data-seg="ltab"></div></div><div id="llist"></div>
- <h2>Backup</h2><p class="note">Your list and ratings are saved only on this device.</p><div class="bar"><button class="btn" id="exp">Save a backup</button><button class="btn" id="imp">Restore a backup</button><input type="file" id="impf" accept=".json,application/json" hidden></div></section>
+ <h2>Same list on iPhone and Mac</h2><div id="syncbox"></div>
+ <h2>Backup</h2><div class="bar"><button class="btn" id="exp">Save a backup</button><button class="btn" id="imp">Restore a backup</button><input type="file" id="impf" accept=".json,application/json" hidden></div></section>
 <footer class="foot" id="foot"></footer>
 </main>
-<nav aria-label="Main"><button data-v="new">New</button><button data-v="browse">Browse</button><button data-v="list">My list</button></nav>
+<nav aria-label="Main"><button data-v="tonight">Tonight</button><button data-v="new">New</button><button data-v="browse">Browse</button><button data-v="list">My list</button></nav>
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 2, 23 December 2026';
+const VERSION='Version 3, 24 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,g:[],len:0,year:0,eng:0,hide:0};
-let D=null,items=[],byKey={},F={...F0,...load('w_f',{})},U={view:'new',ntype:'all',ngood:'all',scope:'mine',type:'all',sort:'date',ltab:'want',...load('w_u',{})},L=load('w_l',{}),shown=0,res=[],MINE=0;
+const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
+let D=null,items=[],byKey={},F={...F0,...load('w_f',{})},U={view:'new',ntype:'all',ngood:'all',scope:'mine',blank:0,ttype:'m',ttime:0,tmood:'any',type:'all',sort:'date',ltab:'want',...load('w_u',{})},L=load('w_l',{}),shown=0,res=[],MINE=0;
 if(U.sort==='im')U.sort='date';if(U.ngood==='good')U.ngood='all';delete F.im;
 const saveU=()=>save('w_u',U),saveF=()=>save('w_f',F);
-const saveL=()=>{if(!save('w_l',L))alert('This device refused to save your list. Check that Safari is not in Private Browsing.')};
-const SEG={ntype:[['all','All'],['m','Films'],['t','TV']],type:[['all','All'],['m','Films'],['t','TV']],scope:[['mine','My services'],['all','All services']],ngood:[['all','Everything'],['rt','Fresh'],['mc','Favourable'],['both','Both']],ltab:[['want','To watch'],['seen','Watched']]};
+const saveL=()=>{later();if(!save('w_l',L))alert('This device refused to save your list. Check that Safari is not in Private Browsing.')};
+const SEG={ntype:[['all','All'],['m','Films'],['t','TV']],type:[['all','All'],['m','Films'],['t','TV']],scope:[['mine','My services'],['all','All services']],ttype:[['m','A film'],['t','Some TV']],ngood:[['all','All'],['rt','Fresh'],['mc','Favourable'],['both','Both']],ltab:[['want','To watch'],['seen','Watched']]};
 const SORT=[['date','Newest release'],['old','Oldest release'],['rt','Rotten Tomatoes'],['mc','Metacritic'],['best','Best on both'],['add','Latest arrivals'],['pop','Most popular'],['title','A to Z']];
 const LINK={netflix:q=>'https://www.netflix.com/search?q='+q,prime:q=>'https://www.primevideo.com/search?phrase='+q,apple:q=>'https://tv.apple.com/search?term='+q,iplayer:q=>'https://www.bbc.co.uk/iplayer/search?q='+q,disney:()=>'https://www.disneyplus.com/',paramount:()=>'https://www.paramountplus.com/',itv:()=>'https://www.itv.com/',c4:()=>'https://www.channel4.com/',c5:()=>'https://www.channel5.com/',hbo:()=>'https://www.hbomax.com/',hulu:()=>'https://www.hulu.com/',peacock:()=>'https://www.peacocktv.com/',starz:()=>'https://www.starz.com/',amc:()=>'https://www.amcplus.com/',mgm:()=>'https://www.mgmplus.com/',britbox:()=>'https://www.britbox.com/',criterion:()=>'https://www.criterionchannel.com/',now:()=>'https://www.nowtv.com/',mubi:()=>'https://mubi.com/'};
 const dt=(d,o)=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',o),long=d=>dt(d,{day:'numeric',month:'short',year:'numeric'});
@@ -108,36 +130,44 @@ const page=(x,site)=>{const u=site==='rt'?x.rtu:x.mcu,b=site==='rt'?'https://www
 const onSvc=x=>D.services.filter((s,i)=>x.mask&1<<i);
 function meta(x){const a=[];if(x.type==='t'){a.push('Series');if(x.sn>1)a.push('season '+x.sn)}else a.push('Film');if(x.rel)a.push(long(x.rel));if(x.len)a.push(mins(x.len)+(x.type==='t'?' episodes':''));return a.join(', ')}
 const poster=(x,w)=>x.p?`<img class="po" loading="lazy" src="https://image.tmdb.org/t/p/${w}${E(x.p)}" alt="">`:`<span class="po">No poster</span>`;
-const stub=(x,site,all)=>{const v=x[site],n=site==='rt'?'Rotten Tomatoes':'Metacritic',ok=site==='rt'?v>=60:v>=61,c=v==null?'no':ok?'':'low',h=`<b>${v==null?'–':v+(site==='rt'?'%':'')}</b>${n}`;
- return v==null&&!all?`<span class="${c}">${h}</span>`:`<a class="${c}" target="_blank" rel="noopener" href="${E(page(x,site))}" aria-label="${n}, ${v==null?'no score':v+(site==='rt'?'%':' out of 100')}. Open its page">${h}</a>`};
-const ticket=(x,all)=>`<span class="tk">${stub(x,'rt',all)}${stub(x,'mc',all)}</span>`;
+const svg=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
+const tom=x=>svg(x.rt==null?'blank':cert(x)?'cert':x.rt>=60?'fresh':'rotten'),sq=x=>`<span class="sq ${x.mc==null?'':x.mc>=61?'g':x.mc>=40?'y':'r'}">${x.mc??'–'}</span>`;
+const few=(x,s)=>s==='rt'?x.rt!=null&&x.rtn>0&&x.rtn<10:x.mc!=null&&x.mcn>0&&x.mcn<7;
+const stub=(x,s)=>{const v=x[s],n=s==='rt'?'Rotten Tomatoes':'Metacritic',h=(s==='rt'?tom(x)+(v==null?'–':v+'%'):sq(x))+(few(x,s)?`<small>only ${x[s+'n']} review${x[s+'n']===1?'':'s'}</small>`:'');
+ return v==null?`<span class="no" role="img" aria-label="No ${n} score">${h}</span>`:`<a target="_blank" rel="noopener" href="${E(page(x,s))}" aria-label="${n} ${v}${s==='rt'?'%':' out of 100'}, ${s==='rt'?rtWord(x):mcWord(x)}. Open its page">${h}</a>`};
+const ticket=x=>x.rt==null&&x.mc==null?'<div class="m">No critic scores</div>':`<div class="sc">${stub(x,'rt')}${stub(x,'mc')}</div>`;
+const big=x=>`<div class="big">${['rt','mc'].map(s=>{const v=x[s],n=x[s+'n'];return `<a target="_blank" rel="noopener" href="${E(page(x,s))}"><span class="i">${s==='rt'?tom(x):sq(x)}</span><span><b>${s==='rt'?'Rotten Tomatoes':'Metacritic'}</b><span class="w">${v==null?'No score. Search the site':(s==='rt'?rtWord(x):mcWord(x))+(n?`, ${n} review${n===1?'':'s'}`:'')}</span></span><span class="v">${s==='rt'&&v!=null?v+'%':''}</span></a>`}).join('')}</div>`;
 function where(x){const s=onSvc(x),a=s.filter(v=>!v.other).map(v=>v.name).join(', '),b=s.filter(v=>v.other).map(v=>v.name).join(', ');
  return a?`<b>${E(a)}</b>${b&&U.scope==='all'?', also '+E(b):''}`:b?`${E(b)} (not one of yours)`:'Not on any listed service now'}
-function row(x){const l=L[x.k];
- return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.r?`<div class="m">You gave it ${l.r}/10</div>`:''}</div></div>`}
-function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const k=e.dataset.seg;e.innerHTML=SEG[k].map(([v,n])=>`<button data-sv="${v}" aria-pressed="${U[k]===v}">${n}</button>`).join('')})}
+function row(x,extra=''){const l=L[x.k];
+ return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.r?`<div class="m">You gave it ${l.r}/10</div>`:''}${extra}</div></div>`}
+const shelf=l=>l.map(x=>row(x)).join('');
+function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const k=e.dataset.seg;e.innerHTML=SEG[k].map(([v,n])=>`<button data-sv="${v}" aria-pressed="${U[k]===v}">${k==='ngood'?(v==='rt'?svg('fresh'):v==='mc'?'<i class="mini"></i>':''):''}${n}</button>`).join('')})}
+const scored=x=>x.rt!=null||x.mc!=null,split=x=>x.rt!=null&&x.mc!=null&&Math.abs(x.rt-x.mc)>=35;let hid=0;
+const hidLine=n=>U.blank?'<button class="link" data-blank="0">Hide titles without scores</button>':n?`<button class="link" data-blank="1">Show ${n.toLocaleString('en-GB')} without scores</button>`:'';
 function filt(){const q=$('#q').value.trim().toLowerCase(),y=today(),nf=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'');const nq=nf(q);
  let m=0;D.services.forEach((s,i)=>{if(F.svc.length?F.svc.includes(s.k):U.scope==='all'||!s.other)m|=1<<i});
  const rtOn=F.rtT||F.rt,mcOn=F.mcT||F.mc,rp=x=>F.rtT?RT[F.rtT][1](x):x.rt>=F.rt,mp=x=>F.mcT?MC[F.mcT][1](x):x.mc>=F.mc,rev=x=>rtOn&&mcOn?(F.any?rp(x)||mp(x):rp(x)&&mp(x)):rtOn?rp(x):mcOn?mp(x):true;
  const from=F.year?String(new Date().getFullYear()-F.year+1):'';
- let r=items.filter(x=>(U.type==='all'||x.type===U.type)&&x.mask&m&&(!nq||nf(x.title.toLowerCase()).includes(nq))&&rev(x)&&(!F.g.length||F.g.some(g=>x.g.includes(g)))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
+ let r=items.filter(x=>(U.type==='all'||x.type===U.type)&&x.mask&m&&(!nq||nf(x.title.toLowerCase()).includes(nq))&&(!F.split||split(x))&&rev(x)&&(!F.g.length||F.g.some(g=>x.g.includes(g)))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
+ hid=0;if(!U.blank&&!nq){const n=r.length;r=r.filter(scored);hid=U.sort==='best'?0:n-r.length}
  const s=U.sort,num=k=>(a,b)=>(b[k]??-1)-(a[k]??-1)||(b[k+'n']||0)-(a[k+'n']||0)||b.pop-a.pop,str=k=>(a,b)=>a[k]<b[k]?1:a[k]>b[k]?-1:b.pop-a.pop;
  if(s==='date')r=r.filter(x=>x.rel<=y);if(s==='best')r=r.filter(x=>x.best!=null);
- r.sort(s==='date'?str('rel'):s==='old'?(a,b)=>a.rel<b.rel?-1:a.rel>b.rel?1:0:s==='add'?(a,b)=>added(a)<added(b)?1:added(a)>added(b)?-1:str('rel')(a,b):s==='title'?(a,b)=>a.title.localeCompare(b.title,'en'):num(s));return r}
-const nF=()=>(F.svc.length?1:0)+(F.rtT||F.rt?1:0)+(F.mcT||F.mc?1:0)+(F.g.length?1:0)+(F.len?1:0)+(F.year?1:0)+(F.eng?1:0)+(F.hide?1:0);
-function browse(){res=filt();shown=0;$('#blist').innerHTML='';const n=res.length.toLocaleString('en-GB');$('#bcount').textContent=res.length?n+(res.length===1?' title':' titles'):'Nothing matches. Lower a minimum score or clear a filter.';$('#fbtn').textContent=nF()?`Filters (${nF()})`:'Filters';$('#fshow').textContent=res.length?`Show ${n}`:'No matches';more()}
-function more(){if(!D||shown>=res.length)return;$('#blist').insertAdjacentHTML('beforeend',res.slice(shown,shown+=40).map(row).join(''))}
+ r.sort(s==='date'?str('rel'):s==='old'?(a,b)=>a.rel<b.rel?-1:a.rel>b.rel?1:0:s==='add'?(a,b)=>added(a)<added(b)?1:added(a)>added(b)?-1:str('rel')(a,b):s==='title'?(a,b)=>a.title.localeCompare(b.title,'en'):num({rt:'rta',mc:'mca'}[s]||s));return r}
+const nF=()=>(F.svc.length?1:0)+(F.rtT||F.rt?1:0)+(F.mcT||F.mc?1:0)+(F.g.length?1:0)+(F.len?1:0)+(F.year?1:0)+(F.eng?1:0)+(F.hide?1:0)+(F.split?1:0);
+function browse(){res=filt();shown=0;$('#blist').innerHTML='';const n=res.length.toLocaleString('en-GB');$('#bcount').textContent=res.length?n+(res.length===1?' title':' titles'):'Nothing matches. Lower a minimum score or clear a filter.';$('#bhid').innerHTML=(['rt','mc','best'].includes(U.sort)?'<p class="cap" style="margin:0">Titles with only a few reviews rank lower.</p>':'')+hidLine(hid);$('#fbtn').textContent=nF()?`Filters (${nF()})`:'Filters';$('#fshow').textContent=res.length?`Show ${n}`:'No matches';more()}
+function more(){if(!D||shown>=res.length)return;$('#blist').insertAdjacentHTML('beforeend',res.slice(shown,shown+=40).map(x=>row(x)).join(''))}
 function news(){const T=today(),ok=x=>(U.ntype==='all'||x.type===U.ntype)&&PASS[U.ngood](x)&&(U.scope==='all'||mineOn(x)),lim=new Date(Date.now()-45*864e5).toISOString().slice(0,10);
- const arr=items.filter(x=>added(x)&&added(x)>=lim),young=arr.length<12;let h='',note='';
- if(young){note='Tracking of new arrivals has just started. Until there are enough to show, these are the latest releases.'}
- const a=arr.filter(ok);const by={};a.forEach(x=>(by[added(x)]??=[]).push(x));
- Object.keys(by).sort().reverse().forEach(d=>{const l=by[d].sort((p,q)=>(good(q)-good(p))||q.pop-p.pop);h+=`<h2>${d===T?'Arrived today':'Arrived '+dt(d,{weekday:'long',day:'numeric',month:'long'})}</h2><div class="rows">${l.slice(0,30).map(row).join('')}</div>`;if(l.length>30)h+=`<p class="count" style="margin-top:10px">And ${l.length-30} more. In Browse, sort by Latest arrivals to see them all.</p>`});
- if(young){const l=items.filter(x=>ok(x)&&x.rel<=T&&!added(x)).sort((p,q)=>p.rel<q.rel?1:p.rel>q.rel?-1:q.pop-p.pop).slice(0,60);if(l.length)h+=`<h2>Latest releases</h2><div class="rows">${l.map(row).join('')}</div>`}
+ const all=items.filter(x=>added(x)&&added(x)>=lim&&ok(x)),arr=U.blank?all:all.filter(scored),young=arr.length<12;let h='',note='',nh=all.length-arr.length;
+ if(young&&(Date.now()-Date.parse(D.start))/864e5<7){note='Tracking of new arrivals has just started. Until there are enough to show, these are the latest releases.'}
+ const a=arr;const by={};a.forEach(x=>(by[added(x)]??=[]).push(x));
+ Object.keys(by).sort().reverse().forEach(d=>{const l=by[d].sort((p,q)=>(good(q)-good(p))||q.pop-p.pop);h+=`<h2>${d===T?'Arrived today':'Arrived '+dt(d,{weekday:'long',day:'numeric',month:'long'})}</h2><div class="rows">${l.slice(0,30).map(x=>row(x)).join('')}</div>`;if(l.length>30)h+=`<p class="count" style="margin-top:10px">And ${l.length-30} more. In Browse, sort by Latest arrivals to see them all.</p>`});
+ if(young){const l=items.filter(x=>ok(x)&&x.rel<=T&&!added(x)&&(U.blank||scored(x))).sort((p,q)=>p.rel<q.rel?1:p.rel>q.rel?-1:q.pop-p.pop).slice(0,60);if(l.length)h+=`<h2>Latest releases</h2><div class="rows">${l.map(x=>row(x)).join('')}</div>`}
  $('#ncap').textContent=CAP[U.ngood];$('#nnote').innerHTML=(note?`<p class="note">${note}</p>`:'')+D.notes.map(n=>`<p class="note">${E(n)}</p>`).join('');
- $('#nlist').innerHTML=h||'<p class="note">Nothing here yet. Try Everything, or switch between films and TV.</p>'}
+ $('#nhid').innerHTML=U.blank?hidLine(0):nh?hidLine(nh):'<button class="link" data-blank="1">Include titles without scores</button>';$('#nlist').innerHTML=h||'<p class="note">Nothing here yet. Try Everything, or switch between films and TV.</p>'}
 function list(){const ks=Object.keys(L).filter(k=>L[k].s===U.ltab).sort((a,b)=>L[b].t-L[a].t);
  $('#llist').innerHTML=ks.length?`<div class="rows">${ks.map(k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]})).join('')}</div>`:`<p class="note">${U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it too.'}</p>`}
-function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
+function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(D.genres).sort((a,b)=>a[1].localeCompare(b[1]));
  $('#fbody').innerHTML=`<fieldset><legend>Your services</legend><div class="chips">${D.services.filter(s=>s.n&&!s.other).map(s=>tog('svc',s.k,s.name,F.svc.includes(s.k))).join('')}</div></fieldset>
  ${D.services.some(s=>s.n&&s.other)?`<fieldset><legend>Other services</legend><div class="chips">${D.services.filter(s=>s.n&&s.other).map(s=>tog('svc',s.k,s.name,F.svc.includes(s.k))).join('')}</div></fieldset>`:''}
@@ -147,41 +177,95 @@ function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" a
  <fieldset><legend>Released</legend><div class="chips">${[[0,'Any time'],[1,'This year'],[2,'Last 2 years'],[5,'Last 5 years'],[10,'Last 10 years']].map(([v,n])=>tog('year',v,n,F.year===v)).join('')}</div></fieldset>
  <fieldset><legend>Film length</legend><div class="chips">${[[0,'Any'],[95,'Up to 1h 35m'],[120,'Up to 2h'],[150,'Up to 2h 30m']].map(([v,n])=>tog('len',v,n,F.len===v)).join('')}</div></fieldset>
  <fieldset><legend>Genre</legend><div class="chips">${gs.map(([i,n])=>tog('g',i,n,F.g.includes(+i))).join('')}</div></fieldset>
- <fieldset><legend>Also</legend><div class="chips">${tog('eng',1,'English-language only',F.eng)}${tog('hide',1,'Hide watched',F.hide)}</div></fieldset>`}
+ <fieldset><legend>Also</legend><div class="chips">${tog('eng',1,'English-language only',F.eng)}${tog('hide',1,'Hide watched',F.hide)}${tog('split',1,'Critics disagree',F.split)}</div></fieldset>`}
+const MOOD=[['any','Anything',()=>true],['laugh','A laugh',x=>has(x,35)&&!has(x,27)],['tense','Thrills',x=>has(x,53,28,80,9648,10759)&&!has(x,35)],['deep','Something thoughtful',x=>has(x,18,36,10752,10768)&&!has(x,35,28,27,10759)],['scary','A scare',x=>has(x,27)],['escape','Another world',x=>has(x,12,14,878,10765)],['love','Romance',x=>has(x,10749)],['true','A true story',x=>has(x,99)],['family','All the family',x=>has(x,10751)]];
+const has=(x,...g)=>g.some(n=>x.g.includes(n)),TIME={m:[[0,'Any'],[100,'1h 40m'],[120,'2h'],[150,'2h 30m']],t:[[0,'Any'],[30,'30m'],[45,'45m'],[60,'1h']]};
+const child=x=>has(x,10762)||(has(x,10751)&&has(x,16));
+let told=new Set(),picks=[];
+function pool(){const base=items.filter(x=>x.type===U.ttype&&mineOn(x)&&x.rel<=today()&&(!U.ttime||(x.len&&x.len<=U.ttime))&&L[x.k]?.s!=='seen'&&!(few(x,'rt')||few(x,'mc')));
+ $('#tmood').innerHTML=MOOD.filter(m=>m[0]==='any'||m[0]===U.tmood||base.filter(x=>PASS.both(x)&&m[2](x)).length>=6).map(([v,n])=>`<button data-mood="${v}" aria-pressed="${U.tmood===v}">${n}</button>`).join('');
+ const m=MOOD.find(z=>z[0]===U.tmood)||MOOD[0],fit=base.filter(x=>m[2](x)&&(U.tmood==='family'||!child(x)));let p=fit.filter(PASS.both),loose=false;if(p.length<3){p=fit.filter(x=>PASS.rt(x)||PASS.mc(x));loose=true}
+ return{p,loose}}
+function tonight(fresh){if(!D)return;$('#ttime').innerHTML=TIME[U.ttype].map(([v,n])=>`<button data-time="${v}" aria-pressed="${U.ttime===v}">${n}</button>`).join('');
+ const{p,loose}=pool();if(fresh){let c=p.filter(x=>!told.has(x.k));if(c.length<3){p.forEach(x=>told.delete(x.k));c=p.filter(x=>!picks.includes(x));if(c.length<3)c=p.slice()}
+  // Stronger titles are likelier, but not certain, so the picks vary
+  const w=c.map(x=>[x,Math.pow(Math.random(),1/Math.pow(Math.max(.02,(x.best??.4)),3))]).sort((a,b)=>b[1]-a[1]);picks=w.slice(0,3).map(z=>z[0]);picks.forEach(x=>told.add(x.k))}
+ $('#thead').textContent=picks.length===3?'Three picks':picks.length?'Best match':'No match';$('#tcap').textContent=p.length?`From ${p.length.toLocaleString('en-GB')} ${U.ttype==='m'?'films':'series'} on your services that ${loose?'at least one site rates well':'both sites rate well'}.`:'Try more time or a different mood.';
+ $('#tmore').hidden=p.length<=3;const l=picks;$('#tpicks').innerHTML=l.map(x=>row(x,`<p class="ov" data-ov="${x.k}">${E(x.d?.[0]||'')}</p>`)).join('');
+ l.forEach(async x=>{await det(x);const e=$(`#tpicks [data-ov="${x.k}"]`);if(e)e.textContent=x.d?.[0]||''});
+ $('#tsplit').textContent=`${items.filter(x=>mineOn(x)&&split(x)).length} titles on your services have scores at least 35 points apart.`}
+const shards={};
+async function det(x){if(x.d)return;const n=+x.k.slice(1)%(D.shards||64);try{shards[n]??=fetch(`d/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()});x.d=(await shards[n])[x.k]||[];x.err=0}catch{delete shards[n];x.err=1}}
+let lkN=0;
+async function liked(){if(!D)return;const me=++lkN,box=$('#tliked'),rated=Object.keys(L).filter(k=>L[k].r),up=rated.filter(k=>L[k].r>=7&&byKey[k]).sort((a,b)=>L[b].r-L[a].r||L[b].t-L[a].t).slice(0,40),h='<h2>Because you liked</h2>';
+ if(!up.length){box.innerHTML=h+'<p class="note">Mark titles as watched and rate them. Anything you give 7 or more brings suggestions here.</p>';return}
+ if(!D.extras){box.innerHTML=h+'<p class="note">Suggestions start after the next nightly update.</p>';return}
+ await Promise.all(up.map(k=>det(byKey[k])));if(me!==lkN)return;
+ const sc={},why={};for(const k of up){const w=L[k].r-6;(byKey[k].d?.[6]||[]).forEach((id,i)=>{const q=k[0]+id,x=byKey[q];if(!x||!mineOn(x)||L[q]?.s||!(PASS.rt(x)||PASS.mc(x)))return;const v=w*(1-i/28);sc[q]=(sc[q]||0)+v;if(!why[q]||v>why[q][1])why[q]=[k,v]})}
+ const top=Object.keys(sc).sort((a,b)=>sc[b]*(1+(byKey[b].best||0))-sc[a]*(1+(byKey[a].best||0))).slice(0,8);
+ box.innerHTML=h+(top.length?`<div class="rows">${top.map(q=>row(byKey[q],`<div class="m">Because you liked ${E(byKey[why[q][0]].title)}</div>`)).join('')}</div>`:'<p class="note">No matches on your services yet. Rate a few more titles.</p>')}
+/* One list on every device, kept in a private GitHub repository only this token can open */
+const REPO=(location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'markmcguinness86-byte')+'/watch-list',API=window.__api||'https://api.github.com';
+let tok=load('w_tok',''),sst='',busy=false,again=false,timer;
+function later(){if(tok){clearTimeout(timer);timer=setTimeout(sync,1500)}}
+const stamp=v=>v?.m||v?.t||0,norm=o=>JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]]));
+const enc=s=>{let b='';for(const c of new TextEncoder().encode(s))b+=String.fromCharCode(c);return btoa(b)},dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const gh=(u,o={})=>fetch(`${API}/repos/${REPO}${u}`,{cache:'no-store',...o,headers:{authorization:'Bearer '+tok,accept:'application/vnd.github+json'}});
+async function sync(){if(!tok)return;if(busy){again=true;return}busy=true;let ok=false;
+ try{for(let i=0;i<4&&!ok;i++){const r=await gh('/contents/list.json');let sha,there={};
+   if(r.status===401)throw'GitHub did not accept the token. It may have expired.';
+   if(r.ok){const j=await r.json();sha=j.sha;there=JSON.parse(dec(j.content))}
+   else if(r.status===404){const q=await gh('');if(!q.ok)throw`The token cannot open ${REPO}. Check that the repository exists and that the token includes it.`}
+   else throw`GitHub answered with an error (${r.status}).`;
+   const old=Date.now()-180*864e5,out={};for(const k of new Set([...Object.keys(there),...Object.keys(L)])){if(!/^[mt]\d+$/.test(k))continue;const v=stamp(there[k])>stamp(L[k])?there[k]:L[k]||there[k];if(v&&(v.s||stamp(v)>old))out[k]=v}
+   if(norm(out)!==norm(L)){L=out;save('w_l',L);if(D){list();browse();liked();if(cur&&$('#td').open)draw(cur)}}
+   if(sha&&norm(out)===norm(there)){ok=true;break}
+   const w=await gh('/contents/list.json',{method:'PUT',body:JSON.stringify({message:'Update list',content:enc(JSON.stringify(out)),...(sha?{sha}:{})})});
+   if(w.ok)ok=true;else if(w.status===403||w.status===404)throw'The token can read the list but not save it. Give it Contents: Read and write.';else if(w.status!==409&&w.status!==422)throw`GitHub answered with an error (${w.status}).`}
+  sst=ok?'Up to date, '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+'.':'Could not save just now. It will try again with your next change.'}
+ catch(e){sst=typeof e==='string'?e:'No connection. Changes are kept here and will be sent later.'}
+ busy=false;syncBox();if(again){again=false;sync()}}
+function syncBox(){if(document.activeElement?.id==='tok')return;$('#syncbox').innerHTML=tok?`<p class="note" role="status">${E(sst||'Connecting')}</p><div class="bar"><button class="btn" id="synow">Sync now</button><button class="btn" id="syoff">Disconnect this device</button></div>`:`<p class="note">${sst?E(sst):'Your list is saved only on this device. To share it, make a private GitHub repository called watch-list, then paste a token that can open only that repository.'}</p><div class="bar"><input class="fld half" id="tok" type="password" placeholder="GitHub token" aria-label="GitHub token" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn pri" id="syon">Connect</button></div>`}
 let cur=null;
 async function detail(k){const x=cur=byKey[k]||{...L[k]?.x,k,mask:0,g:[]};$('#tdk').textContent=x.type==='t'?'Series':'Film';draw(x);if(!$('#td').open)$('#td').showModal();$('#tbody').scrollTop=0;
- if(!x.d)try{const r=await fetch(`d/${+k.slice(1)%64}.json`);x.d=(await r.json())[k]||[]}catch{x.err=1}if(cur===x)draw(x)}
+ if(!x.d)await det(x);if(cur===x)draw(x)}
 function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.title),tm=`https://www.themoviedb.org/${x.type==='t'?'tv':'movie'}/${x.k.slice(1)}/watch?locale=`,loc=(s.find(v=>!v.other&&!v.uk)&&'IT')||(s.find(v=>!v.other)&&'GB')||s[0]?.r||'IT';
- $('#tbody').innerHTML=`<div class="top">${poster(x,'w342')}<div><div class="t">${E(x.title)}</div><p class="m" style="margin-top:6px">${E(meta(x))}</p>${x.g.length?`<p class="m" style="margin-top:3px">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}${ticket(x,1)}<div class="verd"><span>${rtWord(x)}${x.rtn?`<br>${x.rtn} reviews`:''}</span><span>${mcWord(x)}${x.mcn?`<br>${x.mcn} reviews`:''}</span></div></div></div>
- <div class="act"><button class="btn ${l?.s==='want'?'':'pri'}" data-a="want">${l?.s==='want'?'Remove from my list':'Add to my list'}</button><button class="btn" data-a="seen">${l?.s==='seen'?'Mark as not watched':'Mark as watched'}</button></div>
+ $('#tbody').innerHTML=`<div class="top">${poster(x,'w342')}<div><div class="t">${E(x.title)}</div><p class="m" style="margin-top:6px">${E(meta(x))}</p>${x.g.length?`<p class="m" style="margin-top:3px">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}</div></div>${big(x)}
+ <div class="act"><button class="btn ${l?.s==='want'?'':'pri'}" data-a="want">${l?.s==='want'?'Remove from my list':'Add to my list'}</button><button class="btn" data-a="seen">${l?.s==='seen'?'Mark as not watched':'Mark as watched'}</button>${/^[\w-]{6,20}$/.test(d[5]||'')?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${d[5]}">Watch trailer</a>`:''}</div>
  ${l?.s==='seen'?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rate="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
  ${d[0]?`<p>${E(d[0])}</p>`:x.err?'<p>The description needs a connection.</p>':''}${d[1]?.length?`<p>${x.type==='t'?'Created':'Directed'} by ${E(d[1].join(' and '))}</p>`:''}${d[2]?.length?`<p>With ${E(d[2].join(', '))}</p>`:''}${d[3]?`<p>Original title: ${E(d[3])}</p>`:''}
  <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${v.other?` (${v.r==='US'?'US':'UK'}, not yours)`:''}</a>`).join('')}</div>`:'<p style="margin-top:0">Not on any listed service now.</p>'}
  <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>`}
-function mark(a){const x=cur,l=L[x.k];if(l?.s===a)delete L[x.k];else{const{k,d,err,mask,g,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),x:keep}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
-function upd(x){document.querySelectorAll(`main .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
-function view(v){U.view=v;saveU();['new','browse','list'].forEach(n=>$('#v'+n).hidden=n!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
-function all(){segs();news();browse();list();
+function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now()};else{const{k,d,err,mask,g,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
+function upd(x){document.querySelectorAll(`main .row[data-row="${x.k}"]`).forEach(e=>{const o=e.querySelector('.ov'),b=e.closest('#tliked');if(!b)e.outerHTML=row(x,o?o.outerHTML:'')})}
+function view(v){U.view=v;saveU();['tonight','new','browse','list'].forEach(n=>$('#v'+n).hidden=n!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+function all(){segs();if(!picks.length)tonight(1);else{picks=picks.map(x=>byKey[x.k]).filter(Boolean);tonight(0)}liked();syncBox();news();browse();list();
  const left=D.total-D.checked;$('#foot').innerHTML=`Updated ${new Date(D.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. ${left>200?`Scores checked for ${D.checked.toLocaleString('en-GB')} of ${D.total.toLocaleString('en-GB')} titles so far. `:''}Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>, scores and review counts from MDBList and OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB. ${VERSION}.`}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){if(e.target.tagName==='DIALOG')e.target.close();return}const d=t.dataset;
  if(d.v){view(d.v);return}if('close'in d){t.closest('dialog').close();return}if(!D)return;
- if(d.k)detail(d.k);else if(d.sv){const k=t.parentNode.dataset.seg;U[k]=d.sv;saveU();segs();k==='type'?browse():k==='ltab'?list():k==='scope'?(news(),browse(),list()):news()}
- else if(d.f){const k=d.f;if(k==='svc'||k==='g'){const v=k==='g'?+d.val:d.val;F[k]=F[k].includes(v)?F[k].filter(z=>z!==v):[...F[k],v]}else if(k==='eng'||k==='hide')F[k]=F[k]?0:1;else if(k==='rtT'||k==='mcT'){F[k]=d.val;F[k.slice(0,2)]=0}else F[k]=+d.val;saveF();if(k==='rtT'||k==='mcT'){const y=$('#fbody').scrollTop;filters();$('#fbody').scrollTop=y;$(`[data-f=${k}][data-val="${d.val}"]`).focus();browse();return}t.closest('.chips').querySelectorAll('button').forEach(b=>{const q=b.dataset;b.setAttribute('aria-pressed',q.f==='g'?F.g.includes(+q.val):q.f==='svc'?F.svc.includes(q.val):F[q.f]===+q.val)});browse()}
- else if(d.a)mark(d.a);else if(d.rate){const l=L[cur.k];l.r=l.r===+d.rate?0:+d.rate;saveL();draw(cur);list();upd(cur)}
+ if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse();news()}else if(d.time||d.mood){if(d.mood)U.tmood=d.mood;else U.ttime=+d.time;saveU();tonight(1)}else if(t.id==='tmore'){tonight(1);$('#thead').scrollIntoView({block:'start'})}
+ else if(t.id==='splitgo'){F={...F0,svc:[],g:[],split:1};U.type='all';U.scope='mine';$('#q').value='';saveF();saveU();segs();browse();view('browse')}
+ else if(t.id==='syon'){tok=$('#tok').value.trim();if(tok){t.focus();save('w_tok',tok);sst='';syncBox();sync()}}else if(t.id==='synow'){sst='Syncing';syncBox();sync()}else if(t.id==='syoff'){tok='';sst='';localStorage.removeItem('w_tok');syncBox()}
+ else if(d.sv){const k=t.parentNode.dataset.seg;U[k]=d.sv;if(k==='ttype'){U.ttime=0;U.tmood='any';saveU();segs();tonight(1);return}saveU();segs();k==='type'?browse():k==='ltab'?list():k==='scope'?(news(),browse(),list()):news()}
+ else if(d.f){const k=d.f;if(k==='svc'||k==='g'){const v=k==='g'?+d.val:d.val;F[k]=F[k].includes(v)?F[k].filter(z=>z!==v):[...F[k],v]}else if(k==='eng'||k==='hide'||k==='split')F[k]=F[k]?0:1;else if(k==='rtT'||k==='mcT'){F[k]=d.val;F[k.slice(0,2)]=0}else F[k]=+d.val;saveF();if(k==='rtT'||k==='mcT'){const y=$('#fbody').scrollTop;filters();$('#fbody').scrollTop=y;$(`[data-f=${k}][data-val="${d.val}"]`).focus();browse();return}t.closest('.chips').querySelectorAll('button').forEach(b=>{const q=b.dataset;b.setAttribute('aria-pressed',q.f==='g'?F.g.includes(+q.val):q.f==='svc'?F.svc.includes(q.val):F[q.f]===+q.val)});browse()}
+ else if(d.a)mark(d.a);else if(d.rate){const l=L[cur.k];l.r=l.r===+d.rate?0:+d.rate;l.m=Date.now();saveL();draw(cur);list();liked();upd(cur)}
  else if(t.id==='fbtn'){filters();$('#fd').showModal()}else if(t.id==='fclear'){F={...F0,svc:[],g:[]};saveF();filters();browse()}
- else if(t.id==='exp'){const f=new File([JSON.stringify(L)],'what-to-watch-backup.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
+ else if(t.id==='exp'){const f=new File([JSON.stringify(Object.fromEntries(Object.entries(L).filter(e=>e[1].s)))],'what-to-watch-backup.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
  else if(t.id==='imp')$('#impf').click()});
 document.addEventListener('input',e=>{if(!D)return;const r=e.target.dataset.r;if(r){F[r]=+e.target.value;F[r+'T']='';document.querySelectorAll(`[data-f=${r}T]`).forEach(b=>b.setAttribute('aria-pressed',!b.dataset.val&&!F[r]));e.target.nextElementSibling.textContent=F[r]?F[r]+(r==='rt'?'%':''):'Any';clearTimeout(more.t);more.t=setTimeout(()=>{saveF();browse()},120)}else if(e.target.id==='q'){clearTimeout(more.t);more.t=setTimeout(browse,150)}});
 $('#sort').innerHTML=SORT.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('#sort').value=U.sort;$('#sort').onchange=e=>{U.sort=e.target.value;saveU();if(D)browse()};
-$('#impf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());const ok=Object.entries(j).filter(([k,v])=>/^[mt]\d+$/.test(k)&&['want','seen'].includes(v?.s)&&v.x?.title);if(!ok.length)throw 0;ok.forEach(([k,v])=>L[k]=v);saveL();list();alert(`Restored ${ok.length} titles.`)}catch{alert('That file is not a What to watch backup.')}e.target.value=''};
+$('#impf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());const ok=Object.entries(j).filter(([k,v])=>/^[mt]\d+$/.test(k)&&['want','seen'].includes(v?.s)&&v.x?.title);if(!ok.length)throw 0;ok.forEach(([k,v])=>L[k]={...v,m:Date.now()});saveL();list();alert(`Restored ${ok.length} titles.`)}catch{alert('That file is not a What to watch backup.')}e.target.value=''};
 new IntersectionObserver(e=>{if(e[0].isIntersecting)more()},{rootMargin:'900px'}).observe($('#more'));
 async function get(){try{const r=await fetch('data.json');if(!r.ok)throw r.status;D=await r.json();
  items=D.items.map(a=>({k:a[0],type:a[0][0],title:a[1],rel:a[4]||a[2],sn:a[3],len:a[5],g:a[6],mask:a[7],p:a[8],rt:a[9],mc:a[10],pop:a[12],add:a[13],lang:a[14],add2:a[15]||'',rtn:a[16]||0,mcn:a[17]||0,rtu:a[18]||'',mcu:a[19]||''}));
  MINE=D.services.reduce((m,s,i)=>s.other?m:m|1<<i,0);
  // Best on both: where a title stands on each site, averaged, so neither scale dominates
- const two=items.filter(x=>x.rt!=null&&x.mc!=null),st=k=>{const c=Array(102).fill(0);two.forEach(x=>c[x[k]+1]++);for(let i=1;i<102;i++)c[i]+=c[i-1];return v=>(c[v]+c[v+1])/2},pr=st('rt'),pm=st('mc');two.forEach(x=>x.best=pr(x.rt)+pm(x.mc));byKey=Object.fromEntries(items.map(x=>[x.k,x]));all()}
+ // Few reviews pull a score towards the average, so 100% from six critics cannot beat 98% from three hundred
+ for(const[k,c]of[['rt',12],['mc',6]]){const h=items.filter(x=>x[k]!=null),av=h.reduce((a,x)=>a+x[k],0)/(h.length||1);h.forEach(x=>{const n=x[k+'n']||4;x[k+'a']=(x[k]*n+av*c)/(n+c)})}
+ const two=items.filter(x=>x.rt!=null&&x.mc!=null),pl=k=>{const o=[...two].sort((a,b)=>a[k]-b[k]);o.forEach((x,i)=>x['p'+k]=i/o.length)};pl('rta');pl('mca');two.forEach(x=>x.best=(x.prta+x.pmca)/2);
+ byKey=Object.fromEntries(items.map(x=>[x.k,x]));all()}
  catch(e){if(!D)$('#nlist').innerHTML=`<p class="note">${e===404?'No titles yet. In your GitHub repository, open Actions, choose Update What to watch, then Run workflow. The first run can take up to half an hour.':'The list could not load. Check your connection, then reopen the app.'}</p>`}}
-segs();view(U.view);get();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
+segs();syncBox();view(U.view);get().then(sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
