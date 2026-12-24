@@ -25,6 +25,9 @@ const SERVICES = [
   { k: 'now', name: 'Now', region: UK, other: 1, ids: [39], re: /^now( tv)?( cinema)?$/i },
   { k: 'mubi', name: 'MUBI', region: UK, other: 1, ids: [11], re: /^mubi$/i },
 ];
+// Shops inside the Prime Video and Apple TV apps, where films and series can be rented or bought.
+// Only add to the end: the app relies on the order.
+const STORES = [GLOBAL, UK, US].flatMap(region => [{ k: 'prime', name: 'Prime Video', id: 10, region }, { k: 'apple', name: 'Apple TV', id: 2, region }]);
 const RANGES = [['1900-01-01','1969-12-31'],['1970-01-01','1989-12-31'],['1990-01-01','1999-12-31'],['2000-01-01','2006-12-31'],['2007-01-01','2011-12-31'],['2012-01-01','2015-12-31'],['2016-01-01','2018-12-31'],['2019-01-01','2020-12-31'],['2021-01-01','2022-12-31'],['2023-01-01','2024-12-31'],['2025-01-01','2099-12-31']];
 const OMDB_DAILY = +(process.env.OMDB_DAILY || 950);
 const TMDB = process.env.TMDB_BASE || 'https://api.themoviedb.org/3';
@@ -99,11 +102,34 @@ for (const s of SERVICES) {
   report.push({ k: s.k, name: s.name, uk: s.region === UK ? 1 : 0, r: s.region, other: s.other || 0, n: 0 });
   console.log(`${s.name}: ${n} titles${ok ? '' : ' (not used)'}`);
 }
+// Rent or buy: well-known titles, plus anything from the last 18 months that a few people have rated
+S.rent ||= {};
+const recent = new Date((T - 550) * 864e5).toISOString().slice(0, 10);
+for (const s of STORES) {
+  const id = s.k + s.region, old = S.rent[id], found = {}; let ok = true;
+  try {
+    const jobs = [], sweeps = [];
+    for (const t of TYPES) for (const r of [...RANGES.map(r => [...r, 100]), [recent, '2099-12-31', 5]]) sweeps.push([t, r]);
+    const get = async (t, r, page) => {
+      const f = t === 'movie' ? 'primary_release_date' : 'first_air_date';
+      const j = await tmdb(`/discover/${t}`, { language: 'en-GB', watch_region: s.region, with_watch_providers: s.id, with_watch_monetization_types: 'rent|buy', include_adult: 'false', sort_by: f + '.desc', [f + '.gte']: r[0], [f + '.lte']: r[1], 'vote_count.gte': r[2], page });
+      for (const x of j?.results || []) { const k = t[0] + x.id; found[k] = 1; if (!base.has(k)) base.set(k, x); }
+      return Math.min(500, j?.total_pages || 1);
+    };
+    for (const [t, r] of sweeps) { const n = await get(t, r, 1); for (let p = 2; p <= n; p++) jobs.push([t, r, p]); }
+    await pool(jobs, 12, j => get(...j));
+  } catch (e) { ok = false; console.log(`::warning::${s.name} shop (${s.region}): ${clean(e.message)}`); }
+  const n = Object.keys(found).length;
+  if (!n || (old && n < old.ks.length * .6 && T - old.at < 3)) ok = false;
+  if (ok) S.rent[id] = { at: T, ks: Object.keys(found) };
+  console.log(`${s.name} shop (${s.region}): ${n} titles to rent or buy${ok ? '' : ' (not used)'}`);
+}
 if (!Object.keys(S.seen).length) fail('No service returned any titles.');
 
 // ---- 2. choose the titles worth showing, and fill in the details
 const on = new Map();
 SERVICES.forEach((s, i) => { const m = S.seen[s.k]; if (m) for (const k in m) if (k !== '_last' && m[k][1] === m._last) { const o = on.get(k) || { mask: 0, add: 0, add2: 0 }; o.mask |= 1 << i; const f = s.other ? 'add2' : 'add'; o[f] = Math.max(o[f], m[k][0]); on.set(k, o); } });
+STORES.forEach((s, i) => { const v = S.rent[s.k + s.region]; if (v && T - v.at < 21) for (const k of v.ks) { const o = on.get(k) || { mask: 0, add: 0, add2: 0 }; o.buy = (o.buy || 0) | 1 << i; on.set(k, o); } });
 const ukMask = SERVICES.reduce((a, s, i) => s.region === UK && !s.other ? a | 1 << i : a, 0);
 const keep = [];
 for (const [k, o] of on) {
@@ -111,7 +137,7 @@ for (const [k, o] of on) {
   if (!b) { if (d) keep.push(k); continue; }
   const date = b.release_date || b.first_air_date; if (!date) continue;
   const min = k[0] === 't' || o.mask & ukMask ? 5 : 30;
-  if (b.vote_count >= min || (T - day(date) < 550 && b.poster_path) || ((o.add || o.add2) && b.vote_count >= 3) || d) keep.push(k);
+  if (o.buy || b.vote_count >= min || (T - day(date) < 550 && b.poster_path) || ((o.add || o.add2) && b.vote_count >= 3) || d) keep.push(k);
 }
 const due = keep.filter(k => { const d = S.det[k]; if (!d || d.yt === undefined || (k[0] === 't' && !d.ss)) return true; const age = T - d.at; return d.live ? age >= 7 : age >= (T - day(d.date || '1990-01-01') < 120 ? 14 : 180); })
   .sort((a, b) => (S.det[a] ? 1 : 0) - (S.det[b] ? 1 : 0)).slice(0, 32000);
@@ -207,13 +233,13 @@ if (MK) console.log(`Films: ${cov(false)}. TV: ${cov(true)}.`);
 const genres = {}, items = [], shards = Array.from({ length: 256 }, () => ({}));
 for (const k of live) {
   const d = S.det[k], o = on.get(k), m = S.md[k] || {}, s = { rt: m.rt ?? S.om[k]?.rt, mc: m.mc ?? S.om[k]?.mc }, iso = n => n ? new Date(n * 864e5).toISOString().slice(0, 10) : ''; d.g.forEach(g => genres[g[0]] = g[1]);
-  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '']);
+  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '', o.buy || 0]);
   shards[+k.slice(1) % 256][k] = [d.ov, d.by, d.cast, d.orig !== d.title ? d.orig : '', d.imdb, d.yt || '', d.rec || [], d.ss || []];
   report.forEach((r, i) => { if (o.mask & 1 << i) r.n++; });
 }
 for (const k in S.det) if (!on.has(k) && T - S.det[k].at > 200) { delete S.det[k]; delete S.om[k]; delete S.md[k]; }
 fs.mkdirSync(path.join(store, 'd'), { recursive: true });
 shards.forEach((x, i) => fs.writeFileSync(path.join(store, 'd', i + '.json'), JSON.stringify(x)));
-fs.writeFileSync(path.join(store, 'data.json'), JSON.stringify({ v: 2, shards: 256, extras: 1, updated: new Date().toISOString(), start: S.start, checked: live.filter(k => S.md[k] || S.om[k]).length, total: live.length, notes, genres, services: report, items }));
+fs.writeFileSync(path.join(store, 'data.json'), JSON.stringify({ v: 2, shards: 256, extras: 1, updated: new Date().toISOString(), start: S.start, checked: live.filter(k => S.md[k] || S.om[k]).length, total: live.length, notes, genres, services: report, stores: STORES.map(s => ({ k: s.k, name: s.name, r: s.region })), items }));
 fs.writeFileSync(sf, zlib.gzipSync(JSON.stringify(S)));
-console.log(`Done: ${items.length} titles in the app`);
+console.log(`Done: ${items.length} titles in the app, ${items.filter(i => !i[7]).length} of them only to rent or buy`);
