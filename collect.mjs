@@ -163,6 +163,15 @@ await pool(due, 16, async k => {
 });
 if (bad) console.log(`::warning::${bad} titles had no details tonight; they will be tried again`);
 
+// ---- latest episode of every series still running, for the app's alerts
+S.ep ||= {};
+await pool(keep.filter(k => k[0] === 't' && S.det[k] && (S.det[k].live || !S.ep[k])), 16, async k => {
+  try {
+    const e = (await tmdb(`/tv/${k.slice(1)}`, { language: 'en-GB' }))?.last_episode_to_air;
+    if (e?.air_date) S.ep[k] = [e.season_number, e.episode_number, e.air_date];
+  } catch { }
+});
+
 // ---- 3. scores
 const pop = k => base.get(k)?.popularity || 0, live = keep.filter(k => S.det[k]);
 const latest = k => { const d = S.det[k]; return day(d.sd || d.date || '1950-01-01'); };
@@ -233,7 +242,7 @@ if (MK) console.log(`Films: ${cov(false)}. TV: ${cov(true)}.`);
 const genres = {}, items = [], shards = Array.from({ length: 256 }, () => ({}));
 for (const k of live) {
   const d = S.det[k], o = on.get(k), m = S.md[k] || {}, s = { rt: m.rt ?? S.om[k]?.rt, mc: m.mc ?? S.om[k]?.mc }, iso = n => n ? new Date(n * 864e5).toISOString().slice(0, 10) : ''; d.g.forEach(g => genres[g[0]] = g[1]);
-  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '', o.buy || 0]);
+  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '', o.buy || 0, S.ep[k] || null]);
   shards[+k.slice(1) % 256][k] = [d.ov, d.by, d.cast, d.orig !== d.title ? d.orig : '', d.imdb, d.yt || '', d.rec || [], d.ss || []];
   report.forEach((r, i) => { if (o.mask & 1 << i) r.n++; });
 }
