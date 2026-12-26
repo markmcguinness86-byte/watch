@@ -165,12 +165,30 @@ if (bad) console.log(`::warning::${bad} titles had no details tonight; they will
 
 // ---- latest episode of every series still running, for the app's alerts
 S.ep ||= {};
-await pool(keep.filter(k => k[0] === 't' && S.det[k] && (S.det[k].live || !S.ep[k])), 16, async k => {
+// One file per series, d/e/<id>.json: { season: [[number, name, air date, summary]] }
+const epDir = path.join(store, 'd', 'e'); fs.mkdirSync(epDir, { recursive: true });
+const short = t => { t = (t || '').trim(); return t.length > 280 ? t.slice(0, 277).replace(/\s+\S*$/, '') + '…' : t; };
+let epBad = 0;
+await pool(keep.filter(k => k[0] === 't' && S.det[k]), 12, async k => {
+  const f = path.join(epDir, k.slice(1) + '.json'), have = fs.existsSync(f);
+  if (have && S.ep[k] && !S.det[k].live) return;
   try {
-    const e = (await tmdb(`/tv/${k.slice(1)}`, { language: 'en-GB' }))?.last_episode_to_air;
-    if (e?.air_date) S.ep[k] = [e.season_number, e.episode_number, e.air_date];
-  } catch { }
+    const known = (S.det[k].ss || []).map(q => q[0]), last = Math.max(0, ...known);
+    // All seasons the first time; afterwards the latest one and any new one
+    const want = have ? [...new Set([last, last + 1, S.ep[k]?.[0]].filter(n => n > 0))] : (known.length ? [...known, last + 1] : [1]);
+    const out = have ? JSON.parse(fs.readFileSync(f)) : {};
+    let top;
+    for (let i = 0; i < want.length; i += 20) {
+      const x = await tmdb(`/tv/${k.slice(1)}`, { language: 'en-GB', append_to_response: want.slice(i, i + 20).map(n => 'season/' + n).join(',') });
+      if (!x) return;
+      top = x.last_episode_to_air;
+      for (const n of want.slice(i, i + 20)) { const l = x['season/' + n]?.episodes; if (l?.length) out[n] = l.map(e => [e.episode_number, e.name || '', e.air_date || '', short(e.overview)]); }
+    }
+    if (top?.air_date) S.ep[k] = [top.season_number, top.episode_number, top.air_date];
+    fs.writeFileSync(f, JSON.stringify(out));
+  } catch { epBad++; }
 });
+if (epBad) console.log(`::warning::${epBad} series had no episode details tonight; they will be tried again`);
 
 // ---- 3. scores
 const pop = k => base.get(k)?.popularity || 0, live = keep.filter(k => S.det[k]);

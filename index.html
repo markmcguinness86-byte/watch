@@ -98,6 +98,12 @@ h1{margin-bottom:4px}
 .badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:11px;background:var(--green);color:var(--on);font-style:normal;font-size:13px;line-height:22px}
 nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 #vlist .seg button{padding:0 4px}
+.eps{grid-template-columns:repeat(auto-fill,minmax(44px,1fr));margin-bottom:12px}.eps button[aria-pressed=true]{background:var(--green);color:var(--on)}
+.slinks{margin:8px 0 4px;font-size:14px;color:var(--soft)}.slinks .link{margin-left:8px;display:inline-block}
+.epi{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.epi button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.epi button[aria-pressed=true]{background:var(--green);color:var(--on);border-color:transparent}
+.epi b{display:block;font-weight:600}.epi span{font-size:13.5px;color:var(--soft)}.db .epi p{margin-top:4px;font-size:14.5px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <g id="leaf"><path d="M20 11c-2-3-6-4-9-2 3 0 4 2 5 4-2 0-4 1-5 3 3-1 6-1 9-3 3 2 6 2 9 3-1-2-3-3-5-3 1-2 2-4 5-4-3-2-7-1-9 2z" fill="#2E8B45"/><path d="M19 12c0-3 .6-5 2.6-7l2 1.300c-1.700 1.700-2.300 3.300-2.300 5.700z" fill="#1F6B33"/></g>
@@ -123,7 +129,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 7, 26 December 2026';
+const VERSION='Version 9, 26 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -204,8 +210,17 @@ const epOf=x=>x?.ep?[x.ep[0],x.ep[1]]:null;
 const base=x=>({h:x&&x.mask!=null?offers(x):[],e:epOf(byKey[x?.k]),d:today()});
 const tracked=l=>l?.s==='want'||l?.s==='watching';
 function seed(){let n=0;for(const k in L){const l=L[k];if(tracked(l)&&!l.a){l.a=byKey[k]?base(byKey[k]):{h:[],e:null,d:today()};n++}}if(n){save('w_l',L);later()}}
+// Which episodes are out, and which you have ticked. l.p is {season: [episodes]}
+const range=(a,b)=>Array.from({length:Math.max(0,b-a+1)},(_,i)=>a+i);
+function aired(x){if(x.eps)return Object.entries(x.eps).map(([n,l])=>[+n,l.filter(e=>e[2]&&e[2]<=today()).map(e=>e[0])]).filter(q=>q[0]>0&&q[1].length).sort((a,b)=>a[0]-b[0]);
+ const m=new Map((x.d?.[7]||[]).map(([n,,c])=>[n,c])),e=x.ep;if(e&&!m.has(e[0]))m.set(e[0],e[1]);
+ return[...m].filter(([n])=>!e||n<=e[0]).sort((a,b)=>a[0]-b[0]).map(([n,c])=>[n,e&&n===e[0]?(c&&e[1]>c?range(e[1]-c+1,e[1]):range(1,e[1])):range(1,c)]).filter(q=>q[1].length)}
+const seenEp=(l,s,n)=>!!l?.p?.[s]?.includes(n),ticked=l=>Object.values(l?.p||{}).some(v=>v.length);
+function upNext(x){const l=L[x.k];if(!x.d||!ticked(l))return null;const all=aired(x).flatMap(([s,ns])=>ns.map(n=>[s,n]));if(!all.length)return null;
+ let last=-1;all.forEach(([s,n],i)=>{if(seenEp(l,s,n))last=i});return all.slice(last+1)}
+const nextLine=x=>{const r=upNext(x);return!r?'':r.length?`<div class="m"><b>Next: season ${r[0][0]}, episode ${r[0][1]}</b> (${r.length} to watch)</div>`:'<div class="m">Up to date</div>'};
 function news(k){const l=L[k],x=byKey[k];if(!x||!tracked(l)||!l.a)return null;const out=[],fresh=offers(x).filter(o=>!l.a.h.includes(o));
- const e=x.ep,p=l.a.e;if(l.s==='watching'&&e&&e[2]<=today()&&(p?e[0]>p[0]||e[0]===p[0]&&e[1]>p[1]:e[2]>=l.a.d))out.push(`New episode: season ${e[0]}, episode ${e[1]}, ${long(e[2])}`);
+ const e=x.ep,p=l.a.e;if(l.s==='watching'&&e&&e[2]<=today()&&!seenEp(l,e[0],e[1])&&(p?e[0]>p[0]||e[0]===p[0]&&e[1]>p[1]:e[2]>=l.a.d))out.push(`New episode: season ${e[0]}, episode ${e[1]}, ${long(e[2])}`);
  const sub=D.services.filter(s=>fresh.includes(s.k)).map(s=>s.name);if(sub.length)out.push('Now on '+sub.join(', '));
  for(const[r,land]of[['IT','Italy'],['GB','the UK']]){const n=(D.stores||[]).filter(s=>s.r===r&&fresh.includes('$'+s.k+s.r)).map(s=>s.name);if(n.length)out.push(`Now to rent or buy on ${n.join(' and ')} in ${land}`)}
  return out.length?out:null}
@@ -214,7 +229,8 @@ function alerts(){if(!D)return;const all=Object.keys(L).map(k=>[k,news(k)]).filt
  $('#news').innerHTML=all.length?`<h2>New for you</h2>${all.map(([k,n])=>{const x=byKey[k];return`<div class="alert">${poster(x,'w185')}<div><button class="ttl" data-k="${k}"><span class="t">${E(x.title)}</span></button>${n.map(t=>`<div class="m"><b>${E(t)}</b></div>`).join('')}<button class="btn" data-got="${k}">Got it</button></div></div>`}).join('')}`:'';
  $('nav [data-v=list]').innerHTML=all.length?`My list <i class="badge">${all.length}</i>`:'My list'}
 function list(){alerts();if(U.ltab==='you'){liked();return}const ks=Object.keys(L).filter(k=>L[k].s===U.ltab).sort((a,b)=>L[b].t-L[a].t);
- $('#llist').innerHTML=ks.length?`<div class="rows">${ks.map(k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]})).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it too.'}</p>`}
+ const late=U.ltab==='watching'?ks.map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err):[];if(late.length)Promise.all(late.map(det)).then(()=>{if(U.ltab==='watching')list()});
+ $('#llist').innerHTML=ks.length?`<div class="rows">${ks.map(k=>{const x=byKey[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it too.'}</p>`}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(GEN);
  $('#fbody').innerHTML=`<fieldset><legend>Show titles on</legend><div class="seg two" data-seg="scope"></div><p class="sub">Everything includes rentals and services you don't have. Rent or buy shows only titles that cost extra on Prime Video or Apple TV in Italy or the UK, and aren't included with your services.</p></fieldset>
@@ -229,7 +245,7 @@ function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" a
  <fieldset><legend>Also</legend><div class="chips">${tog('eng',1,'English-language only',F.eng)}${tog('hide',1,'Hide watched',F.hide)}${tog('split',1,'Critics disagree',F.split)}</div></fieldset>`;segs()}
 const chips=()=>document.querySelectorAll('[data-f=svc]').forEach(b=>b.setAttribute('aria-pressed',F.svc.includes(b.dataset.val)));
 const shards={};
-async function det(x){if(x.d)return;const n=+x.k.slice(1)%(D.shards||64);try{shards[n]??=fetch(`d/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()});x.d=(await shards[n])[x.k]||[];x.err=0}catch{delete shards[n];x.err=1}}
+async function det(x){if(x.type==='t'&&x.eps===undefined){try{const r=await fetch(`d/e/${x.k.slice(1)}.json`);x.eps=r.ok?await r.json():null}catch{}}if(x.d)return;const n=+x.k.slice(1)%(D.shards||64);try{shards[n]??=fetch(`d/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()});x.d=(await shards[n])[x.k]||[];x.err=0}catch{delete shards[n];x.err=1}}
 let lkN=0;
 async function liked(){if(!D||U.ltab!=='you')return;const me=++lkN,box=$('#llist'),rated=Object.keys(L).filter(k=>L[k].r),up=rated.filter(k=>L[k].r>=7&&byKey[k]).sort((a,b)=>L[b].r-L[a].r||L[b].t-L[a].t).slice(0,40),h='';
  if(!up.length){box.innerHTML=h+'<p class="note">Mark titles as watched and rate them. Anything you give 7 or more brings suggestions here.</p>';return}
@@ -278,21 +294,36 @@ function driveBox(){if(document.activeElement?.id==='gurl')return;$('#drivebox')
 const copy=async(t,b,done)=>{try{await navigator.clipboard.writeText(t);b.textContent=done}catch{prompt('Copy this:',t)}};
 let cur=null;
 async function detail(k){const x=cur=byKey[k]||{...L[k]?.x,k,mask:0,g:[]};$('#tdk').textContent=x.type==='t'?'Series':'Film';draw(x);if(!$('#td').open)$('#td').showModal();$('#tbody').scrollTop=0;
- if(!x.d)await det(x);if(cur===x)draw(x)}
+ if(!x.d||x.type==='t'&&x.eps===undefined)await det(x);if(cur===x)draw(x)}
+function seasonLinks(x,n){const base=(u,site)=>u?page(x,site).replace(/\/+$/,'').replace(/\/(s\d+|season-\d+)$/,''):'',rt=base(x.rtu,'rt'),mc=base(x.mcu,'mc'),a=(h,t)=>`<a class="link" target="_blank" rel="noopener" href="${E(h)}">${t}</a>`;
+ return rt||mc?`<p class="slinks">Season ${n} scores: ${rt?a(rt+'/s'+String(n).padStart(2,'0'),'Rotten Tomatoes'):''} ${mc?a(mc+'/season-'+n+'/','Metacritic'):''}</p>`:''}
+function episodes(x,l,s,ns){const tick=n=>`<button data-ep="${s}:${n}" aria-label="Season ${s}, episode ${n} watched" aria-pressed="${seenEp(l,s,n)}">${n}</button>`,info=x.eps?.[s];
+ if(!info)return`<div class="rate eps">${ns.map(tick).join('')}</div>`;
+ return`<div class="eplist">${info.filter(e=>ns.includes(e[0])).map(([n,name,date,text])=>`<div class="epi">${tick(n)}<div><b>${E(name||'Episode '+n)}</b><span>${long(date)}</span><p>${E(text||'No summary available.')}</p></div></div>`).join('')}</div>`}
+function progress(x){if(x.type!=='t')return'';if(!x.d)return x.err?'<p class="m">Episodes need a connection.</p>':'';const l=L[x.k],all=aired(x);if(!all.length)return'';
+ const r=upNext(x),open=r?.[0]?.[0]??(r?null:all[0][0]);
+ return`<h2>Episodes you’ve watched</h2>${nextLine(x)}<div class="act" style="margin:8px 0"><button class="btn" data-caught>I’ve seen everything released</button></div>${all.map(([s,ns])=>{const c=ns.filter(n=>seenEp(l,s,n)).length;
+ return`<details data-s="${s}" ${s===open?'open':''}><summary>Season ${s}: ${c} of ${ns.length} watched</summary><button class="btn" data-season="${s}">${c===ns.length?'Clear this season':'I’ve seen this whole season'}</button>${seasonLinks(x,s)}${episodes(x,l,s,ns)}</details>`}).join('')}<p class="sub">Tapping an episode also ticks the ones before it in that season. Tap a ticked episode to untick just that one.</p>`}
+function setProgress(change){const x=cur,was=L[x.k];
+ if(was?.s!=='watching'){const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(was||{}),s:'watching',t:Date.now(),x:keep,a:base(x)}}
+ const l=L[x.k],p={...(l.p||{})};change(p,aired(x));l.p=p;l.m=Date.now();saveL();draw(x);list();upd(x)}
 function seasons(x){if(x.type!=='t')return'';let l=(x.d?.[7]||[]).slice();if(!l.length)for(let i=1;i<=(x.sn||0);i++)l.push([i]);if(!l.length)return'';l.sort((a,b)=>b[0]-a[0]);
  const base=(u,site)=>u?page(x,site).replace(/\/+$/,'').replace(/\/(s\d+|season-\d+)$/,''):'',rt=base(x.rtu,'rt'),mc=base(x.mcu,'mc');
  const one=([n,y,e])=>`<div class="sea"><span>Season ${n}${y?`<small>${y}${e?`, ${e} episode${e===1?'':'s'}`:''}</small>`:''}</span>${rt?`<a target="_blank" rel="noopener" href="${E(rt)}/s${String(n).padStart(2,'0')}" aria-label="Season ${n} on Rotten Tomatoes">Rotten Tomatoes</a>`:'<i></i>'}${mc?`<a target="_blank" rel="noopener" href="${E(mc)}/season-${n}/" aria-label="Season ${n} on Metacritic">Metacritic</a>`:'<i></i>'}</div>`;
  return`<h2>Seasons</h2>${rt||mc?`<p class="sub" style="margin:0 0 6px">Tap for a season's score. To compare them all, open the series page above.</p>${l.slice(0,5).map(one).join('')}${l.length>5?`<details><summary>Earlier seasons</summary>${l.slice(5).map(one).join('')}</details>`:''}`:'<p class="sub" style="margin:0">Neither site has a page we can link to for this series.</p>'}`}
 function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.title),tm=`https://www.themoviedb.org/${x.type==='t'?'tv':'movie'}/${x.k.slice(1)}/watch?locale=`,loc=(s.find(v=>!v.other&&!v.uk)&&'IT')||(s.find(v=>!v.other)&&'GB')||s[0]?.r||shops(x)[0]?.r||'IT';
+ const box=$('#tbody'),same=box.dataset.k===x.k&&box.querySelector('[data-s]'),was=same?[...box.querySelectorAll('details[data-s]')].map(e=>[e.dataset.s,e.open]):[],at=box.scrollTop;box.dataset.k=x.k;
  $('#tbody').innerHTML=`<div class="top">${poster(x,'w342')}<div><div class="t">${E(x.title)}</div><p class="m" style="margin-top:6px">${E(meta(x))}</p>${x.g.length?`<p class="m" style="margin-top:3px">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}</div></div>${big(x)}${x.type==='t'&&scored(x)?'<p class="sub">These scores cover the whole series, not one season.</p>':''}
  <div class="act">${x.type==='t'?`<button class="btn ${l?.s==='watching'?'':'pri'}" data-a="watching">${l?.s==='watching'?'Stop watching':'I’m watching this'}</button>`:''}<button class="btn ${l?.s==='want'||x.type==='t' ?'':'pri'}" data-a="want">${l?.s==='want'?'Remove from my list':'Add to my list'}</button><button class="btn" data-a="seen">${l?.s==='seen'?'Mark as not watched':'Mark as watched'}</button>${/^[\w-]{6,20}$/.test(d[5]||'')?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${d[5]}">Watch trailer</a>`:''}</div>
  ${l?.s==='seen'?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rate="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
  ${d[0]?`<p>${E(d[0])}</p>`:x.err?'<p>The description needs a connection.</p>':''}${d[1]?.length?`<p>${x.type==='t'?'Created':'Directed'} by ${E(d[1].join(' and '))}</p>`:''}${d[2]?.length?`<p>With ${E(d[2].join(', '))}</p>`:''}${d[3]?`<p>Original title: ${E(d[3])}</p>`:''}
- ${seasons(x)}
+ ${progress(x)}
+ ${x.type==='t'&&x.d&&aired(x).length?'':seasons(x)}
  <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${v.other?` (${v.r==='US'?'US':'UK'}, not yours)`:''}</a>`).join('')}</div>`:`<p style="margin-top:0">${shops(x).length?'Not included with any listed service.':'Not on any listed service now.'}</p>`}${shops(x).length?['IT','GB','US'].map(r=>{const l=shops(x).filter(v=>v.r===r);return l.length?`<h2>Rent or buy in ${LAND[r]}</h2><div class="act" style="margin-top:0">${l.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${SHOP[v.k+v.r](q)}">Open ${E(v.name)}</a>`).join('')}</div>`:''}).join('')+'<p class="sub">This costs extra, even with a subscription. The shop shows the price, and usually needs an account from that country.</p>':''}
- <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>`}
-function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now()};else{const{k,d,err,mask,g,buy,nt,ep,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
-function upd(x){if(U.ltab==='you'){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x));return}document.querySelectorAll(`main .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
+ <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>`;
+ for(const[s,o]of was){const e=box.querySelector(`details[data-s="${s}"]`);if(e)e.open=o}if(same)box.scrollTop=at}
+function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
+function upd(x){if(U.ltab==='you'||U.ltab==='watching'){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x));return}document.querySelectorAll(`main .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
 function view(v){U.view=v;saveU();['new','list'].forEach(n=>$('#v'+n).hidden=n!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
 function all(){segs();syncBox();driveBox();browse();list();$('#nnote').innerHTML=D.notes.map(n=>`<p class="note">${E(n)}</p>`).join('');
  const left=D.total-D.checked;$('#foot').innerHTML=`Updated ${new Date(D.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. ${left>200?`Scores checked for ${D.checked.toLocaleString('en-GB')} of ${D.total.toLocaleString('en-GB')} titles so far. `:''}Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>, scores and review counts from MDBList and OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB. ${VERSION}.`}
@@ -306,7 +337,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
  else if(t.id==='synow'){sst='Syncing';syncBox();sync()}else if(t.id==='syoff'){tok='';sst='';localStorage.removeItem('w_tok');syncBox()}
  else if(d.sv){const k=t.parentNode.dataset.seg;if(k==='ngood'){[F.rtT,F.mcT]=QUICK[d.sv];F.rt=F.mc=F.any=0;saveF();browse();return}U[k]=d.sv;saveU();document.querySelectorAll(`[data-seg=${k}] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv===d.sv));if(k==='ltab')list();else{if(d.sv==='rent'&&F.svc.length){F.svc=[];saveF()}if(k==='scope')chips();browse();if(k==='scope')list()}}
  else if(d.f){const k=d.f;if(k==='svc'&&U.scope==='rent'){U.scope='every';saveU();document.querySelectorAll('[data-seg=scope] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv==='every'))}if(k==='svc'||k==='g'){const v=d.val;F[k]=F[k].includes(v)?F[k].filter(z=>z!==v):[...F[k],v]}else if(k==='eng'||k==='hide'||k==='split')F[k]=F[k]?0:1;else if(k==='rtT'||k==='mcT'){F[k]=d.val;F[k.slice(0,2)]=0}else F[k]=+d.val;saveF();if(k==='rtT'||k==='mcT'){const y=$('#fbody').scrollTop;filters();$('#fbody').scrollTop=y;$(`[data-f=${k}][data-val="${d.val}"]`).focus();browse();return}t.closest('.chips').querySelectorAll('button').forEach(b=>{const q=b.dataset;b.setAttribute('aria-pressed',q.f==='g'?F.g.includes(q.val):q.f==='svc'?F.svc.includes(q.val):F[q.f]===+q.val)});browse()}
- else if(d.got)gotIt(d.got);else if(d.a)mark(d.a);else if(d.rate){const l=L[cur.k];l.r=l.r===+d.rate?0:+d.rate;l.m=Date.now();saveL();draw(cur);list();liked();upd(cur)}
+ else if(d.got)gotIt(d.got);else if(d.ep){const[s,n]=d.ep.split(':').map(Number);setProgress((p,all)=>{const have=p[s]||[];p[s]=have.includes(n)?have.filter(v=>v!==n):[...new Set([...have,...(all.find(q=>q[0]===s)?.[1]||[]).filter(v=>v<=n)])]})}
+ else if(d.season){const s=+d.season;setProgress((p,all)=>{const ns=all.find(q=>q[0]===s)?.[1]||[];p[s]=ns.every(n=>p[s]?.includes(n))?[]:[...ns]})}else if('caught'in d)setProgress((p,all)=>all.forEach(([s,ns])=>p[s]=[...ns]));else if(d.a)mark(d.a);else if(d.rate){const l=L[cur.k];l.r=l.r===+d.rate?0:+d.rate;l.m=Date.now();saveL();draw(cur);list();liked();upd(cur)}
  else if(t.id==='fbtn'){filters();$('#fd').showModal()}else if(t.id==='fclear'){F={...F0,svc:[],g:[]};Object.assign(U,{scope:'every',blank:1,type:'all'});saveU();segs();saveF();filters();browse()}
  else if(t.id==='exp'){const f=new File([JSON.stringify(Object.fromEntries(Object.entries(L).filter(e=>e[1].s)))],'what-to-watch-backup.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
  else if(t.id==='imp')$('#impf').click()});
