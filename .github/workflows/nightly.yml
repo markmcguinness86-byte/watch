@@ -36,6 +36,15 @@ jobs:
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
           MDBLIST_KEY: ${{ secrets.MDBLIST_KEY }}
           EVENT: ${{ github.event_name }}
+      - name: Collect PS5 games
+        continue-on-error: true
+        run: |
+          if [ "$EVENT" = "push" ] && [ -f store/games.json ]; then echo "App files changed; keeping last night's games"; else node games.mjs store; fi
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+          RAPIDAPI_KEY: ${{ secrets.RAPIDAPI_KEY }}
+          EVENT: ${{ github.event_name }}
       - name: Save the data
         run: |
           [ -f store/data.json ] || exit 0
@@ -47,7 +56,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - name: Build the site
         run: |
-          mkdir site && cp index.html sw.js icon.png site/
+          mkdir site && cp index.html games.js sw.js icon.png site/
+          if [ -f store/games.json ]; then cp store/games.json site/; fi
           if [ -f store/data.json ]; then cp -r store/data.json store/d site/; fi
       - uses: actions/upload-pages-artifact@v5
         with:

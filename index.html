@@ -96,6 +96,11 @@ h1{margin-bottom:4px}
 /* Interested / Not for me: above the card's own tap area */
 .say{display:flex;gap:8px;margin-top:8px;position:relative;z-index:1}.say button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;font-weight:600;white-space:nowrap;padding:0 6px}
 .say button[aria-pressed=true]{background:var(--green);color:var(--on);border-color:transparent}
+/* Watch or Play */
+#mode{margin-bottom:12px}
+body:not(.play) #vplay,body:not(.play) #gnav,body.play main>section:not(#vplay),body.play nav:not(#gnav),body.play #foot{display:none!important}
+.po.gpo{aspect-ratio:3/4}
+.gtimes{flex-wrap:nowrap;gap:6px}.gtimes button{flex:1;padding:0 4px}
 #ttime{flex-wrap:nowrap;gap:6px;margin-top:8px}#ttime button{flex:1 1 auto;padding:0 4px;white-space:nowrap}
 .alert{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:10px;margin-bottom:10px;border-radius:16px;background:var(--card);border:2px solid var(--green)}
 .alert .po{width:72px;border-radius:8px}.alert .ttl{text-align:left;padding:0}.alert .btn{margin-top:8px;background:var(--none);min-height:44px}
@@ -117,6 +122,8 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <symbol id="blank" viewBox="0 0 40 40"><path d="M20 12c9-3 16 2 16 11 0 8-7 14-16 14S4 31 4 23c0-9 7-14 16-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></symbol>
 </defs></svg>
 <main>
+<div class="seg" id="mode" role="group" aria-label="Watch or play"><button data-gm="watch" aria-pressed="true">Watch</button><button data-gm="play" aria-pressed="false">Play</button></div>
+<section id="vplay"><div id="gbody"></div><footer class="foot" id="gfoot"></footer></section>
 <section id="vtonight" hidden><h1>Tonight</h1>
   <div class="chips" id="ttime" role="group" aria-label="How long have you got?"></div>
   <p class="cap" style="margin:10px 0 12px">Well reviewed, on your services, not yet watched.</p>
@@ -134,10 +141,12 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <footer class="foot" id="foot"></footer>
 </main>
 <nav aria-label="Main"><button data-v="tonight">Tonight</button><button data-v="new">New releases</button><button data-v="list">My list</button></nav>
+<nav id="gnav" aria-label="Games"><button data-gv="next">Next</button><button data-gv="new">New releases</button><button data-gv="mine">My games</button></nav>
+<dialog id="gd" aria-label="Game details"><div class="dh"><h2>PS5 game</h2><button class="btn" data-close>Close</button></div><div class="db" id="gdb"></div></dialog>
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 11, 27 December 2026';
+const VERSION='Version 12, 27 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -451,4 +460,5 @@ async function get(){try{const r=await fetch('data.json');if(!r.ok)throw r.statu
 segs();syncBox();view(U.view);driveBox();get().then(()=>{sync();drive()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script></body></html>
+</script>
+<script src="games.js"></script></body></html>
