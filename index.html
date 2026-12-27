@@ -93,6 +93,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #tools.away{transform:translateY(calc(-100% - env(safe-area-inset-top)));visibility:hidden}
 h1{margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){#tools{transition:none}}
+#ttime{flex-wrap:nowrap;gap:6px;margin-top:8px}#ttime button{flex:1 1 auto;padding:0 4px;white-space:nowrap}
 .alert{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:10px;margin-bottom:10px;border-radius:16px;background:var(--card);border:2px solid var(--green)}
 .alert .po{width:72px;border-radius:8px}.alert .ttl{text-align:left;padding:0}.alert .btn{margin-top:8px;background:var(--none);min-height:44px}
 .badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:11px;background:var(--green);color:var(--on);font-style:normal;font-size:13px;line-height:22px}
@@ -113,7 +114,11 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <symbol id="blank" viewBox="0 0 40 40"><path d="M20 12c9-3 16 2 16 11 0 8-7 14-16 14S4 31 4 23c0-9 7-14 16-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></symbol>
 </defs></svg>
 <main>
-<section id="vnew"><h1>New releases</h1>
+<section id="vtonight" hidden><h1>Tonight</h1>
+  <div class="chips" id="ttime" role="group" aria-label="How long have you got?"></div>
+  <p class="cap" style="margin:10px 0 12px">Well reviewed, on your services, not yet watched.</p>
+  <div class="rows" id="tlist"></div><button class="btn" id="tmore" style="width:100%">Show me others</button></section>
+ <section id="vnew" hidden><h1>New releases</h1>
  <div id="mark"></div><div id="tools">
  <div class="top1"><input class="fld" id="q" type="search" placeholder="Search titles" aria-label="Search titles" autocomplete="off"><button class="btn" id="fbtn">Filters</button></div>
  <div class="bar"><div class="seg" data-seg="type"></div><div class="seg" data-seg="ngood"></div></div>
@@ -125,18 +130,20 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
  <h2>Backup file</h2><div class="bar"><button class="btn" id="exp">Save a backup</button><button class="btn" id="imp">Restore a backup</button><input type="file" id="impf" accept=".json,application/json" hidden></div></section>
 <footer class="foot" id="foot"></footer>
 </main>
-<nav aria-label="Main"><button data-v="new">New releases</button><button data-v="list">My list</button></nav>
+<nav aria-label="Main"><button data-v="tonight">Tonight</button><button data-v="new">New releases</button><button data-v="list">My list</button></nav>
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 9, 26 December 2026';
+const VERSION='Version 10, 27 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
 let D=null,items=[],byKey={},F={...F0,...load('w_f',{})},U={view:'new',scope:'every',blank:1,type:'all',sort:'date',ltab:'want',...load('w_u',{})},L=load('w_l',{}),shown=0,res=[],MINE=0;
 // Version 5 starts everyone on the widest view, once
 if(U.wide!==1){Object.assign(U,{wide:1,scope:'every',blank:1,type:'all'});F={...F0,svc:[],g:[]};save('w_u',U);save('w_f',F)}
-if(U.sort==='im')U.sort='date';if(U.view!=='list')U.view='new';delete F.im;F.g=(F.g||[]).filter(g=>typeof g==='string');
+if(U.sort==='im')U.sort='date';
+// Version 10 opens on Tonight once; after that the app remembers where you were
+if(!U.tn){U.tn=1;U.view='tonight';save('w_u',U)}if(U.view!=='list'&&U.view!=='new')U.view='tonight';delete F.im;F.g=(F.g||[]).filter(g=>typeof g==='string');
 const saveU=()=>save('w_u',U),saveF=()=>save('w_f',F);
 const saveL=()=>{later();if(!save('w_l',L))alert('This device refused to save your list. Check that Safari is not in Private Browsing.')};
 const SEG={type:[['all','All'],['m','Films'],['t','TV']],scope:[['every','Everything'],['mine','My services'],['all','All services'],['rent','Rent or buy']],ngood:[['all','All'],['rt','Fresh'],['mc','Favourable'],['both','Both']],ltab:[['watching','Watching'],['want','To watch'],['seen','Watched'],['you','For you']]};
@@ -173,24 +180,28 @@ const big=x=>`<div class="big">${['rt','mc'].map(s=>{const v=x[s],n=x[s+'n'];ret
 function where(x){const s=onSvc(x),a=s.filter(v=>!v.other).map(v=>v.name).join(', '),b=s.filter(v=>v.other).map(v=>v.name).join(', ');
  return a?`<b>${E(a)}</b>${b&&U.scope!=='mine'?', also '+E(b):''}`:[b?`${E(b)} (not one of yours)`:'',E(rent(x))].filter(Boolean).join('<br>')||'Not on any listed service now'}
 function row(x,extra=''){const l=L[x.k];
- return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.r?`<div class="m">You gave it ${l.r}/10</div>`:''}${extra}</div></div>`}
+ return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.s&&l.r?`<div class="m">You gave it ${l.r}/10</div>`:''}${extra}</div></div>`}
 function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const k=e.dataset.seg;e.innerHTML=SEG[k].map(([v,n])=>`<button data-sv="${v}" aria-pressed="${(k==='ngood'?quick():U[k])===v}">${k==='ngood'?(v==='rt'?svg('fresh'):v==='mc'?'<i class="mini"></i>':''):''}${n}</button>`).join('')})}
 const scored=x=>x.rt!=null||x.mc!=null,split=x=>x.rt!=null&&x.mc!=null&&Math.abs(x.rt-x.mc)>=35;let hid=0;
 const hidLine=n=>U.blank?'<button class="link" data-blank="0">Hide titles without scores</button>':n?`<button class="link" data-blank="1">Show ${n.toLocaleString('en-GB')} without scores</button>`:'';
 // Accents, apostrophes and punctuation never stop a title being found
 const tidy=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’‘]/g,'').replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 let inn=0;
-function filt(){const q=$('#q').value.trim().toLowerCase(),y=today();const nq=tidy(q);
+// How well a title matches what was typed: the whole name first, then the start of it, a whole word, any part
+const rank=(x,q)=>Math.min(...[x.nt,x.no].filter(Boolean).map(t=>t===q?0:t.startsWith(q+' ')?1:t.startsWith(q)?2:(' '+t+' ').includes(' '+q+' ')?3:t.includes(q)?4:9),9);
+function filt(){const q=$('#q').value.trim().toLowerCase(),y=today();const nq=tidy(q),hit=x=>x.nt.includes(nq)||!!x.no&&x.no.includes(nq);
  let m=0;const hire=U.scope==='rent';D.services.forEach((s,i)=>{if(F.svc.length?F.svc.includes(s.k):U.scope!=='mine'||!s.other)m|=1<<i});
  const rtOn=F.rtT||F.rt,mcOn=F.mcT||F.mc,rp=x=>F.rtT?RT[F.rtT][1](x):x.rt>=F.rt,mp=x=>F.mcT?MC[F.mcT][1](x):x.mc>=F.mc,rev=x=>rtOn&&mcOn?(F.any?rp(x)||mp(x):rp(x)&&mp(x)):rtOn?rp(x):mcOn?mp(x):true;
  const from=F.year?String(new Date().getFullYear()-F.year+1):'';
- let r=items.filter(x=>(U.type==='all'||x.type===U.type)&&(hire?near(x)&&!mineOn(x):U.scope==='every'&&!F.svc.length||x.mask&m)&&(!nq||x.nt.includes(nq))&&(!F.split||split(x))&&rev(x)&&(!F.g.length||F.g.some(g=>GEN[g]?.some(n=>x.g.includes(n))))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
+ let r=items.filter(x=>(U.type==='all'||x.type===U.type)&&(hire?near(x)&&!mineOn(x):U.scope==='every'&&!F.svc.length||x.mask&m)&&(!nq||hit(x))&&(!F.split||split(x))&&rev(x)&&(!F.g.length||F.g.some(g=>GEN[g]?.some(n=>x.g.includes(n))))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
  const s=U.sort,num=k=>(a,b)=>(b[k]??-1)-(a[k]??-1)||(b[k+'n']||0)-(a[k+'n']||0)||b.pop-a.pop,str=k=>(a,b)=>a[k]<b[k]?1:a[k]>b[k]?-1:b.pop-a.pop;
  if(s==='date')r=r.filter(x=>x.rel<=y);if(s==='best')r=r.filter(x=>x.best!=null);if(s==='add')r=r.filter(added);
  hid=0;if(!U.blank&&!nq){const n=r.length;r=r.filter(scored);hid=n-r.length}
- r.sort(s==='date'?str('rel'):s==='old'?(a,b)=>a.rel<b.rel?-1:a.rel>b.rel?1:0:s==='add'?(a,b)=>added(a)<added(b)?1:added(a)>added(b)?-1:str('rel')(a,b):s==='title'?(a,b)=>a.title.localeCompare(b.title,'en'):num({rt:'rta',mc:'mca'}[s]||s));
+ const order=s==='date'?str('rel'):s==='old'?(a,b)=>a.rel<b.rel?-1:a.rel>b.rel?1:0:s==='add'?(a,b)=>added(a)<added(b)?1:added(a)>added(b)?-1:str('rel')(a,b):s==='title'?(a,b)=>a.title.localeCompare(b.title,'en'):num({rt:'rta',mc:'mca'}[s]||s);
+  // While searching, the closest match comes first; newest-first gives way to best known
+  r.sort(nq?(a,b)=>rank(a,nq)-rank(b,nq)||(s==='date'?b.pop-a.pop:order(a,b)):order);
  // A search also finds what the filters would hide, listed after the rest
- inn=r.length;if(nq.length>1){const had=new Set(r),at=x=>x.nt===nq?0:x.nt.startsWith(nq)?1:2;r=r.concat(items.filter(x=>x.nt.includes(nq)&&!had.has(x)).sort((a,b)=>at(a)-at(b)||b.pop-a.pop))}return r}
+ inn=r.length;if(nq.length>1){const had=new Set(r);r=r.concat(items.filter(x=>hit(x)&&!had.has(x)).sort((a,b)=>rank(a,nq)-rank(b,nq)||b.pop-a.pop))}return r}
 const nF=()=>(F.svc.length?1:0)+(U.scope!=='every'?1:0)+(quick()?0:(F.rtT||F.rt?1:0)+(F.mcT||F.mc?1:0))+(F.len?1:0)+(F.year?1:0)+(F.eng?1:0)+(F.hide?1:0)+(F.split?1:0);
 function ui(){const k=quick();document.querySelectorAll('[data-seg=ngood] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv===k));
  const have=new Set();items.forEach(x=>{if(U.type==='all'||x.type===U.type)x.g.forEach(g=>have.add(g))});
@@ -203,7 +214,8 @@ function head(x){if($('#q').value.trim())return'';let h='';const v=U.sort==='add
  if(!h||h===lastH)return'';lastH=h;return`<h2>${h}</h2>`}
 const away=()=>{const q=$('#q').value.trim(),u=encodeURIComponent(q);return`<p class="note">“${E(q)}” isn't in the app. It may only be in cinemas, on a service the app doesn't cover, or listed under another title. Your filters aren't hiding it.</p><div class="act" style="margin:0 0 16px"><a class="btn" target="_blank" rel="noopener" href="https://www.justwatch.com/it/cerca?q=${u}">Check Italy on JustWatch</a><a class="btn" target="_blank" rel="noopener" href="https://www.justwatch.com/uk/search?q=${u}">Check the UK</a></div>`};
 function browse(){ui();lastH='';res=filt();shown=0;$('#blist').innerHTML='';const n=res.length.toLocaleString('en-GB'),asked=$('#q').value.trim(),lost=asked&&!res.length;$('#bcount').textContent=lost?'':res.length?n+(res.length===1?' title':' titles'):U.scope==='rent'&&!D.stores?'Titles to rent or buy will appear after the next nightly update.':U.scope==='rent'&&U.sort==='add'?'Titles to rent or buy have no added date. Choose another order.':U.sort==='add'&&!items.some(added)?'Nothing yet. New additions to your services will appear here after the next nightly updates.':'Nothing matches. Try another genre, lower a minimum score or clear a filter.';$('#bhid').innerHTML=lost?away():(['rt','mc','best'].includes(U.sort)?'<p class="cap" style="margin:0">Titles with only a few reviews rank lower.</p>':'')+(asked?'':hidLine(hid));$('#fbtn').textContent=nF()?`Filters (${nF()})`:'Filters';$('#fshow').textContent=res.length?`Show ${n}`:'No matches';more()}
-function more(){if(!D||shown>=res.length)return;$('#blist').insertAdjacentHTML('beforeend',res.slice(shown,shown+40).map((x,i)=>(shown+i===inn&&$('#q').value.trim()?`<h2>${inn?'Also found, outside your filters':'Found outside your filters'}</h2>`:'')+head(x)+row(x)).join(''));shown+=40}
+function more(){if(!D||shown>=res.length)return;$('#blist').insertAdjacentHTML('beforeend',res.slice(shown,shown+40).map((x,i)=>(shown+i===inn&&$('#q').value.trim()?`<h2>${inn?'Also found, outside your filters':'Found outside your filters'}</h2>`:'')+head(x)+row(x,found(x))).join(''));shown+=40}
+const found=x=>{const q=tidy($('#q').value);return q&&x.no&&x.no.includes(q)&&!x.nt.includes(q)?`<div class="m">Original title: ${E(x.orig)}</div>`:''};
 // Alerts: what has changed since a title was added to the list, or since the last "Got it"
 const offers=x=>[...D.services.filter((s,i)=>!s.other&&x.mask&1<<i).map(s=>s.k),...(D.stores||[]).filter((s,i)=>s.r!=='US'&&x.buy&1<<i).map(s=>'$'+s.k+s.r)];
 const epOf=x=>x?.ep?[x.ep[0],x.ep[1]]:null;
@@ -228,7 +240,7 @@ function gotIt(k){const l=L[k],x=byKey[k];if(!l||!x)return;l.a={h:[...new Set([.
 function alerts(){if(!D)return;const all=Object.keys(L).map(k=>[k,news(k)]).filter(a=>a[1]);
  $('#news').innerHTML=all.length?`<h2>New for you</h2>${all.map(([k,n])=>{const x=byKey[k];return`<div class="alert">${poster(x,'w185')}<div><button class="ttl" data-k="${k}"><span class="t">${E(x.title)}</span></button>${n.map(t=>`<div class="m"><b>${E(t)}</b></div>`).join('')}<button class="btn" data-got="${k}">Got it</button></div></div>`}).join('')}`:'';
  $('nav [data-v=list]').innerHTML=all.length?`My list <i class="badge">${all.length}</i>`:'My list'}
-function list(){alerts();if(U.ltab==='you'){liked();return}const ks=Object.keys(L).filter(k=>L[k].s===U.ltab).sort((a,b)=>L[b].t-L[a].t);
+function list(){alerts();tonight();if(U.ltab==='you'){liked();return}const ks=Object.keys(L).filter(k=>L[k].s===U.ltab).sort((a,b)=>L[b].t-L[a].t);
  const late=U.ltab==='watching'?ks.map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err):[];if(late.length)Promise.all(late.map(det)).then(()=>{if(U.ltab==='watching')list()});
  $('#llist').innerHTML=ks.length?`<div class="rows">${ks.map(k=>{const x=byKey[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it too.'}</p>`}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
@@ -247,13 +259,41 @@ const chips=()=>document.querySelectorAll('[data-f=svc]').forEach(b=>b.setAttrib
 const shards={};
 async function det(x){if(x.type==='t'&&x.eps===undefined){try{const r=await fetch(`d/e/${x.k.slice(1)}.json`);x.eps=r.ok?await r.json():null}catch{}}if(x.d)return;const n=+x.k.slice(1)%(D.shards||64);try{shards[n]??=fetch(`d/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()});x.d=(await shards[n])[x.k]||[];x.err=0}catch{delete shards[n];x.err=1}}
 let lkN=0;
-async function liked(){if(!D||U.ltab!=='you')return;const me=++lkN,box=$('#llist'),rated=Object.keys(L).filter(k=>L[k].r),up=rated.filter(k=>L[k].r>=7&&byKey[k]).sort((a,b)=>L[b].r-L[a].r||L[b].t-L[a].t).slice(0,40),h='';
+async function liked(){if(!D||U.ltab!=='you')return;const me=++lkN,box=$('#llist'),rated=Object.keys(L).filter(k=>L[k].r&&L[k].s),up=rated.filter(k=>L[k].r>=7&&byKey[k]).sort((a,b)=>L[b].r-L[a].r||L[b].t-L[a].t).slice(0,40),h='';
  if(!up.length){box.innerHTML=h+'<p class="note">Mark titles as watched and rate them. Anything you give 7 or more brings suggestions here.</p>';return}
  if(!D.extras){box.innerHTML=h+'<p class="note">Suggestions start after the next nightly update.</p>';return}
  await Promise.all(up.map(k=>det(byKey[k])));if(me!==lkN)return;
  const sc={},why={};for(const k of up){const w=L[k].r-6;(byKey[k].d?.[6]||[]).forEach((id,i)=>{const q=k[0]+id,x=byKey[q];if(!x||!mineOn(x)||L[q]?.s||!(PASS.rt(x)||PASS.mc(x)))return;const v=w*(1-i/28);sc[q]=(sc[q]||0)+v;if(!why[q]||v>why[q][1])why[q]=[k,v]})}
  const top=Object.keys(sc).sort((a,b)=>sc[b]*(1+(byKey[b].best||0))-sc[a]*(1+(byKey[a].best||0))).slice(0,8);
  box.innerHTML=h+(top.length?`<div class="rows">${top.map(q=>row(byKey[q],`<div class="m">Because you liked ${E(byKey[why[q][0]].title)}</div>`)).join('')}</div>`:'<p class="note">No matches on your services yet. Rate a few more titles.</p>')}
+/* Tonight: five picks. The same all day, until you ask for others */
+const TIMES=[['any','Anything'],['ep','An episode'],['short','Short film'],['film','Any film']];
+let round=0;
+// A number from 0 to 1 that stays put for a title, a day and a round
+const luck=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);h=Math.imul(h^h>>>16,0x85ebca6b);h=Math.imul(h^h>>>13,0xc2b2ae35);return((h^h>>>16)>>>0)/4294967296};
+const good=x=>(x.rt!=null&&x.rtn>=20||x.mc!=null&&x.mcn>=7)&&(x.rt==null||x.rta>=75)&&(x.mc==null||x.mca>=65);
+const fits=(x,t)=>t==='ep'?x.type==='t':t==='short'?x.type==='m'&&x.len>=60&&x.len<=105:t==='film'?x.type==='m'&&x.len>=60:x.type==='t'||x.len>=60;
+// Not soaps, reality, news, talk or children's series
+const SKIP=[10762,10763,10764,10766,10767];
+const ago=n=>{const d=new Date(Date.now()-n*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function picks(){const t=U.time||'any',day=today(),recent=ago(120),arrived=ago(14);
+  const draw=(l,n)=>l.map(x=>[x,Math.pow(luck(day+round+x.k),1/(1+Math.log10(1+x.pop)**2))]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(a=>a[0]);
+  const out=[],used=new Set(),take=(l,n,why)=>draw(l.filter(x=>!used.has(x.k)),n).forEach(x=>{used.add(x.k);out.push([x,why(x)])});
+  const free=x=>x&&mineOn(x)&&fits(x,t);
+  // A series you are in the middle of, with an episode waiting
+  take(Object.keys(L).filter(k=>L[k].s==='watching').map(k=>byKey[k]).filter(x=>free(x)&&upNext(x)?.length),1,()=>'You are watching it');
+  take(Object.keys(L).filter(k=>L[k].s==='want').map(k=>byKey[k]).filter(free),1,()=>'From your list');
+  const pool=items.filter(x=>free(x)&&good(x)&&x.rel<=day&&!L[x.k]?.s&&!x.g.some(g=>SKIP.includes(g)));
+  const fresh=x=>x.rel>=recent||x.add>=arrived;
+  take(pool.filter(fresh),2,x=>x.add>=arrived?'Just added to your services':x.type==='t'&&x.sn>1?'New season':'New release');
+  take(pool.filter(x=>!fresh(x)),5-out.length,()=>'');
+  return out}
+function tonight(){if(!D||U.view!=='tonight')return;
+  $('#ttime').innerHTML=TIMES.map(([v,n])=>`<button data-time="${v}" aria-pressed="${(U.time||'any')===v}">${n}</button>`).join('');
+  // Episode ticks need the season lists, which load separately
+  const late=Object.keys(L).filter(k=>L[k].s==='watching').map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err);if(late.length)Promise.all(late.map(det)).then(tonight);
+  const p=picks();$('#tlist').innerHTML=p.map(([x,why])=>row(x,(why?`<div class="m"><b>${why}</b></div>`:'')+(L[x.k]?.s==='watching'?nextLine(x):''))).join('')||'<p class="note">Nothing fits just now. Try another length.</p>';
+  $('#tmore').hidden=!p.length}
 /* One list on every device, kept in a private GitHub repository only this token can open */
 const REPO=(location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'markmcguinness86-byte')+'/watch-list',API=window.__api||'https://api.github.com';
 let tok=load('w_tok',''),sst='',busy=false,again=false,timer;
@@ -322,14 +362,15 @@ function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.titl
  <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${v.other?` (${v.r==='US'?'US':'UK'}, not yours)`:''}</a>`).join('')}</div>`:`<p style="margin-top:0">${shops(x).length?'Not included with any listed service.':'Not on any listed service now.'}</p>`}${shops(x).length?['IT','GB','US'].map(r=>{const l=shops(x).filter(v=>v.r===r);return l.length?`<h2>Rent or buy in ${LAND[r]}</h2><div class="act" style="margin-top:0">${l.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${SHOP[v.k+v.r](q)}">Open ${E(v.name)}</a>`).join('')}</div>`:''}).join('')+'<p class="sub">This costs extra, even with a subscription. The shop shows the price, and usually needs an account from that country.</p>':''}
  <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>`;
  for(const[s,o]of was){const e=box.querySelector(`details[data-s="${s}"]`);if(e)e.open=o}if(same)box.scrollTop=at}
-function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
-function upd(x){if(U.ltab==='you'||U.ltab==='watching'){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x));return}document.querySelectorAll(`main .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
-function view(v){U.view=v;saveU();['new','list'].forEach(n=>$('#v'+n).hidden=n!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
+function upd(x){if(U.ltab==='you'||U.ltab==='watching'){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x));return}document.querySelectorAll(`#blist .row[data-row="${x.k}"],#llist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
+function view(v){U.view=v;saveU();setTimeout(tonight);['tonight','new','list'].forEach(n=>$('#v'+n).hidden=n!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
 function all(){segs();syncBox();driveBox();browse();list();$('#nnote').innerHTML=D.notes.map(n=>`<p class="note">${E(n)}</p>`).join('');
  const left=D.total-D.checked;$('#foot').innerHTML=`Updated ${new Date(D.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. ${left>200?`Scores checked for ${D.checked.toLocaleString('en-GB')} of ${D.total.toLocaleString('en-GB')} titles so far. `:''}Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>, scores and review counts from MDBList and OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB. ${VERSION}.`}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){if(e.target.tagName==='DIALOG')e.target.close();return}const d=t.dataset;
  if(d.v){view(d.v);return}if('close'in d){t.closest('dialog').close();return}if(!D)return;
- if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
+ if(d.time){U.time=d.time;round=0;saveU();tonight()}else if(t.id==='tmore'){round++;tonight();scrollTo(0,0)}
+  else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
  else if(t.id==='gcopy')copy(SCRIPT.replace('__KEY__',gkey()),t,'Script copied')
  else if(t.id==='gon'){const[u,k]=$('#gurl').value.trim().split('#');if(!GURL.test(u)){gst='That is not a web app address. It should start with https://script.google.com/ and end with /exec.';t.focus();driveBox();return}gd={u,k:k||gkey()};save('w_gd',gd);save('w_gk',gd.k);gst='';t.focus();driveBox();drive()}
  else if(t.id==='gnow'){gst='Backing up';driveBox();drive()}else if(t.id==='gcode')copy(gd.u+'#'+gd.k,t,'Code copied')
@@ -358,7 +399,7 @@ addEventListener('touchmove',e=>{if(document.activeElement===$('#q')&&!tools.con
 for(const t of['click','input','change'])tools.addEventListener(t,e=>{if(t==='click'&&!e.target.closest('[data-seg] button'))return;if(scrollY>home())scrollTo(0,home())});
 new IntersectionObserver(e=>{if(e[0].isIntersecting)more()},{rootMargin:'900px'}).observe($('#more'));
 async function get(){try{const r=await fetch('data.json');if(!r.ok)throw r.status;D=await r.json();
- items=D.items.map(a=>({k:a[0],type:a[0][0],title:a[1],rel:a[4]||a[2],sn:a[3],len:a[5],g:a[6],mask:a[7],p:a[8],rt:a[9],mc:a[10],pop:a[12],add:a[13],lang:a[14],add2:a[15]||'',rtn:a[16]||0,mcn:a[17]||0,rtu:a[18]||'',mcu:a[19]||'',buy:a[20]||0,ep:a[21]||null,nt:tidy(a[1])}));
+ items=D.items.map(a=>({k:a[0],type:a[0][0],title:a[1],rel:a[4]||a[2],sn:a[3],len:a[5],g:a[6],mask:a[7],p:a[8],rt:a[9],mc:a[10],pop:a[12],add:a[13],lang:a[14],add2:a[15]||'',rtn:a[16]||0,mcn:a[17]||0,rtu:a[18]||'',mcu:a[19]||'',buy:a[20]||0,ep:a[21]||null,nt:tidy(a[1]),orig:a[22]||'',no:tidy(a[22]||'')}));
  MINE=D.services.reduce((m,s,i)=>s.other?m:m|1<<i,0);
  // Best on both: where a title stands on each site, averaged, so neither scale dominates
  // Few reviews pull a score towards the average, so 100% from six critics cannot beat 98% from three hundred
