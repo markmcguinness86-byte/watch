@@ -1,12 +1,13 @@
 // PS5 games: nightly collector. Runs on GitHub, needs no packages.
 // Usage: node games.mjs <store folder>. Keys come from TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET and RAPIDAPI_KEY.
-// Games, art and dates come from IGDB; critic scores from OpenCritic. Without the Twitch keys it does nothing.
+// Games, art and dates come from IGDB; critic scores from OpenCritic; the PS Plus lists from playstation.com.
+// Without the Twitch keys it does nothing.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 
 const env = k => (process.env[k] || '').trim();
 const ID = env('TWITCH_CLIENT_ID'), SECRET = env('TWITCH_CLIENT_SECRET'), RK = env('RAPIDAPI_KEY');
 const TWITCH = env('TWITCH_BASE') || 'https://id.twitch.tv', IGDB = env('IGDB_BASE') || 'https://api.igdb.com/v4', OC = env('OC_BASE') || 'https://opencritic-api.p.rapidapi.com';
-const PS5 = 167, OC_BUDGET = +(env('OC_BUDGET') || 150), OC_SEARCHES = +(env('OC_SEARCHES') || 20), OC_GAP = +(env('OC_GAP_MS') || 400);
+const PSPLUS = env('PSPLUS_BASE') || 'https://www.playstation.com', PS4 = 48, PS5 = 167, OC_BUDGET = +(env('OC_BUDGET') || 150), OC_SEARCHES = +(env('OC_SEARCHES') || 20), OC_GAP = +(env('OC_GAP_MS') || 400);
 const store = process.argv[2] || 'store';
 const today = env('TODAY') || new Date().toISOString().slice(0, 10), NOW = Date.parse(today) / 1000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -43,17 +44,60 @@ async function every(end, fields, where) {
   }
   return out;
 }
-const raw = await every('games', 'name,summary,first_release_date,cover.image_id,genres.name,aggregated_rating,aggregated_rating_count,total_rating_count,hypes,similar_games,game_type,release_dates.date,release_dates.platform,release_dates.release_region,involved_companies.developer,involved_companies.company.name,videos.video_id', `platforms = (${PS5}) & version_parent = null`);
+const FIELDS = 'name,summary,first_release_date,cover.image_id,genres.name,aggregated_rating,aggregated_rating_count,total_rating_count,hypes,similar_games,game_type,release_dates.date,release_dates.platform,release_dates.release_region,involved_companies.developer,involved_companies.company.name,videos.video_id';
+const raw = await every('games', FIELDS, `platforms = (${PS5}) & version_parent = null`);
+
+// Add-ons, bundles, mods and the like are not games of their own
+const EXTRA = [1, 2, 3, 5, 6, 7, 12, 13, 14];
+// ---- PS Plus Premium: Sony's own lists for Italy. A game can be on several; the first one listed wins
+const sf = path.join(store, 'games-state.json.gz');
+const S = fs.existsSync(sf) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(sf))) : { oc: {}, skip: 0, tried: {} };
+S.plus ||= {}; S.added ||= {};
+const LISTS = [['extra', 'plus-games-list'], ['classics', 'plus-classics-list'], ['ubisoft', 'ubisoft-classics-list'], ['monthly', 'plus-monthly-games-list']];
+const first = !Object.keys(S.added).length;
+for (const [k, name] of LISTS) {
+  try {
+    const j = await ask(`${PSPLUS}/bin/imagic/gameslist?locale=it-it&categoryList=${name}`, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0' } });
+    const l = j.flatMap(b => b.games || []).filter(g => g.name && g.conceptId && (g.device || []).some(d => d === 'PS5' || d === 'PS4'))
+      .map(g => ({ id: g.conceptId, n: g.nameEn || g.name, ps5: g.device.includes('PS5'), img: g.imageUrl || '', url: g.conceptUrl || '', g: [...new Set(g.genre || [])] }));
+    // The feed has been known to come back cut short, so a sharp drop keeps the last good list
+    const had = S.plus[k]?.length || 0;
+    if (!l.length || (had > 40 && l.length < had * .7)) console.log(`::warning::PS Plus ${k}: only ${l.length} games came back, so the last good list is kept.`);
+    else S.plus[k] = l;
+  } catch (e) { console.log(`::warning::PS Plus ${k} could not be read (${clean(e.message)}), so the last good list is kept.`); }
+}
+const catalogue = new Map();
+for (const [k] of LISTS) for (const g of S.plus[k] || []) {
+  const had = catalogue.get(g.id);
+  if (!had) catalogue.set(g.id, { ...g, tier: k }); else had.ps5 ||= g.ps5;
+  S.added[g.id] ??= first ? '' : today;
+}
+// Names differ between Sony and IGDB in marks, editions and platform tags
+const plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’™®©]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const bare = s => plain(String(s).replace(/[™®©]/g, '').replace(/\(playstation plus\)|[-–:]? *playstation ?4 edition/gi, '').replace(/\((?:ps[45][^)]*|\d{4})\)/gi, '').replace(/\bPS4\b\s*(?:&|and|\+|\/)\s*\bPS5\b|\bfor PS[45]\b|\bPS[45]\b(?: (?:version|edition))?/gi, ''))
+  .replace(/ (?:(?:standard|deluxe|digital deluxe|ultimate|complete|definitive|gold|game of the year|goty|cross gen) )?edition$/, '').trim();
+
+// PS4 games on PS Plus also play on a PS5
+const wanted = new Set([...catalogue.values()].flatMap(g => [plain(g.n), bare(g.n)]));
+const have = new Set(raw.map(g => g.id));
+if (wanted.size) raw.push(...(await every('games', FIELDS, `platforms = (${PS4}) & version_parent = null`)).filter(g => g.name && !have.has(g.id) && (wanted.has(plain(g.name)) || wanted.has(bare(g.name)))).map(g => ({ ...g, ps4: 1 })));
+const igdbName = new Map();
+for (const g of raw) if (g.name && !EXTRA.includes(g.game_type?.id ?? g.game_type)) for (const k of new Set([plain(g.name), bare(g.name)])) { if (!igdbName.has(k)) igdbName.set(k, []); igdbName.get(k).push(g); }
+const onPlus = new Map(), missing = [];
+for (const c of catalogue.values()) {
+  const year = +(c.n.match(/\((\d{4})\)/)?.[1] || 0);
+  const found = (igdbName.get(plain(c.n)) || igdbName.get(bare(c.n)) || []).filter(g => !year || !g.first_release_date || new Date(g.first_release_date * 1000).getUTCFullYear() === year)
+    .sort((a, b) => (a.ps4 || 0) - (b.ps4 || 0) || (b.total_rating_count || 0) - (a.total_rating_count || 0))[0];
+  if (!found) missing.push(c); else if (!onPlus.has(found.id)) onPlus.set(found.id, c);
+}
 let hours = {};
 try { for (const t of await every('game_time_to_beats', 'game_id,normally', 'normally > 0')) hours[t.game_id] = Math.max(1, Math.round(t.normally / 3600)); }
 catch (e) { console.log('::warning::No game lengths tonight: ' + clean(e.message)); }
 
-// Add-ons, bundles, mods and the like are not games of their own
-const EXTRA = [1, 2, 3, 5, 6, 7, 12, 13, 14];
 const iso = n => n ? new Date(n * 1000).toISOString().slice(0, 10) : '';
 // The PS5 date in Europe, or worldwide, or failing that the earliest PS5 date
 const ps5Date = g => {
-  const d = (g.release_dates || []).filter(r => r.date && (r.platform?.id ?? r.platform) === PS5);
+  const d = (g.release_dates || []).filter(r => r.date && (r.platform?.id ?? r.platform) === (g.ps4 ? PS4 : PS5));
   const region = r => r.release_region?.id ?? r.release_region;
   const pick = [1, 8].map(n => d.filter(r => region(r) === n)).find(l => l.length) || d;
   return iso(pick.length ? Math.min(...pick.map(r => r.date)) : g.first_release_date);
@@ -63,24 +107,26 @@ for (const g of raw) {
   if (!g.name || EXTRA.includes(g.game_type?.id ?? g.game_type)) continue;
   const d = ps5Date(g), age = d ? (NOW - Date.parse(d) / 1000) / 86400 : null;
   const known = g.aggregated_rating_count > 0 || g.total_rating_count >= 3 || g.hypes >= 3;
-  if (!known && !(g.cover && age !== null && age < 120 && age > -200)) continue;
+  const plus = onPlus.get(g.id);
+  if (!plus && (g.ps4 || !known && !(g.cover && age !== null && age < 120 && age > -200))) continue;
   items.push({
     id: g.id, n: g.name, d, c: g.cover?.image_id || '', g: (g.genres || []).map(x => x.name),
     ar: g.aggregated_rating ? Math.round(g.aggregated_rating) : null, arc: g.aggregated_rating_count || 0,
     pop: (g.total_rating_count || 0) + (g.hypes || 0), h: hours[g.id] || 0, sim: g.similar_games || [],
     dev: (g.involved_companies || []).filter(c => c.developer).map(c => c.company?.name).filter(Boolean).slice(0, 2),
     sum: (g.summary || '').length > 500 ? g.summary.slice(0, 497).replace(/\s+\S*$/, '') + '…' : g.summary || '',
-    v: g.videos?.[0]?.video_id || ''
+    v: g.videos?.[0]?.video_id || '',
+    ...(g.ps4 ? { ps4: 1 } : {}), ...(plus ? { plus: plus.tier, pa: S.added[plus.id], pu: plus.url } : {})
   });
 }
+// Anything on PS Plus that IGDB does not know by that name is still listed, with Sony's picture
+const nice = s => s[0] + s.slice(1).toLowerCase().replace(/_/g, ' ');
+for (const c of missing) items.push({ id: -c.id, n: c.n, d: '', c: c.img, g: c.g.map(nice), ar: null, arc: 0, pop: 0, h: 0, sim: [], dev: [], sum: '', v: '', ...(c.ps5 ? {} : { ps4: 1 }), plus: c.tier, pa: S.added[c.id], pu: c.url });
 const file = path.join(store, 'games.json');
 const before = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)).items.length : 0;
 if (!items.length || (before > 200 && items.length < before * .6)) { console.log(`::warning::IGDB returned only ${items.length} games, so last night's list is kept.`); process.exit(0); }
 
 // ---- OpenCritic scores, kept from night to night because the free plan is small
-const sf = path.join(store, 'games-state.json.gz');
-const S = fs.existsSync(sf) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(sf))) : { oc: {}, skip: 0, tried: {} };
-const plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’™®]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const byName = new Map();
 for (const x of items) { const k = plain(x.n); if (!byName.has(k)) byName.set(k, []); byName.get(k).push(x); }
 // Same name, and released within about a year of each other when both dates are known
@@ -118,6 +164,7 @@ if (RK) {
 
 for (const x of items) { const o = S.oc[x.id]; if (o) { x.os = o.s; x.on = o.n; x.ou = o.url || (o.id ? `https://opencritic.com/game/${o.id}/-` : ''); } }
 fs.mkdirSync(store, { recursive: true });
-fs.writeFileSync(file, JSON.stringify({ v: 1, updated: new Date().toISOString(), items }));
+fs.writeFileSync(file, JSON.stringify({ v: 2, updated: new Date().toISOString(), items }));
 fs.writeFileSync(sf, zlib.gzipSync(JSON.stringify(S)));
+console.log(`PS Plus: ${catalogue.size} games, ${onPlus.size} matched to IGDB, ${missing.length} listed with Sony's details only`);
 console.log(`Done: ${items.length} PS5 games, ${items.filter(x => x.os).length} with an OpenCritic score`);
