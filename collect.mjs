@@ -139,7 +139,7 @@ for (const [k, o] of on) {
   const min = k[0] === 't' || o.mask & ukMask ? 5 : 30;
   if (o.buy || b.vote_count >= min || (T - day(date) < 550 && b.poster_path) || ((o.add || o.add2) && b.vote_count >= 3) || d) keep.push(k);
 }
-const due = keep.filter(k => { const d = S.det[k]; if (!d || d.yt === undefined || (k[0] === 't' && !d.ss)) return true; const age = T - d.at; return d.live ? age >= 7 : age >= (T - day(d.date || '1990-01-01') < 120 ? 14 : 180); })
+const due = keep.filter(k => { const d = S.det[k]; if (!d || d.yt === undefined || d.bd === undefined || (k[0] === 't' && !d.ss)) return true; const age = T - d.at; return d.live ? age >= 7 : age >= (T - day(d.date || '1990-01-01') < 120 ? 14 : 180); })
   .sort((a, b) => (S.det[a] ? 1 : 0) - (S.det[b] ? 1 : 0)).slice(0, 32000);
 console.log(`${keep.length} titles kept, ${due.length} need details`);
 let bad = 0;
@@ -150,6 +150,7 @@ await pool(due, 16, async k => {
     if (!x) return;
     const d = { at: T, title: x.title || x.name, orig: x.original_title || x.original_name, date: x.release_date || x.first_air_date || '', g: (x.genres || []).map(g => [g.id, g.name]), p: x.poster_path || '', ov: x.overview || '', lang: x.original_language, imdb: x.external_ids?.imdb_id || x.imdb_id || '', cast: (x.credits?.cast || []).slice(0, 5).map(c => c.name) };
     const vs = (x.videos?.results || []).filter(v => v.site === 'YouTube' && /^(Trailer|Teaser)$/.test(v.type) && /^[\w-]{6,20}$/.test(v.key)), vr = v => (v.type === 'Trailer' ? 4 : 0) + (v.official ? 2 : 0) + (/season|clip/i.test(v.name || '') ? 0 : 1);
+    d.bd = x.backdrop_path || '';
     d.yt = vs.sort((a, b) => vr(b) - vr(a))[0]?.key || '';
     d.rec = (x.recommendations?.results || []).filter(r => !r.media_type || r.media_type === (tv ? 'tv' : 'movie')).slice(0, 20).map(r => r.id);
     if (tv) {
@@ -261,7 +262,7 @@ const genres = {}, items = [], shards = Array.from({ length: 256 }, () => ({}));
 for (const k of live) {
   const d = S.det[k], o = on.get(k), m = S.md[k] || {}, s = { rt: m.rt ?? S.om[k]?.rt, mc: m.mc ?? S.om[k]?.mc }, iso = n => n ? new Date(n * 864e5).toISOString().slice(0, 10) : ''; d.g.forEach(g => genres[g[0]] = g[1]);
   items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '', o.buy || 0, S.ep[k] || null, d.orig && d.orig !== d.title ? d.orig : '']);
-  shards[+k.slice(1) % 256][k] = [d.ov, d.by, d.cast, d.orig !== d.title ? d.orig : '', d.imdb, d.yt || '', d.rec || [], d.ss || []];
+  shards[+k.slice(1) % 256][k] = [d.ov, d.by, d.cast, d.orig !== d.title ? d.orig : '', d.imdb, d.yt || '', d.rec || [], d.ss || [], d.bd || ''];
   report.forEach((r, i) => { if (o.mask & 1 << i) r.n++; });
 }
 for (const k in S.det) if (!on.has(k) && T - S.det[k].at > 200) { delete S.det[k]; delete S.om[k]; delete S.md[k]; }

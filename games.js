@@ -20,15 +20,18 @@ const ids=f=>Object.keys(GL).filter(k=>f(GL[k])).sort((a,b)=>GL[b].m-GL[a].m);
 const score=x=>x.os??x.ar;
 const sq=x=>{const v=score(x);return v==null?'<div class="m">No critic score yet</div>':`<div class="sc"><span><span class="sq ${v>=75?'g':v>=60?'y':'r'}">${v}</span><small>${x.os!=null?'OpenCritic':'Critics, via IGDB'}</small></span></div>`};
 const art=c=>/^https:\/\//.test(c)?c+'?w=264':`https://images.igdb.com/igdb/image/upload/t_cover_big/${c}.jpg`;
+// A wide picture when there is one, or else the cover
+const wide=x=>x.w?`https://images.igdb.com/igdb/image/upload/t_720p/${x.w}.jpg`:x.c?art(x.c).replace('t_cover_big/','t_720p/').replace('?w=264','?w=720'):'';
 const cover=x=>x.c?`<img class="po gpo" loading="lazy" src="${E(art(x.c))}" alt="">`:'<span class="po gpo">No cover</span>';
 const meta=x=>[x.d?(x.d>today()?'Due '+long(x.d):long(x.d)):x.plus?'':'Date to be announced',x.h?`about ${x.h} hours`:'',x.ps4?'PS4 version':''].filter(Boolean).join(', ');
 // What a Premium membership includes
 const PLUS={extra:'Game Catalogue',classics:'Classics Catalogue',ubisoft:'Ubisoft+ Classics',monthly:'Monthly game'};
 const plusLine=x=>x.plus?`<div class="m"><b>PS Plus: ${PLUS[x.plus]}</b></div>`:'';
 const say=id=>{const i=entry(id).i||0;return`<div class="say"><button data-gi="${id}:1" aria-pressed="${i===1}">Interested</button><button data-gi="${id}:-1" aria-pressed="${i===-1}">Not for me</button></div>`};
-const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?'You own it':'',!l.s&&l.i?(l.i>0?'You are interested':'Not for you'):'',l.r?`You gave it ${l.r}/10`:''].filter(Boolean).join(', ');
+const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?'You own it':'',!l.s&&l.i?(l.i>0?'You are interested':'Not for you'):''].filter(Boolean).join(', ');
+const stars=id=>entry(id).r?`<div class="mine"><span class="me">★ Your rating ${entry(id).r}/10</span></div>`:'';
 function row(x,extra=''){const t=told(entry(x.id));
-  return`<div class="row">${cover(x)}<div><button class="open" data-gk="${x.id}"><span class="t">${E(x.n)}</span></button><div class="m">${E(meta(x))}</div>${plusLine(x)}${x.g.length?`<div class="m">${E(x.g.slice(0,3).join(', '))}</div>`:''}${sq(x)}${t&&!extra.includes('data-gi')?`<div class="m">${E(t)}</div>`:''}${extra}</div></div>`}
+  return`<div class="row">${cover(x)}<div><button class="open" data-gk="${x.id}"><span class="t">${E(x.n)}</span></button>${stars(x.id)}<div class="m">${E(meta(x))}</div>${plusLine(x)}${x.g.length?`<div class="m">${E(x.g.slice(0,3).join(', '))}</div>`:''}${sq(x)}${t&&!extra.includes('data-gi')?`<div class="m">${E(t)}</div>`:''}${extra}</div></div>`}
 const rows=(l,f=()=>'')=>`<div class="rows">${l.map(x=>row(x,f(x))).join('')}</div>`;
 const note=t=>`<p class="note">${t}</p>`;
 
@@ -63,7 +66,11 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
 window.Play={status,row,playing:()=>ids(l=>l.s==='playing').map(game),
   picks:(t,round)=>G?picks(t,round):[],
-  pick:([x,why])=>row(x,(why?`<div class="m"><b>${E(why)}</b></div>`:'')+say(x.id)),
+  pick:([x,why],big)=>{const open=`data-gk="${x.id}"`;
+    if(!big)return posterCard(cover(x),open,x.n,x.plus?'Game, PS Plus':'Game');
+    const i=entry(x.id).i||0,line=[meta(x),score(x)!=null?`Critics ${score(x)}`:''].filter(Boolean).join(', ');
+    return heroCard(wide(x),open,x.n,`<div class="m">${E(line)}</div>${plusLine(x)}${why?`<div class="m"><b>${E(why)}</b></div>`:''}`,[[1,'Interested'],[-1,'Not for me']].map(([v,n])=>`<button data-gi="${x.id}:${v}" aria-pressed="${i===v}">${n}</button>`).join(''))},
+  tabs,lists,
   undo:()=>undo?`<p class="note">Hidden: ${E(undo.n)}. <button class="link" data-gundo>Undo</button></p>`:'',
   changed:()=>{render();if($('#gd').open)draw()},
   mode:m=>{GU.mode=m;undo=null;saveU();render();scrollTo(0,0);if(m!=='watch'){if(loading==='bad'||loading===404)loading=false;fetchGames()}}};
@@ -96,14 +103,20 @@ function forYou(){const T=taste();
 function mine(){const t=GU.tab,l=t==='you'?[]:ids(e=>t==='own'?e.own:e.s===t).map(game);
   return`<h1>My games</h1><div class="chips" style="margin-bottom:10px">${TABS.map(([v,n])=>`<button data-gl="${v}" aria-pressed="${t===v}">${n}</button>`).join('')}</div>
   ${t==='you'?forYou():l.length?rows(l):note(EMPTY[t])}
-  <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My list on the Watch side.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
+  <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My lists, in Films &amp; TV.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
 
+// The bottom bar, and the two small switches that go with it
+function tabs(){const tab=GU.mode==='next'?'next':(GU.mode==='watch'?U.view==='list':GU.view==='mine')?'lists':GU.mode;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('#lsub').hidden=tab!=='lists';$('#gsub').hidden=tab!=='play';
+  document.querySelectorAll('[data-lsub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lsub===(GU.mode==='play'?'games':'films')));
+  document.querySelectorAll('[data-gv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gv===GU.view))}
+function lists(which){U.lists=which;saveU();if(which==='games'){GU.view='mine';Play.mode('play')}else{view('list');Play.mode('watch');list()}}
 function render(){
-  document.querySelectorAll('[data-gm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gm===GU.mode));
+  tabs();
   document.body.classList.toggle('play',GU.mode==='play');document.body.classList.toggle('next',GU.mode==='next');
   if(GU.mode==='next')window.upnext?.();
   if(GU.mode!=='play')return;
-  document.querySelectorAll('[data-gv]').forEach(b=>b.dataset.gv===GU.view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const box=$('#gbody');
   if(!G){box.innerHTML=`<h1>Play</h1>${note(loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Play again.':'Loading games')}`;$('#gfoot').textContent='';return}
   const q=$('#gq')?.value,open=box.querySelector('details')?.open;
@@ -116,8 +129,8 @@ async function fetchGames(){if(G||loading===true)return;loading=true;render();
   catch(e){loading=e===404?404:'bad';render()}}
 
 // ---- one game
-function draw(){const x=game(cur),l=entry(cur),btn=(a,v,n)=>`<button class="btn ${a?'pri':''}" ${v} aria-pressed="${!!a}">${n}</button>`;
-  $('#gdb').innerHTML=`<div class="top">${cover(x)}<div><div class="t">${E(x.n)}</div><p class="m" style="margin-top:6px">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">${E(x.dev.join(' and '))}</p>`:''}</div></div>
+function draw(){const x=game(cur),l=entry(cur),pic=wide(x),btn=(a,v,n)=>`<button class="btn ${a?'pri':''}" ${v} aria-pressed="${!!a}">${n}</button>`;
+  $('#gdb').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}<div><div class="t">${E(x.n)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">${E(x.dev.join(' and '))}</p>`:''}${stars(cur)}</div></div>
   ${plusLine(x)}${sq(x)}${say(cur)}
   <div class="act">${btn(l.s==='playing','data-gs="playing"','Playing')}${btn(l.s==='want','data-gs="want"','To play')}${btn(l.s==='finished','data-gs="finished"','Played')}${btn(l.own,'data-gown','I own it')}</div>
   ${l.s==='finished'||l.r?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-gr="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
@@ -125,7 +138,8 @@ function draw(){const x=game(cur),l=entry(cur),btn=(a,v,n)=>`<button class="btn 
   <div class="act">${x.v&&/^[\w-]{6,20}$/.test(x.v)?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}">Watch trailer</a>`:''}<a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/en-gb/search/'+encodeURIComponent(x.n)}">PlayStation Store</a>${x.ou&&x.ou.startsWith('https://opencritic.com/')?`<a class="btn" target="_blank" rel="noopener" href="${E(x.ou)}">OpenCritic reviews</a>`:''}</div>`}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,dlg=$('#gd');
-  if(d.gm){Play.mode(d.gm);return}
+  if(d.tab){if(d.tab==='lists')lists(U.lists||'films');else{if(d.tab==='watch')view('new');if(d.tab==='play'&&GU.view==='mine')GU.view='new';Play.mode(d.tab)}return}
+  if(d.lsub){lists(d.lsub);return}
   if(d.gv){GU.view=d.gv;shown=40;undo=null;saveU();render();scrollTo(0,0);return}
   if(d.gk){cur=d.gk;draw();dlg.showModal();$('#gdb').scrollTop=0;return}
   if(d.gi){const[id,v]=d.gi.split(':'),i=entry(id).i===+v?0:+v;undo=i===-1?{id,was:entry(id).i||0,n:game(id).n,tp:JSON.parse(JSON.stringify(GU.tp||null))}:null;change(id,l=>l.i=i)}

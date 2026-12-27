@@ -44,7 +44,7 @@ async function every(end, fields, where) {
   }
   return out;
 }
-const FIELDS = 'name,summary,first_release_date,cover.image_id,genres.name,aggregated_rating,aggregated_rating_count,total_rating_count,hypes,similar_games,game_type,release_dates.date,release_dates.platform,release_dates.release_region,involved_companies.developer,involved_companies.company.name,videos.video_id';
+const FIELDS = 'name,summary,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,genres.name,aggregated_rating,aggregated_rating_count,total_rating_count,hypes,similar_games,game_type,release_dates.date,release_dates.platform,release_dates.release_region,involved_companies.developer,involved_companies.company.name,videos.video_id';
 const raw = await every('games', FIELDS, `platforms = (${PS5}) & version_parent = null`);
 
 // Add-ons, bundles, mods and the like are not games of their own
@@ -128,7 +128,7 @@ for (const g of raw) {
     pop: (g.total_rating_count || 0) + (g.hypes || 0), h: hours[g.id] || 0, sim: g.similar_games || [],
     dev: (g.involved_companies || []).filter(c => c.developer).map(c => c.company?.name).filter(Boolean).slice(0, 2),
     sum: (g.summary || '').length > 500 ? g.summary.slice(0, 497).replace(/\s+\S*$/, '') + '…' : g.summary || '',
-    v: g.videos?.[0]?.video_id || '',
+    v: g.videos?.[0]?.video_id || '', w: g.artworks?.[0]?.image_id || g.screenshots?.[0]?.image_id || '',
     ...(g.ps4 ? { ps4: 1 } : {}), ...(plus ? { plus: plus.tier, pa: S.added[plus.id], pu: plus.url } : {})
   });
 }
