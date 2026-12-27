@@ -39,7 +39,7 @@ jobs:
       - name: Collect PS5 games
         continue-on-error: true
         run: |
-          if [ "$EVENT" = "push" ] && [ -f store/games.json ]; then echo "App files changed; keeping last night's games"; else node games.mjs store; fi
+          if [ "$EVENT" = "push" ] && grep -q '"v":2' store/games.json 2>/dev/null; then echo "App files changed; keeping last night's games"; else node games.mjs store; fi
         env:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
