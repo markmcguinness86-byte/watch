@@ -44,7 +44,7 @@ const TIMES=[['any','Anything'],['short','Short'],['mid','Medium'],['long','Long
 const fits=(x,t)=>t==='any'||x.h>0&&(t==='short'?x.h<=12:t==='mid'?x.h>12&&x.h<=30:x.h>30);
 const good=x=>x.os!=null?x.os>=80&&(!x.on||x.on>=8):x.ar>=80&&x.arc>=5;
 const out=x=>x.plus||x.d&&x.d<=today();
-const justAdded=x=>x.pa&&x.pa>=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
+const since=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10),justAdded=x=>x.pa&&x.pa>=since(30);
 function picks(){const t=GU.time,key=[today(),round,t].join(),T=taste();
   const free=x=>x&&out(x)&&fits(x,t)&&!['playing','finished'].includes(entry(x.id).s)&&entry(x.id).i!==-1;
   const mine=x=>{const l=entry(x.id);return l.s==='want'||l.own||l.i===1};
@@ -76,6 +76,11 @@ function results(){const l=found();$('#gres').innerHTML=`<p class="count">${l.le
 const fresh=()=>`<h1>${GU.show==='plus'?'On PS Plus':'New releases'}</h1><input class="fld" id="gq" type="search" placeholder="Search PS5 games" aria-label="Search PS5 games" autocomplete="off" style="margin-bottom:10px">
   <div class="chips" style="margin-bottom:8px">${SHOW.map(([v,n])=>`<button data-gf="${v}" aria-pressed="${GU.show===v}">${n}</button>`).join('')}</div><div id="gres"></div>`;
 
+// ---- Just added to PS Plus: its own list, by the day each arrived
+function added(){const l=G.items.filter(x=>x.plus&&x.pa&&x.pa>=since(60)).sort((a,b)=>b.pa.localeCompare(a.pa)||(score(b)??-1)-(score(a)??-1)||b.pop-a.pop);
+  const days=[...new Set(l.map(x=>x.pa))];
+  return`<h1>Just added</h1><p class="cap">New on PS Plus in the last 60 days.</p>${days.map(d=>`<h2>${long(d)}</h2>${rows(l.filter(x=>x.pa===d),x=>entry(x.id).s?'':say(x.id))}`).join('')||note('Nothing new in the last 60 days. Additions appear here after the nightly update.')}`}
+
 // ---- My games
 const TABS=[['playing','Playing'],['want','To play'],['finished','Played'],['own','Owned'],['you','For you']];
 const EMPTY={playing:'Open a game and choose Playing.',want:'Open a game and choose To play.',finished:'Open a game and choose Played. You can rate it too.',own:'Open a game and choose I own it. Owned games are offered in Next.'};
@@ -97,7 +102,7 @@ function render(){
   const box=$('#gbody');
   if(!G){box.innerHTML=`<h1>Play</h1>${note(loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Play again.':'Loading games')}`;$('#gfoot').textContent='';return}
   const q=$('#gq')?.value,open=box.querySelector('details')?.open;
-  box.innerHTML=GU.view==='next'?next():GU.view==='new'?fresh():mine();
+  box.innerHTML=GU.view==='next'?next():GU.view==='new'?fresh():GU.view==='added'?added():mine();
   if(GU.view==='new'){if(q)$('#gq').value=q;results()}
   if(open&&box.querySelector('details'))box.querySelector('details').open=true;
   $('#gfoot').innerHTML=`Updated ${new Date(G.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. PS Plus lists from PlayStation. Game data and covers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB</a>. Critic scores from <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, or IGDB's critic average until one is found.`}
@@ -112,7 +117,7 @@ function draw(){const x=game(cur),l=entry(cur),btn=(a,v,n)=>`<button class="btn 
   <div class="act">${btn(l.s==='playing','data-gs="playing"','Playing')}${btn(l.s==='want','data-gs="want"','To play')}${btn(l.s==='finished','data-gs="finished"','Played')}${btn(l.own,'data-gown','I own it')}</div>
   ${l.s==='finished'||l.r?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-gr="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
   ${x.sum?`<p>${E(x.sum)}</p>`:''}
-  <div class="act">${x.v&&/^[\w-]{6,20}$/.test(x.v)?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}">Watch trailer</a>`:''}<a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/it-it/search/'+encodeURIComponent(x.n)}">PlayStation Store</a>${x.ou&&x.ou.startsWith('https://opencritic.com/')?`<a class="btn" target="_blank" rel="noopener" href="${E(x.ou)}">OpenCritic reviews</a>`:''}</div>`}
+  <div class="act">${x.v&&/^[\w-]{6,20}$/.test(x.v)?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}">Watch trailer</a>`:''}<a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/en-gb/search/'+encodeURIComponent(x.n)}">PlayStation Store</a>${x.ou&&x.ou.startsWith('https://opencritic.com/')?`<a class="btn" target="_blank" rel="noopener" href="${E(x.ou)}">OpenCritic reviews</a>`:''}</div>`}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,dlg=$('#gd');
   if(d.gm){GU.mode=d.gm;saveU();render();scrollTo(0,0);if(d.gm==='play'){if(loading==='bad'||loading===404)loading=false;fetchGames()}return}

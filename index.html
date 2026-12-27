@@ -100,6 +100,7 @@ h1{margin-bottom:4px}
 #mode{margin-bottom:12px}
 body:not(.play) #vplay,body:not(.play) #gnav,body.play main>section:not(#vplay),body.play nav:not(#gnav),body.play #foot{display:none!important}
 .po.gpo{aspect-ratio:3/4}
+#gnav button{font-size:14px;white-space:nowrap;padding:0 2px}
 .gtimes{flex-wrap:nowrap;gap:6px}.gtimes button{flex:1;padding:0 4px}
 #ttime{flex-wrap:nowrap;gap:6px;margin-top:8px}#ttime button{flex:1 1 auto;padding:0 4px;white-space:nowrap}
 .alert{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:10px;margin-bottom:10px;border-radius:16px;background:var(--card);border:2px solid var(--green)}
@@ -141,7 +142,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <footer class="foot" id="foot"></footer>
 </main>
 <nav aria-label="Main"><button data-v="tonight">Tonight</button><button data-v="new">New releases</button><button data-v="list">My list</button></nav>
-<nav id="gnav" aria-label="Games"><button data-gv="next">Next</button><button data-gv="new">New releases</button><button data-gv="mine">My games</button></nav>
+<nav id="gnav" aria-label="Games"><button data-gv="next">Next</button><button data-gv="new">New releases</button><button data-gv="added">Just added</button><button data-gv="mine">My games</button></nav>
 <dialog id="gd" aria-label="Game details"><div class="dh"><h2>PS5 game</h2><button class="btn" data-close>Close</button></div><div class="db" id="gdb"></div></dialog>
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>

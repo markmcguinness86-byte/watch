@@ -49,7 +49,7 @@ const raw = await every('games', FIELDS, `platforms = (${PS5}) & version_parent 
 
 // Add-ons, bundles, mods and the like are not games of their own
 const EXTRA = [1, 2, 3, 5, 6, 7, 12, 13, 14];
-// ---- PS Plus Premium: Sony's own lists for Italy. A game can be on several; the first one listed wins
+// ---- PS Plus Premium: Sony's own lists for the UK, where the account is. A game can be on several; the first one listed wins
 const sf = path.join(store, 'games-state.json.gz');
 const S = fs.existsSync(sf) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(sf))) : { oc: {}, skip: 0, tried: {} };
 S.plus ||= {}; S.added ||= {};
@@ -57,7 +57,7 @@ const LISTS = [['extra', 'plus-games-list'], ['classics', 'plus-classics-list'],
 const first = !Object.keys(S.added).length;
 for (const [k, name] of LISTS) {
   try {
-    const j = await ask(`${PSPLUS}/bin/imagic/gameslist?locale=it-it&categoryList=${name}`, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0' } });
+    const j = await ask(`${PSPLUS}/bin/imagic/gameslist?locale=en-gb&categoryList=${name}`, { headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0' } });
     const l = j.flatMap(b => b.games || []).filter(g => g.name && g.conceptId && (g.device || []).some(d => d === 'PS5' || d === 'PS4'))
       .map(g => ({ id: g.conceptId, n: g.nameEn || g.name, ps5: g.device.includes('PS5'), img: g.imageUrl || '', url: g.conceptUrl || '', g: [...new Set(g.genre || [])] }));
     // The feed has been known to come back cut short, so a sharp drop keeps the last good list
@@ -76,6 +76,19 @@ for (const [k] of LISTS) for (const g of S.plus[k] || []) {
 const plain = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’™®©]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const bare = s => plain(String(s).replace(/[™®©]/g, '').replace(/\(playstation plus\)|[-–:]? *playstation ?4 edition/gi, '').replace(/\((?:ps[45][^)]*|\d{4})\)/gi, '').replace(/\bPS4\b\s*(?:&|and|\+|\/)\s*\bPS5\b|\bfor PS[45]\b|\bPS[45]\b(?: (?:version|edition))?/gi, ''))
   .replace(/ (?:(?:standard|deluxe|digital deluxe|ultimate|complete|definitive|gold|game of the year|goty|cross gen) )?edition$/, '').trim();
+
+// Sony's lists don't say when a game joined. From now on the first night it is seen says so; these are the
+// additions announced on blog.playstation.com for the weeks before that
+const ANNOUNCED = {
+  '2026-11-11': ['Hell Let Loose'],
+  '2026-11-17': ['Death Stranding 2: On the Beach', 'Atomfall', 'Dragon Quest III HD-2D Remake', 'Soul Reaver 2', 'Freedom Wars Remastered'],
+  '2026-11-24': ['Like a Dragon: Pirate Yakuza in Hawaii', 'Trepang2', 'MotoGP 26', 'Cricket 26 - The Official Game of the Ashes'],
+  '2026-12-01': ["Tony Hawk's Pro Skater 3 + 4", 'Dragon Ball Xenoverse 2', 'Amnesia: The Bunker'],
+  '2026-12-09': ['The Alters'],
+  '2026-12-15': ['Astro Bot', 'Mass Effect Legendary Edition', 'Dynasty Warriors: Origins', 'Ratchet & Clank', 'Tetris Forever'],
+  '2026-12-22': ['LEGO Party!', 'Marvel Cosmic Invasion', 'Tales of the Shire: A The Lord of the Rings Game']
+};
+for (const [d, names] of Object.entries(ANNOUNCED)) for (const n of names) for (const c of catalogue.values()) if (bare(c.n) === bare(n) && !S.added[c.id]) S.added[c.id] = d;
 
 // PS4 games on PS Plus also play on a PS5
 const wanted = new Set([...catalogue.values()].flatMap(g => [plain(g.n), bare(g.n)]));
