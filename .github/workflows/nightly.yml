@@ -1,4 +1,4 @@
-name: Update Watch & Play
+name: Update Couch
 on:
   schedule:
     - cron: "40 3 * * *"
