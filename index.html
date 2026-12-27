@@ -97,12 +97,28 @@ h1{margin-bottom:4px}
 .say{display:flex;gap:8px;margin-top:8px;position:relative;z-index:1}.say button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;font-weight:600;white-space:nowrap;padding:0 6px}
 .say button[aria-pressed=true]{background:var(--green);color:var(--on);border-color:transparent}
 /* Watch or Play */
-#mode{margin-bottom:12px}
-body:not(.play) #vplay,body:not(.play) #gnav,body.play main>section:not(#vplay),body.play nav:not(#gnav),body.play #foot,body:not(.next) #vnext,body.next main>section:not(#vnext),body.next nav,body.next #foot{display:none!important}
+#lsub,#gsub{margin-bottom:12px}#lsub[hidden],#gsub[hidden]{display:none}
+body:not(.play) #vplay,body.play main>section:not(#vplay),body.play #foot,body:not(.next) #vnext,body.next main>section:not(#vnext),body.next #foot{display:none!important}
 .po.gpo{aspect-ratio:3/4}
-#gnav button{font-size:14px;white-space:nowrap;padding:0 2px}
-.gtimes{flex-wrap:nowrap;gap:6px}.gtimes button{flex:1;padding:0 4px}
-#utype,#ulen{flex-wrap:nowrap;gap:6px;margin-top:8px}#utype button,#ulen button{flex:1 1 auto;padding:0 4px;white-space:nowrap}
+#tabs button{font-size:14px;white-space:nowrap;padding:0 2px}
+#utype{flex-wrap:nowrap;gap:6px;margin-top:8px}#utype button{flex:1 1 auto;padding:0 4px;white-space:nowrap}
+.uh{display:flex;justify-content:space-between;align-items:center;gap:10px}.uh h1{margin:0}#ulen{width:auto;min-height:42px;font-weight:600;font-size:15px;color:var(--ink)}#ulen[hidden]{display:none}
+/* the first pick, large, and the rest as posters */
+.hero{position:relative;border-radius:22px;overflow:hidden;min-height:340px;display:flex;align-items:flex-end;background:#26242e;color:#fff;margin-bottom:12px}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.hero>div{position:relative;flex:1;min-width:0;padding:110px 14px 14px;background:linear-gradient(transparent,#000c 45%,#000e)}
+.hero .t{font-size:34px}.hero .m,.hero .m b{color:#fff}.hero .eye{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.hero .say{margin-top:12px}.hero .say button{background:#ffffff2e;color:#fff;border-color:transparent}.hero .say button.go{background:var(--green);color:var(--on)}.hero .say button[aria-pressed=true]{background:#fff;color:#111}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-bottom:14px}.card{position:relative;min-width:0}.card .po{width:100%;aspect-ratio:2/3;border-radius:14px}.card .t{font-size:20px;margin-top:6px}
+/* your own ratings */
+.mine{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.me{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border-radius:999px;background:var(--green);color:var(--on);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.me.s{background:none;border:2px solid var(--green);color:var(--ink);min-height:28px;padding:0 8px}
+.srate label{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.srate select{width:auto;min-width:130px;font-weight:600}
+/* title pages open on a wide picture */
+.sheet .dh{position:absolute;top:0;right:0;z-index:2;border:0}.sheet .dh h2{display:none}.sheet .dh .btn{background:#222c;color:#fff;border:1px solid #fff6;min-height:42px}.sheet .db{padding-top:0}
+.banner{position:relative;margin:0 -16px 4px;min-height:96px;display:flex;align-items:flex-end}.banner.pic{min-height:330px}
+.banner>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%}
+.banner>div{position:relative;flex:1;min-width:0;padding:70px 16px 6px;background:linear-gradient(transparent,var(--bg) 72px)}.banner .t{font-size:36px;-webkit-line-clamp:4}.banner .m{margin-top:4px}
 .alert{display:grid;grid-template-columns:72px 1fr;gap:12px;padding:10px;margin-bottom:10px;border-radius:16px;background:var(--card);border:2px solid var(--green)}
 .alert .po{width:72px;border-radius:8px}.alert .ttl{text-align:left;padding:0}.alert .btn{margin-top:8px;background:var(--none);min-height:44px}
 .badge{display:inline-block;min-width:22px;padding:0 6px;margin-left:4px;border-radius:11px;background:var(--green);color:var(--on);font-style:normal;font-size:13px;line-height:22px}
@@ -123,11 +139,10 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <symbol id="blank" viewBox="0 0 40 40"><path d="M20 12c9-3 16 2 16 11 0 8-7 14-16 14S4 31 4 23c0-9 7-14 16-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></symbol>
 </defs></svg>
 <main>
-<div class="seg" id="mode" role="group" aria-label="Watch or play"><button data-gm="next" aria-pressed="true">Up Next</button><button data-gm="watch" aria-pressed="false">Watch</button><button data-gm="play" aria-pressed="false">Play</button></div>
-<section id="vplay"><div id="gbody"></div><footer class="foot" id="gfoot"></footer></section>
-<section id="vnext"><h1>Up Next</h1>
+<div class="seg" id="lsub" role="group" aria-label="Which list" hidden><button data-lsub="films">Films &amp; TV</button><button data-lsub="games">Games</button></div>
+<section id="vplay"><div class="seg" id="gsub" role="group" aria-label="Games" hidden><button data-gv="new">New releases</button><button data-gv="added">Just added</button></div><div id="gbody"></div><footer class="foot" id="gfoot"></footer></section>
+<section id="vnext"><div class="uh"><h1>Up Next</h1><select class="fld" id="ulen" aria-label="How long have you got?"></select></div>
   <div class="chips" id="utype" role="group" aria-label="What to show"></div>
-  <div class="chips" id="ulen" role="group" aria-label="How long have you got?"></div>
   <div id="ubody"></div></section>
  <section id="vnew" hidden><h1>New releases</h1>
  <div id="mark"></div><div id="tools">
@@ -136,18 +151,17 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
  <div class="bar"><select class="fld half" id="genre" aria-label="Genre"></select><select class="fld half" id="sort" aria-label="Sort by"></select></div>
  </div>
  <div id="nnote"></div><p class="count" id="bcount" aria-live="polite"></p><div id="bhid"></div><div class="rows" id="blist"></div><div id="more" style="height:1px"></div></section>
-<section id="vlist" hidden><h1>My list</h1><div id="news"></div><div class="bar"><div class="seg" data-seg="ltab"></div></div><div id="llist"></div>
+<section id="vlist" hidden><h1>My lists</h1><div id="news"></div><div class="bar"><div class="seg" data-seg="ltab"></div></div><div id="llist"></div>
  <h2>Google Drive</h2><div id="drivebox"></div><div id="syncbox"></div>
  <h2>Backup file</h2><div class="bar"><button class="btn" id="exp">Save a backup</button><button class="btn" id="imp">Restore a backup</button><input type="file" id="impf" accept=".json,application/json" hidden></div></section>
 <footer class="foot" id="foot"></footer>
 </main>
-<nav aria-label="Main"><button data-v="new">New releases</button><button data-v="list">My list</button></nav>
-<nav id="gnav" aria-label="Games"><button data-gv="new">New releases</button><button data-gv="added">Just added</button><button data-gv="mine">My games</button></nav>
-<dialog id="gd" aria-label="Game details"><div class="dh"><h2>PS5 game</h2><button class="btn" data-close>Close</button></div><div class="db" id="gdb"></div></dialog>
+<nav id="tabs" aria-label="Main"><button data-tab="next">Up Next</button><button data-tab="watch">Films &amp; TV</button><button data-tab="play">Games</button><button data-tab="lists">My lists</button></nav>
+<dialog class="sheet" id="gd" aria-label="Game details"><div class="dh"><h2>PS5 game</h2><button class="btn" data-close>Close</button></div><div class="db" id="gdb"></div></dialog>
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
-<dialog id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
+<dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 14, 27 December 2026';
+const VERSION='Version 15, 27 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -191,8 +205,12 @@ const ticket=x=>x.rt==null&&x.mc==null?'<div class="m">No critic scores</div>':`
 const big=x=>`<div class="big">${['rt','mc'].map(s=>{const v=x[s],n=x[s+'n'];return `<a target="_blank" rel="noopener" href="${E(page(x,s))}"><span class="i">${s==='rt'?tom(x):sq(x)}</span><span><b>${s==='rt'?'Rotten Tomatoes':'Metacritic'}</b><span class="w">${v==null?'No score. Search the site':(s==='rt'?rtWord(x):mcWord(x))+(n?`, ${n} review${n===1?'':'s'}`:'')}</span></span><span class="v">${s==='rt'&&v!=null?v+'%':''}</span></a>`}).join('')}</div>`;
 function where(x){const s=onSvc(x),a=s.filter(v=>!v.other).map(v=>v.name).join(', '),b=s.filter(v=>v.other).map(v=>v.name).join(', ');
  return a?`<b>${E(a)}</b>${b&&U.scope!=='mine'?', also '+E(b):''}`:[b?`${E(b)} (not one of yours)`:'',E(rent(x))].filter(Boolean).join('<br>')||'Not on any listed service now'}
+const seasonsRated=l=>Object.entries(l?.sr||{}).sort((a,b)=>a[0]-b[0]);
+const yours=l=>{const r=l?.s&&l.r,s=seasonsRated(l);return r||s.length?`<div class="mine">${r?`<span class="me">★ Your rating ${l.r}/10</span>`:''}${s.length?`${r?'':'<span class="me">★ Your seasons</span>'}${s.map(([n,v])=>`<span class="me s">S${n}: ${v}</span>`).join('')}`:''}</div>`:''};
+// Your rating of the whole title, or else the average of its seasons
+const rating=l=>l.s&&l.r?l.r:seasonsRated(l).length?seasonsRated(l).reduce((a,q)=>a+q[1],0)/seasonsRated(l).length:0;
 function row(x,extra=''){const l=L[x.k];
- return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.i&&!extra.includes('data-say')?`<div class="m">${l.i>0?'You are interested':'Not for you'}</div>`:''}${l?.s&&l.r?`<div class="m">You gave it ${l.r}/10</div>`:''}${extra}</div></div>`}
+ return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button>${yours(l)}<div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.i&&!extra.includes('data-say')?`<div class="m">${l.i>0?'You are interested':'Not for you'}</div>`:''}${extra}</div></div>`}
 function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const k=e.dataset.seg;e.innerHTML=SEG[k].map(([v,n])=>`<button data-sv="${v}" aria-pressed="${(k==='ngood'?quick():U[k])===v}">${k==='ngood'?(v==='rt'?svg('fresh'):v==='mc'?'<i class="mini"></i>':''):''}${n}</button>`).join('')})}
 const scored=x=>x.rt!=null||x.mc!=null,split=x=>x.rt!=null&&x.mc!=null&&Math.abs(x.rt-x.mc)>=35;let hid=0;
 const hidLine=n=>U.blank?'<button class="link" data-blank="0">Hide titles without scores</button>':n?`<button class="link" data-blank="1">Show ${n.toLocaleString('en-GB')} without scores</button>`:'';
@@ -251,10 +269,10 @@ function news(k){const l=L[k],x=byKey[k];if(!x||!tracked(l)||!l.a)return null;co
 function gotIt(k){const l=L[k],x=byKey[k];if(!l||!x)return;l.a={h:[...new Set([...(l.a?.h||[]),...offers(x)])],e:epOf(x)||l.a?.e||null,d:today()};l.m=Date.now();saveL();list()}
 function alerts(){if(!D)return;const all=Object.keys(L).map(k=>[k,news(k)]).filter(a=>a[1]);
  $('#news').innerHTML=all.length?`<h2>New for you</h2>${all.map(([k,n])=>{const x=byKey[k];return`<div class="alert">${poster(x,'w185')}<div><button class="ttl" data-k="${k}"><span class="t">${E(x.title)}</span></button>${n.map(t=>`<div class="m"><b>${E(t)}</b></div>`).join('')}<button class="btn" data-got="${k}">Got it</button></div></div>`}).join('')}`:'';
- $('nav [data-v=list]').innerHTML=all.length?`My list <i class="badge">${all.length}</i>`:'My list'}
-function list(){alerts();upnext();if(U.ltab==='you'){liked();return}const ks=Object.keys(L).filter(k=>L[k].s===U.ltab).sort((a,b)=>L[b].t-L[a].t);
+ $('[data-tab=lists]').innerHTML=all.length?`My lists <i class="badge">${all.length}</i>`:'My lists'}
+function list(){alerts();upnext();if(U.ltab==='you'){liked();return}const ks=Object.keys(L).filter(k=>L[k].s===U.ltab||U.ltab==='seen'&&!L[k].s&&seasonsRated(L[k]).length).sort((a,b)=>L[b].t-L[a].t);
  const late=U.ltab==='watching'?ks.map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err):[];if(late.length)Promise.all(late.map(det)).then(()=>{if(U.ltab==='watching')list()});
- $('#llist').innerHTML=ks.length?`<div class="rows">${ks.map(k=>{const x=byKey[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it too.'}</p>`}
+ $('#llist').innerHTML=ks.length?`<div class="rows">${ks.map(k=>{const x=byKey[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it, and each season of a series.'}</p>`}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(GEN);
  $('#fbody').innerHTML=`<fieldset><legend>Show titles on</legend><div class="seg two" data-seg="scope"></div><p class="sub">Everything includes rentals and services you don't have. Rent or buy shows only titles that cost extra on Prime Video or Apple TV in Italy or the UK, and aren't included with your services.</p></fieldset>
@@ -279,7 +297,7 @@ function say(k,v){const l=L[k],x=byKey[k]||(cur?.k===k?cur:null);if(!x)return;co
   L[k]={...(l||{s:''}),i,t:l?.t||Date.now(),m:Date.now(),x:l?.x||keep};saveL();
   if(cur&&$('#td').open)draw(cur);list();upd(x);liked()}
 // How strongly each title you have spoken about pulls, for or against
-const weight=l=>l.i===-1?-1:l.r&&l.s?(l.r>=7?(l.r-6)/2:l.r<=4?-1:0):l.i===1?1:l.s==='want'?.7:0;
+const weight=l=>{const r=rating(l);return l.i===-1?-1:r?(r>=7?(r-6)/2:r<=4?-1:0):l.i===1?1:l.s==='want'?.7:0};
 const seeds=()=>Object.keys(L).map(k=>[k,weight(L[k])]).filter(a=>a[1]&&byKey[a[0]]).sort((a,b)=>stamp(L[b[0]])-stamp(L[a[0]])).slice(0,60);
 let taste={sig:'',rec:{},why:{},g:{}},learning=null;
 const tasteSig=()=>seeds().map(a=>a.join(':')).join();
@@ -293,7 +311,7 @@ function learn(){const sig=tasteSig();if(sig===taste.sig)return null;
     taste={sig,rec,why,g};learning=null})()}
 const lean=x=>x.g.length?x.g.reduce((a,g)=>a+(taste.g[g]||0),0)/x.g.length:0;
 const appeal=x=>Math.exp(1.5*lean(x))*Math.max(.15,1+2*Math.min(3,taste.rec[x.k]||0));
-const because=k=>{const w=taste.why[k];return w&&(taste.rec[k]||0)>0?`Because you ${L[w[0]].r>=7&&L[w[0]].s?'liked':'picked'} ${byKey[w[0]].title}`:''};
+const because=k=>{const w=taste.why[k];return w&&(taste.rec[k]||0)>0?`Because you ${rating(L[w[0]])>=7?'liked':'picked'} ${byKey[w[0]].title}`:''};
 async function liked(){if(!D||U.ltab!=='you')return;const me=++lkN,box=$('#llist');
   const hidden=Object.keys(L).filter(k=>L[k].i===-1).sort((a,b)=>stamp(L[b])-stamp(L[a]));
   const tail=hidden.length?`<details><summary>Marked Not for me (${hidden.length})</summary><div class="rows">${hidden.map(k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]},sayBtns(k))).join('')}</div></details>`:'';
@@ -301,7 +319,7 @@ async function liked(){if(!D||U.ltab!=='you')return;const me=++lkN,box=$('#llist
   if(!seeds().some(a=>a[1]>0)){show('<p class="note">Tap Interested on anything that appeals, or rate what you have watched 7 or more. Suggestions then appear here.</p>');return}
   if(!D.extras){show('<p class="note">Suggestions start after the next nightly update.</p>');return}
   await learn();if(me!==lkN)return;
-  const sc=Object.keys(taste.why).filter(q=>{const x=byKey[q];return x&&mineOn(x)&&!L[q]?.s&&L[q]?.i!==-1&&(PASS.rt(x)||PASS.mc(x))&&taste.rec[q]>0}).map(q=>[q,taste.rec[q]*(1+(byKey[q].best||0))*Math.exp(lean(byKey[q]))]);
+  const sc=Object.keys(taste.why).filter(q=>{const x=byKey[q];return x&&mineOn(x)&&!L[q]?.s&&!seasonsRated(L[q]).length&&L[q]?.i!==-1&&(PASS.rt(x)||PASS.mc(x))&&taste.rec[q]>0}).map(q=>[q,taste.rec[q]*(1+(byKey[q].best||0))*Math.exp(lean(byKey[q]))]);
   const top=sc.sort((a,b)=>b[1]-a[1]).slice(0,8).map(a=>a[0]);
   show(top.length?`<div class="rows">${top.map(q=>row(byKey[q],`<div class="m">${E(because(q))}</div>${sayBtns(q)}`)).join('')}</div>`:'<p class="note">No matches on your services yet. Say Interested to a few more titles.</p>')}
 /* Up Next: films, TV and games on one screen. The picks stay the same all day, until you ask for others */
@@ -320,7 +338,7 @@ function picks(t,round){const day=today(),recent=ago(120),arrived=ago(14),key=[r
   const draw=(l,n)=>l.map(x=>[x,Math.pow(luck(day+round+x.k),1/((1+Math.log10(1+x.pop))**2*appeal(x)))]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(a=>a[0]);
   // A series you are already watching is under Carry on, not here
   const free=x=>x&&mineOn(x)&&fits(x,t)&&!['seen','watching'].includes(L[x.k]?.s)&&L[x.k]?.i!==-1;
-  const open=x=>good(x)&&x.rel<=day&&!L[x.k]?.s&&!x.g.some(g=>SKIP.includes(g));
+  const open=x=>good(x)&&x.rel<=day&&!L[x.k]?.s&&!seasonsRated(L[x.k]).length&&!x.g.some(g=>SKIP.includes(g));
   const listed=x=>L[x.k]?.s==='want'||!L[x.k]?.s&&L[x.k]?.i===1;
   // Today's picks stay; only the gaps are filled again
   const out=(U.tp.ks[key]||[]).map(k=>byKey[k]).filter(x=>free(x)&&(listed(x)||open(x))).slice(0,5),used=new Set(out.map(x=>x.k));
@@ -335,11 +353,19 @@ function picks(t,round){const day=today(),recent=ago(120),arrived=ago(14),key=[r
   const ks=out.map(x=>x.k);if(U.tp.ks[key]?.join()!==ks.join()){U.tp.ks[key]=ks;saveU()}
   return out.map(x=>{const l=L[x.k];return[x,l?.s==='want'?'From your list':l?.i===1?'':because(x.k)||(x.add>=arrived?'Just added to your services':x.rel>=recent?x.type==='t'&&x.sn>1?'New season':'New release':'')]})}
 const why=t=>t?`<div class="m"><b>${E(t)}</b></div>`:'';
-const pickRow=([x,t])=>row(x,why(t)+sayBtns(x.k));
+// The first pick is large; the others are posters. Both open the title
+const heroCard=(img,open,t,lines,say)=>`<div class="hero">${img?`<img src="${E(img)}" alt="">`:''}<div><div class="eye">Top pick</div><button class="open" ${open}><span class="t">${E(t)}</span></button>${lines}<div class="say"><button class="go" ${open}>Details</button>${say}</div></div></div>`;
+const posterCard=(pic,open,t,line)=>`<div class="card">${pic}<button class="open" ${open}><span class="t">${E(t)}</span></button><div class="m">${line}</div></div>`;
+const marks=x=>[x.rt!=null?`Rotten Tomatoes ${x.rt}%`:'',x.mc!=null?`Metacritic ${x.mc}`:''].filter(Boolean).join(', ');
+function filmPick([x,t],big){const open=`data-k="${x.k}"`;
+  if(!big)return posterCard(poster(x,'w342'),open,x.title,`${x.type==='t'?'Series':'Film'}${onSvc(x).some(s=>!s.other)?', '+E(onSvc(x).filter(s=>!s.other).map(s=>s.name)[0]):''}`);
+  if(!x.d&&!x.err)det(x).then(()=>{if(x.d?.[8])upnext()});
+  const img=x.d?.[8]?'https://image.tmdb.org/t/p/w780'+x.d[8]:x.p?'https://image.tmdb.org/t/p/w500'+x.p:'',i=L[x.k]?.i||0;
+  return heroCard(img,open,x.title,`<div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div><div class="m">${E(marks(x))}</div>${why(t)}`,[[1,'Interested'],[-1,'Not for me']].map(([v,n])=>`<button data-say="${x.k}:${v}" aria-pressed="${i===v}">${n}</button>`).join(''))}
 function upnext(){if(!document.body.classList.contains('next'))return;
   const ty=UT.some(a=>a[0]===U.ut)?U.ut:'all',len=LEN[ty].some(a=>a[0]===U.ulen?.[ty])?U.ulen[ty]:'any',P=window.Play,films=ty!=='g',games=ty==='all'||ty==='g';
   const chip=(k,l,on)=>l.map(([v,n])=>`<button data-${k}="${v}" aria-pressed="${on===v}">${n}</button>`).join('');
-  $('#utype').innerHTML=chip('ut',UT,ty);$('#ulen').innerHTML=chip('ulen',LEN[ty],len);$('#ulen').hidden=!LEN[ty].length;
+  $('#utype').innerHTML=chip('ut',UT,ty);$('#ulen').innerHTML=LEN[ty].map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('#ulen').value=len;$('#ulen').hidden=!LEN[ty].length;
   if(D&&films){const wait=learn();if(wait){wait.then(upnext);return}}
   // Episode ticks need the season lists, which load separately
   const watching=D&&ty!=='m'&&films?Object.keys(L).filter(k=>L[k].s==='watching'&&byKey[k]).sort((a,b)=>stamp(L[b])-stamp(L[a])).map(k=>byKey[k]):[];
@@ -348,17 +374,17 @@ function upnext(){if(!document.body.classList.contains('next'))return;
   const on=[...series.slice(0,ty==='t'?20:3).map(x=>row(x,nextLine(x))),...playing.slice(0,ty==='g'?20:3).map(x=>P.row(x))];
   const round=Math.floor(turn/5),one=l=>l.length?[l[turn%l.length]]:[];
   const film=t=>D?picks(t,round):[],game=t=>P?.picks(t,round)||[];
-  let now=[];
-  if(ty==='all')now=[...(len==='hour'?[]:one(film(len==='two'?'two':'film')).map(pickRow)),...one(film('ep')).map(pickRow),...one(game(len==='hour'?'short':'any')).map(a=>P.pick(a))];
-  else if(ty==='g')now=game(len).map(a=>P.pick(a));
-  else now=film(ty==='t'?'ep':len==='short'?'short':'film').map(pickRow);
+  const F_=a=>big=>filmPick(a,big),G_=a=>big=>P.pick(a,big);let now=[];
+  if(ty==='all')now=[...(len==='hour'?[]:one(film(len==='two'?'two':'film')).map(F_)),...one(film('ep')).map(F_),...one(game(len==='hour'?'short':'any')).map(G_)];
+  else if(ty==='g')now=game(len).map(G_);
+  else now=film(ty==='t'?'ep':len==='short'?'short':'film').map(F_);
   const wait=[films&&!D?dataLost?'Films and TV could not load. Check your connection, then reopen the app.':'Loading films and TV':'',games&&P?P.status():''].filter(Boolean).map(t=>`<p class="note">${t}</p>`).join('');
   const news_=D?Object.keys(L).filter(k=>news(k)).length:0;
   $('#ubody').innerHTML=`${news_?`<p class="note">New for you on your list: ${news_}. <button class="link" id="unews">Show</button></p>`:''}
   ${undo&&films?`<p class="note">Hidden: ${E(undo.title)}. <button class="link" id="undo">Undo</button></p>`:''}${games&&P?P.undo():''}
   ${on.length?`<h2>Carry on</h2><div class="rows">${on.join('')}</div>`:''}
   <h2>Something new</h2><p class="cap">Well reviewed and not yet ${ty==='g'?'played':ty==='all'?'watched or played':'watched'}.${ty==='all'&&len==='hour'?' Games do not list session lengths, so these are shorter games.':''}</p>
-  ${wait}<div class="rows">${now.join('')}</div>${now.length?'<button class="btn" id="umore" style="width:100%">Show me others</button>':wait?'':'<p class="note">Nothing fits just now. Try another choice.</p>'}`}
+  ${wait}${now.length?now[0](true):''}<div class="grid">${now.slice(1).map(f=>f()).join('')}</div>${now.length?'<button class="btn" id="umore" style="width:100%">Show me others</button>':wait?'':'<p class="note">Nothing fits just now. Try another choice.</p>'}`}
 /* One list on every device, kept in a private GitHub repository only this token can open */
 const REPO=(location.hostname.endsWith('.github.io')?location.hostname.split('.')[0]:'markmcguinness86-byte')+'/watch-list',API=window.__api||'https://api.github.com';
 let tok=load('w_tok',''),sst='',busy=false,again=false,timer;
@@ -378,7 +404,7 @@ async function sync(){if(!tok)return;if(busy){again=true;return}busy=true;let ok
    if(r.ok){const j=await r.json();sha=j.sha;there=JSON.parse(dec(j.content))}
    else if(r.status===404){const q=await gh('');if(!q.ok)throw`The token cannot open ${REPO}. Check that the repository exists and that the token includes it.`}
    else throw`GitHub answered with an error (${r.status}).`;
-   const old=Date.now()-180*864e5,out={},here=everything();for(const k of new Set([...Object.keys(there),...Object.keys(here)])){if(!/^[mt]\d+$/.test(k))continue;const v=stamp(there[k])>stamp(here[k])?there[k]:here[k]||there[k];if(v&&(v.s||v.i||v.own||v.r||stamp(v)>old))out[k]=v}
+   const old=Date.now()-180*864e5,out={},here=everything();for(const k of new Set([...Object.keys(there),...Object.keys(here)])){if(!/^[mt]\d+$/.test(k))continue;const v=stamp(there[k])>stamp(here[k])?there[k]:here[k]||there[k];if(v&&(v.s||v.i||v.own||v.r||v.sr&&Object.keys(v.sr).length||stamp(v)>old))out[k]=v}
    if(norm(out)!==norm(here)){if(keepAll(out)&&D){list();browse();liked();if(cur&&$('#td').open)draw(cur)}}
    if(sha&&norm(out)===norm(there)){ok=true;break}
    const w=await gh('/contents/list.json',{method:'PUT',body:JSON.stringify({message:'Update list',content:enc(JSON.stringify(out)),...(sha?{sha}:{})})});
@@ -418,36 +444,42 @@ function progress(x){if(x.type!=='t')return'';if(!x.d)return x.err?'<p class="m"
 function setProgress(change){const x=cur,was=L[x.k];
  if(was?.s!=='watching'){const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(was||{}),s:'watching',t:Date.now(),x:keep,a:base(x)};if(L[k].i===-1)delete L[k].i;U.tp=null}
  const l=L[x.k],p={...(l.p||{})};change(p,aired(x));l.p=p;l.m=Date.now();saveL();draw(x);list();upd(x)}
+function seasonRatings(x,l){if(x.type!=='t')return'';let ns=aired(x).map(q=>q[0]);if(!ns.length)ns=range(1,x.sn||0);if(!ns.length)return'';
+ return`<h2>Rate the seasons</h2><div class="srate">${ns.map(n=>`<label><span>Season ${n}</span><select class="fld" data-sr="${n}"><option value="">Not rated</option>${[10,9,8,7,6,5,4,3,2,1].map(v=>`<option value="${v}" ${l?.sr?.[n]===v?'selected':''}>${v}/10</option>`).join('')}</select></label>`).join('')}</div>`}
+function rateSeason(n,v){const x=cur,was=L[x.k],{k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=x,sr={...was?.sr};if(v)sr[n]=v;else delete sr[n];
+ L[x.k]={s:'',t:Date.now(),x:keep,...was,sr,m:Date.now()};saveL();draw(x);list();liked();upd(x)}
+document.addEventListener('change',e=>{const n=e.target.dataset?.sr;if(n)rateSeason(+n,+e.target.value)});
 function seasons(x){if(x.type!=='t')return'';let l=(x.d?.[7]||[]).slice();if(!l.length)for(let i=1;i<=(x.sn||0);i++)l.push([i]);if(!l.length)return'';l.sort((a,b)=>b[0]-a[0]);
  const base=(u,site)=>u?page(x,site).replace(/\/+$/,'').replace(/\/(s\d+|season-\d+)$/,''):'',rt=base(x.rtu,'rt'),mc=base(x.mcu,'mc');
  const one=([n,y,e])=>`<div class="sea"><span>Season ${n}${y?`<small>${y}${e?`, ${e} episode${e===1?'':'s'}`:''}</small>`:''}</span>${rt?`<a target="_blank" rel="noopener" href="${E(rt)}/s${String(n).padStart(2,'0')}" aria-label="Season ${n} on Rotten Tomatoes">Rotten Tomatoes</a>`:'<i></i>'}${mc?`<a target="_blank" rel="noopener" href="${E(mc)}/season-${n}/" aria-label="Season ${n} on Metacritic">Metacritic</a>`:'<i></i>'}</div>`;
  return`<h2>Seasons</h2>${rt||mc?`<p class="sub" style="margin:0 0 6px">Tap for a season's score. To compare them all, open the series page above.</p>${l.slice(0,5).map(one).join('')}${l.length>5?`<details><summary>Earlier seasons</summary>${l.slice(5).map(one).join('')}</details>`:''}`:'<p class="sub" style="margin:0">Neither site has a page we can link to for this series.</p>'}`}
 function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.title),tm=`https://www.themoviedb.org/${x.type==='t'?'tv':'movie'}/${x.k.slice(1)}/watch?locale=`,loc=(s.find(v=>!v.other&&!v.uk)&&'IT')||(s.find(v=>!v.other)&&'GB')||s[0]?.r||shops(x)[0]?.r||'IT';
- const box=$('#tbody'),same=box.dataset.k===x.k&&box.querySelector('[data-s]'),was=same?[...box.querySelectorAll('details[data-s]')].map(e=>[e.dataset.s,e.open]):[],at=box.scrollTop;box.dataset.k=x.k;
- $('#tbody').innerHTML=`<div class="top">${poster(x,'w342')}<div><div class="t">${E(x.title)}</div><p class="m" style="margin-top:6px">${E(meta(x))}</p>${x.g.length?`<p class="m" style="margin-top:3px">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}</div></div>${big(x)}${x.type==='t'&&scored(x)?'<p class="sub">These scores cover the whole series, not one season.</p>':''}
+ const box=$('#tbody'),same=box.dataset.k===x.k&&box.querySelector('[data-s],[data-sr]'),was=same?[...box.querySelectorAll('details[data-s]')].map(e=>[e.dataset.s,e.open]):[],at=box.scrollTop;box.dataset.k=x.k;
+ const pic=d[8]?'https://image.tmdb.org/t/p/w780'+d[8]:x.p?'https://image.tmdb.org/t/p/w500'+x.p:'';
+ $('#tbody').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}<div><div class="t">${E(x.title)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}${yours(l)}</div></div>${big(x)}${x.type==='t'&&scored(x)?'<p class="sub">These scores cover the whole series, not one season.</p>':''}
  ${l?.s==='seen'?'':sayBtns(x.k)}
   <div class="act">${x.type==='t'?`<button class="btn ${l?.s==='watching'?'':'pri'}" data-a="watching">${l?.s==='watching'?'Stop watching':'I’m watching this'}</button>`:''}<button class="btn ${l?.s==='want'||x.type==='t' ?'':'pri'}" data-a="want">${l?.s==='want'?'Remove from my list':'Add to my list'}</button><button class="btn" data-a="seen">${l?.s==='seen'?'Mark as not watched':'Mark as watched'}</button>${/^[\w-]{6,20}$/.test(d[5]||'')?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${d[5]}">Watch trailer</a>`:''}</div>
  ${l?.s==='seen'?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rate="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
+ ${seasonRatings(x,l)}
  ${d[0]?`<p>${E(d[0])}</p>`:x.err?'<p>The description needs a connection.</p>':''}${d[1]?.length?`<p>${x.type==='t'?'Created':'Directed'} by ${E(d[1].join(' and '))}</p>`:''}${d[2]?.length?`<p>With ${E(d[2].join(', '))}</p>`:''}${d[3]?`<p>Original title: ${E(d[3])}</p>`:''}
  ${progress(x)}
  ${x.type==='t'&&x.d&&aired(x).length?'':seasons(x)}
  <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${v.other?` (${v.r==='US'?'US':'UK'}, not yours)`:''}</a>`).join('')}</div>`:`<p style="margin-top:0">${shops(x).length?'Not included with any listed service.':'Not on any listed service now.'}</p>`}${shops(x).length?['IT','GB','US'].map(r=>{const l=shops(x).filter(v=>v.r===r);return l.length?`<h2>Rent or buy in ${LAND[r]}</h2><div class="act" style="margin-top:0">${l.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${SHOP[v.k+v.r](q)}">Open ${E(v.name)}</a>`).join('')}</div>`:''}).join('')+'<p class="sub">This costs extra, even with a subscription. The shop shows the price, and usually needs an account from that country.</p>':''}
  <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>`;
  for(const[s,o]of was){const e=box.querySelector(`details[data-s="${s}"]`);if(e)e.open=o}if(same)box.scrollTop=at}
-function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)};if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
+function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr,x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)};if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
 function upd(x){if(U.ltab==='you'||U.ltab==='watching'){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x));return}document.querySelectorAll(`#blist .row[data-row="${x.k}"],#llist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
-function view(v){U.view=v;saveU();['new','list'].forEach(n=>$('#v'+n).hidden=n!==v);document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));scrollTo(0,0)}
+function view(v){U.view=v;saveU();['new','list'].forEach(n=>$('#v'+n).hidden=n!==v);window.Play?.tabs();scrollTo(0,0)}
 function all(){segs();syncBox();driveBox();browse();list();$('#nnote').innerHTML=D.notes.map(n=>`<p class="note">${E(n)}</p>`).join('');
  const left=D.total-D.checked;$('#foot').innerHTML=`Updated ${new Date(D.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. ${left>200?`Scores checked for ${D.checked.toLocaleString('en-GB')} of ${D.total.toLocaleString('en-GB')} titles so far. `:''}Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>, scores and review counts from MDBList and OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB. ${VERSION}.`}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){if(e.target.tagName==='DIALOG')e.target.close();return}const d=t.dataset;
- if(d.v){view(d.v);return}if('close'in d){t.closest('dialog').close();return}
- if(t.id==='exp'){const f=new File([JSON.stringify(Object.fromEntries(Object.entries(everything()).filter(([,v])=>v.s||v.i||v.own||v.r)))],'couch-backup.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}return}
+ if('close'in d){t.closest('dialog').close();return}
+ if(t.id==='exp'){const f=new File([JSON.stringify(Object.fromEntries(Object.entries(everything()).filter(([,v])=>v.s||v.i||v.own||v.r||v.sr&&Object.keys(v.sr).length)))],'couch-backup.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}return}
  if(t.id==='imp'){$('#impf').click();return}if(!D)return;
  if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...L[u.k],i:u.was,m:Date.now()};
     // and today's picks go back to how they were
     U.tp=u.tp;saveU();saveL();list();upd(byKey[u.k]);liked()}
-  else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}else if(d.ulen){undo=null;(U.ulen||={})[U.ut||'all']=d.ulen;turn=0;saveU();upnext()}
-  else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}else if(t.id==='unews'){window.Play.mode('watch');view('list');list()}
+  else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}  else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}else if(t.id==='unews'){window.Play.lists('films')}
   else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
  else if(t.id==='gcopy')copy(SCRIPT.replace('__KEY__',gkey()),t,'Script copied')
  else if(t.id==='gon'){const[u,k]=$('#gurl').value.trim().split('#');if(!GURL.test(u)){gst='That is not a web app address. It should start with https://script.google.com/ and end with /exec.';t.focus();driveBox();return}gd={u,k:k||gkey()};save('w_gd',gd);save('w_gk',gd.k);gst='';t.focus();driveBox();drive()}
@@ -462,10 +494,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
 });
 document.addEventListener('input',e=>{if(!D)return;const r=e.target.dataset.r;if(r){F[r]=+e.target.value;F[r+'T']='';document.querySelectorAll(`[data-f=${r}T]`).forEach(b=>b.setAttribute('aria-pressed',!b.dataset.val&&!F[r]));e.target.nextElementSibling.textContent=F[r]?F[r]+(r==='rt'?'%':''):'Any';clearTimeout(more.t);more.t=setTimeout(()=>{saveF();browse()},120)}else if(e.target.id==='q'){clearTimeout(more.t);more.t=setTimeout(browse,150)}});
 $('#sort').innerHTML=SORT.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');$('#sort').value=U.sort;$('#sort').onchange=e=>{U.sort=e.target.value;saveU();if(D)browse()};
+$('#ulen').onchange=e=>{undo=null;(U.ulen||={})[U.ut||'all']=e.target.value;turn=0;saveU();upnext()};
 $('#genre').onchange=e=>{if(e.target.value==='*')return;F.g=e.target.value?[e.target.value]:[];saveF();browse()};
 // Takes a Couch backup, or a games-only backup saved by an earlier version
 $('#impf').onchange=async e=>{try{let j=JSON.parse(await e.target.files[0].text());if(j.games)j=Object.fromEntries(Object.entries(j.games).map(([k,v])=>[gk(k),v]));
-  const ok=Object.entries(j).filter(([k,v])=>GK.test(k)?v?.x?.n:/^[mt]\d+$/.test(k)&&(['want','watching','seen'].includes(v?.s)||v?.i)&&v.x?.title);if(!ok.length)throw 0;
+  const ok=Object.entries(j).filter(([k,v])=>GK.test(k)?v?.x?.n:/^[mt]\d+$/.test(k)&&(['want','watching','seen'].includes(v?.s)||v?.i||v?.sr)&&v.x?.title);if(!ok.length)throw 0;
   const all=everything();ok.forEach(([k,v])=>all[k]={...v,m:Date.now()});keepAll(all);later();list();const g=ok.filter(a=>GK.test(a[0])).length;alert(`Restored ${ok.length-g} films and series, and ${g} games.`)}catch{alert('That file is not a Couch backup.')}e.target.value=''};
 // Search and filters follow the direction of scrolling
 const tools=$('#tools'),spot=$('#mark');let lastY=0;
@@ -501,4 +534,4 @@ segs();syncBox();view(U.view);driveBox();get().then(()=>{sync();drive()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=14"></script></body></html>
+<script src="games.js?v=15"></script></body></html>
