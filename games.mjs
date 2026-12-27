@@ -7,7 +7,7 @@ import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:z
 const env = k => (process.env[k] || '').trim();
 const ID = env('TWITCH_CLIENT_ID'), SECRET = env('TWITCH_CLIENT_SECRET'), RK = env('RAPIDAPI_KEY');
 const TWITCH = env('TWITCH_BASE') || 'https://id.twitch.tv', IGDB = env('IGDB_BASE') || 'https://api.igdb.com/v4', OC = env('OC_BASE') || 'https://opencritic-api.p.rapidapi.com';
-const PSPLUS = env('PSPLUS_BASE') || 'https://www.playstation.com', PS4 = 48, PS5 = 167, OC_BUDGET = +(env('OC_BUDGET') || 150), OC_SEARCHES = +(env('OC_SEARCHES') || 20), OC_GAP = +(env('OC_GAP_MS') || 400);
+const PSPLUS = env('PSPLUS_BASE') || 'https://www.playstation.com', PS4 = 48, PS5 = 167, OC_DAILY = Math.min(90, +(env('OC_DAILY') || 90)), OC_GAP = +(env('OC_GAP_MS') || 400);
 const store = process.argv[2] || 'store';
 const today = env('TODAY') || new Date().toISOString().slice(0, 10), NOW = Date.parse(today) / 1000;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -51,7 +51,7 @@ const raw = await every('games', FIELDS, `platforms = (${PS5}) & version_parent 
 const EXTRA = [1, 2, 3, 5, 6, 7, 12, 13, 14];
 // ---- PS Plus Premium: Sony's own lists for the UK, where the account is. A game can be on several; the first one listed wins
 const sf = path.join(store, 'games-state.json.gz');
-const S = fs.existsSync(sf) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(sf))) : { oc: {}, skip: 0, tried: {} };
+const S = fs.existsSync(sf) ? JSON.parse(zlib.gunzipSync(fs.readFileSync(sf))) : { oc: {}, skip: 0 };
 S.plus ||= {}; S.added ||= {};
 const LISTS = [['extra', 'plus-games-list'], ['classics', 'plus-classics-list'], ['ubisoft', 'ubisoft-classics-list'], ['monthly', 'plus-monthly-games-list']];
 const first = !Object.keys(S.added).length;
@@ -145,12 +145,44 @@ for (const x of items) { const k = plain(x.n); if (!byName.has(k)) byName.set(k,
 // Same name, and released within about a year of each other when both dates are known
 const match = o => (byName.get(plain(o.name || '')) || []).find(x => !x.d || !o.firstReleaseDate || Math.abs(Date.parse(x.d) - Date.parse(o.firstReleaseDate)) < 400 * 864e5);
 const keep = (x, o) => { if (o.topCriticScore > 0) S.oc[x.id] = { id: o.id, s: Math.round(o.topCriticScore), n: o.numReviews || o.numTopCriticReviews || 0, url: /^https:\/\/opencritic\.com\//.test(o.url || '') ? o.url : '' }; };
+// The free OpenCritic plan allows 200 requests a day, counted by RapidAPI from the time of subscribing, and going
+// over can cost money. So: at most OC_DAILY requests in any 20 hours (two such spells are the most that fit in one
+// of RapidAPI's days, which keeps the total under 200 however often this is run), no searches, no retries, and
+// nothing more once RapidAPI refuses or says a quota is nearly used up. The count is kept with the data.
+const uf = path.join(store, 'oc-usage.json');
+let U = { calls: [], notBefore: 0 };
+// The allowance was used up on 27 December 2026, before this count existed
+if (fs.existsSync(uf)) U = JSON.parse(fs.readFileSync(uf)); else U.notBefore = Date.parse('2026-12-28T13:00:00Z');
+const now = () => env('NOW') ? Date.parse(env('NOW')) : Date.now();
+const saveUsage = () => { fs.mkdirSync(store, { recursive: true }); fs.writeFileSync(uf, JSON.stringify(U)); };
+U.calls = U.calls.filter(t => now() - t < 20 * 36e5);
 let used = 0, stop = '';
+// Every quota RapidAPI reports comes as x-ratelimit-<name>-limit, -remaining and -reset
+const nearlySpent = h => {
+  for (const [k, v] of h) {
+    const m = k.match(/^(x-ratelimit-.+|x-rate-limit-.+)-remaining$/); if (!m) continue;
+    const limit = +h.get(m[1] + '-limit'), left = +v, reset = +h.get(m[1] + '-reset') || 86400;
+    if (limit > 0 && left <= Math.ceil(limit * .1)) return { what: m[1], left, limit, until: now() + reset * 1000 };
+  }
+};
 const oc = async p => {
-  if (stop || used >= OC_BUDGET) return null;
-  used++; await sleep(OC_GAP);
-  try { return await ask(OC + p, { headers: { 'x-rapidapi-key': RK, 'x-rapidapi-host': 'opencritic-api.p.rapidapi.com' } }, 2); }
-  catch (e) { stop = clean(e.message); return null; }
+  if (stop) return null;
+  if (now() < U.notBefore) { stop = 'waiting until ' + new Date(U.notBefore).toISOString(); return null; }
+  if (U.calls.length >= OC_DAILY) { stop = `the daily allowance of ${OC_DAILY} is used`; return null; }
+  U.calls.push(now()); used++; saveUsage(); await sleep(OC_GAP);
+  try {
+    const r = await fetch(OC + p, { headers: { 'x-rapidapi-key': RK, 'x-rapidapi-host': 'opencritic-api.p.rapidapi.com' }, signal: AbortSignal.timeout(30000) });
+    const low = nearlySpent(r.headers);
+    if (low) { stop = `${low.what}: ${low.left} of ${low.limit} left`; U.notBefore = low.until; }
+    if (!r.ok) {
+      stop = 'status ' + r.status;
+      // Refused: leave it alone for a full day
+      if ([401, 403, 429].includes(r.status)) U.notBefore = Math.max(U.notBefore, now() + 864e5);
+      saveUsage(); return null;
+    }
+    saveUsage();
+    return await r.json();
+  } catch (e) { stop = clean(e.message); return null; }
 };
 if (RK) {
   // The list of PS5 games, 20 at a time: the newest every night, then further back from where it stopped
@@ -158,21 +190,9 @@ if (RK) {
   const page = async skip => { const j = await oc(`/game?platforms=ps5&sort=date&order=desc&skip=${skip}`); if (!Array.isArray(j)) return null; for (const o of j) { const x = match(o); if (x) { keep(x, o); listed++; } } return j.length; };
   for (let p = 0; p < 5; p++) if (!await page(p * 20)) break;
   S.skip ||= 100;
-  while (used < OC_BUDGET && !stop) { const n = await page(S.skip); if (n === null) break; if (!n) { S.skip = 100; break; } S.skip += 20; }
-  // If the list cannot be read, look games up one at a time, best known first
-  if (!listed) {
-    stop = '';
-    const want = items.filter(x => !S.oc[x.id] && x.d && x.d <= today && NOW - (S.tried[x.id] || 0) > 30 * 86400).sort((a, b) => b.pop - a.pop).slice(0, OC_SEARCHES);
-    for (const x of want) {
-      const found = await oc('/game/search?criteria=' + encodeURIComponent(x.n));
-      if (!Array.isArray(found)) break;
-      const hit = found.find(o => plain(o.name) === plain(x.n));
-      const o = hit && await oc('/game/' + hit.id);
-      S.tried[x.id] = NOW;
-      if (o) keep(x, o);
-    }
-  }
-  console.log(`OpenCritic: ${used} requests used, ${listed} games matched from the list${stop ? ', stopped: ' + stop : ''}`);
+  while (!stop) { const n = await page(S.skip); if (n === null) break; if (!n) { S.skip = 100; break; } S.skip += 20; }
+  saveUsage();
+  console.log(`OpenCritic: ${used} requests used (${U.calls.length} in the last 20 hours), ${listed} games matched${stop ? ', stopped: ' + stop : ''}`);
 } else console.log('::warning::No RAPIDAPI_KEY secret yet, so games only have the IGDB critic average.');
 
 for (const x of items) { const o = S.oc[x.id]; if (o) { x.os = o.s; x.on = o.n; x.ou = o.url || (o.id ? `https://opencritic.com/game/${o.id}/-` : ''); } }
