@@ -260,7 +260,7 @@ if (MK) console.log(`Films: ${cov(false)}. TV: ${cov(true)}.`);
 const genres = {}, items = [], shards = Array.from({ length: 256 }, () => ({}));
 for (const k of live) {
   const d = S.det[k], o = on.get(k), m = S.md[k] || {}, s = { rt: m.rt ?? S.om[k]?.rt, mc: m.mc ?? S.om[k]?.mc }, iso = n => n ? new Date(n * 864e5).toISOString().slice(0, 10) : ''; d.g.forEach(g => genres[g[0]] = g[1]);
-  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '', o.buy || 0, S.ep[k] || null]);
+  items.push([k, d.title, d.date, d.sn || 0, d.sd || '', d.rt, d.g.map(g => g[0]), o.mask, d.p, s.rt ?? null, s.mc ?? null, null, Math.round(pop(k) * 10) / 10, iso(o.add), d.lang, iso(o.add2), m.rtn || 0, m.mcn || 0, m.rtu || '', m.mcu || '', o.buy || 0, S.ep[k] || null, d.orig && d.orig !== d.title ? d.orig : '']);
   shards[+k.slice(1) % 256][k] = [d.ov, d.by, d.cast, d.orig !== d.title ? d.orig : '', d.imdb, d.yt || '', d.rec || [], d.ss || []];
   report.forEach((r, i) => { if (o.mask & 1 << i) r.n++; });
 }
