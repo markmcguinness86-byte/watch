@@ -119,6 +119,9 @@ body:not(.play) #vplay,body.play main>section:not(#vplay),body.play #foot,body:n
 .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tot div{background:var(--card);border-radius:14px;padding:12px 6px;text-align:center}.tot b{display:block;font-size:30px;font-variant-numeric:tabular-nums}.tot span{font-size:13px;color:var(--soft)}
 .rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);position:relative}.rec>div{min-width:0}.rec .open{font-weight:600}
 .bars{display:grid;grid-template-columns:24px 1fr 28px;gap:6px 8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}.bars i{height:14px}.bars u{display:block;height:100%;border-radius:4px;background:var(--green)}
+/* importing owned games */
+#imtext{width:100%;min-height:110px;border-radius:14px;padding:12px 14px;background:var(--card);border:1px solid var(--line);font:inherit;font-size:16px;color:var(--ink)}
+.imp{display:flex;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid var(--line)}.imp input{width:22px;height:22px;flex:none;accent-color:var(--green)}.imp small{display:block;color:var(--soft);font-size:13px}
 /* title pages open on a wide picture */
 .sheet .dh{position:absolute;top:0;right:0;z-index:2;border:0}.sheet .dh h2{display:none}.sheet .dh .btn{background:#222c;color:#fff;border:1px solid #fff6;min-height:42px}.sheet .db{padding-top:0}
 .banner{position:relative;margin:0 -16px 4px;min-height:96px;display:flex;align-items:flex-end}.banner.pic{min-height:330px}
@@ -164,11 +167,12 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <footer class="foot" id="foot"></footer>
 </main>
 <nav id="tabs" aria-label="Main"><button data-tab="next">Up Next</button><button data-tab="watch">Films &amp; TV</button><button data-tab="play">Games</button><button data-tab="lists">My lists</button></nav>
+<dialog id="imd" aria-label="Import games"><div class="dh"><h2>Check your games</h2><button class="btn" data-close>Close</button></div><div class="db" id="imbody"></div><div class="df"><button class="btn pri" id="imadd"></button></div></dialog>
 <dialog class="sheet" id="gd" aria-label="Game details"><div class="dh"><h2>PS5 game</h2><button class="btn" data-close>Close</button></div><div class="db" id="gdb"></div></dialog>
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 17, 28 December 2026';
+const VERSION='Version 18, 28 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -593,4 +597,4 @@ segs();syncBox();view(U.view);driveBox();get().then(()=>{sync();drive()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=17"></script></body></html>
+<script src="games.js?v=18"></script></body></html>

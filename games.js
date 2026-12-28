@@ -107,7 +107,10 @@ function forYou(){const T=taste();
     (hidden.length?`<details><summary>Marked Not for me (${hidden.length})</summary>${rows(hidden,x=>say(x.id))}</details>`:'')}
 function mine(){const t=GU.tab,l=t==='you'?[]:ids(e=>t==='own'?e.own:e.s===t).map(game);
   return`<h1>My games</h1><div class="chips" style="margin-bottom:10px">${TABS.map(([v,n])=>`<button data-gl="${v}" aria-pressed="${t===v}">${n}</button>`).join('')}</div>
+  ${t==='own'||!ids(e=>e.own).length?'<button class="link" id="imjump" style="display:block;margin-bottom:8px">Import your PlayStation games</button>':''}
   ${t==='you'?forYou():l.length?(l.length>1?sortPick('gsort',GU.ls||'recent'):'')+rows(sorted(l,GU.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(EMPTY[t])}
+  <h2 id="imh">Import your games</h2><p class="cap">On your Mac, open <a style="color:inherit" target="_blank" rel="noopener" href="https://library.playstation.com/">library.playstation.com</a>, sign in and choose Purchased. Select everything (⌘A), copy it, and paste it here. You can paste more than once.</p>
+  <textarea id="imtext" aria-label="Your game list" placeholder="Paste your list here, one game per line"></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="imgo">Find my games</button><button class="btn" id="imfile">Choose a text file</button><input type="file" id="imf" accept=".txt,.csv,text/plain,text/csv" hidden></div>
   <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My lists, in Films &amp; TV.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
 
 // The bottom bar, and the two small switches that go with it
@@ -125,14 +128,54 @@ function render(){
   if(GU.mode!=='play')return;
   const box=$('#gbody');
   if(!G){box.innerHTML=`<h1>Play</h1>${note(loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Play again.':'Loading games')}`;$('#gfoot').textContent='';return}
-  const q=$('#gq')?.value,open=box.querySelector('details')?.open;
+  const q=$('#gq')?.value,pasted=$('#imtext')?.value,open=box.querySelector('details')?.open;
   box.innerHTML=GU.view==='new'?fresh():GU.view==='added'?added():mine();
   if(GU.view==='new'){if(q)$('#gq').value=q;results()}
+  if(pasted&&$('#imtext'))$('#imtext').value=pasted;
   if(open&&box.querySelector('details'))box.querySelector('details').open=true;
   $('#gfoot').innerHTML=`Updated ${new Date(G.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. PS Plus lists from PlayStation. Game data and covers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB</a>. Critic scores from <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, or IGDB's critic average until one is found.`}
 async function fetchGames(){if(G||loading===true)return;loading=true;render();
   try{await latest('games.json',j=>{G=j;by=Object.fromEntries(G.items.map(x=>[x.id,x]));loading=false;render()})}
   catch(e){loading=e===404?404:'bad';render()}}
+
+// ---- importing the games you own from a pasted list
+// Sony, shops and people write the same game differently: drop marks, platforms, prices and edition names
+const pname=s=>tidy(String(s).replace(/[™®©]/g,'').replace(/[£€$] ?\d+([.,]\d\d)?/g,'').replace(/\((?:full game|game|ps[45][^)]*|\d{4}|playstation[^)]*)\)/gi,'')
+  .replace(/\bPS4\b\s*(?:&|and|\+|\/|,)\s*\bPS5\b|\b(?:for )?PS[45]™?\b(?: (?:version|edition))?/gi,'').replace(/&/g,' and '))
+  .replace(/ (?:(?:standard|deluxe|digital deluxe|ultimate|complete|definitive|gold|game of the year|goty|cross gen|launch|digital) )?edition$/,'').trim();
+// Words from the page around the list
+const NOISE=/^(download|downloaded|purchased|game library|library|recently played|my games|sort|sort by.*|filter.*|search|ps[345]|ps vita|playstation( store| network| plus)?|store|home|sign (in|out)|full game|game|free|add to (library|cart)|install|play|trophies|\d[\d\s/:.,-]*|page \d+.*|next|previous|all|date.*|total.*|order.*|transaction.*|wallet.*)$/i;
+function match(text){const by_=new Map();
+  for(const x of [...G.items].sort((a,b)=>(a.id<0)-(b.id<0)||(a.ps4||0)-(b.ps4||0)||b.pop-a.pop))for(const k of[tidy(x.n),pname(x.n)])if(k&&!by_.has(k))by_.set(k,x);
+  const keys=[...by_.keys()].filter(k=>k.length>5).sort((a,b)=>b.length-a.length);
+  const sure=new Map(),maybe=new Map(),none=new Map();
+  for(const line of text.split(/[\r\n]+/)){const cells=line.split(/\t|;|","|,(?=")/).map(c=>c.replace(/^["'\s]+|["'\s]+$/g,'')).filter(c=>c&&!NOISE.test(c));if(!cells.length)continue;
+    const hit=cells.map(c=>by_.get(tidy(c))||by_.get(pname(c))).find(Boolean);
+    if(hit){sure.set(hit.id,{x:hit,from:cells[0]});continue}
+    const c=cells.find(v=>/\p{L}{2}/u.test(v));if(!c||c.length>90)continue;const n=pname(c),k=n&&keys.find(k=>n.startsWith(k+' '));
+    if(k)maybe.set(by_.get(k).id,{x:by_.get(k),from:c});else if(n)none.set(n,c)}
+  for(const id of sure.keys())maybe.delete(id);
+  return{sure:[...sure.values()],maybe:[...maybe.values()],none:[...none.values()]}}
+// A game Couch doesn't list is kept by its name, under a number of its own
+const ownId=n=>{let h=0;for(const c of pname(n))h=(h*31+c.charCodeAt(0))%1e9;return-(9e9+h)};
+let found_=null;
+const tick=(on,v,name,small)=>`<label class="imp"><input type="checkbox" data-im="${v}" ${on?'checked':''}><span>${E(name)}${small?`<small>${E(small)}</small>`:''}</span></label>`;
+function review(text){if(!G){alert('The games are still loading. Try again in a moment.');return}
+  const f=found_=match(text),have=a=>entry(a.x.id).own?'Already marked as owned':'';
+  if(!f.sure.length&&!f.maybe.length&&!f.none.length){alert('No game names found. Paste one game per line.');return}
+  $('#imbody').innerHTML=`<p class="count">${f.sure.length} matched${f.maybe.length?`, ${f.maybe.length} to check`:''}${f.none.length?`, ${f.none.length} not found`:''}</p>
+  ${f.sure.map((a,i)=>tick(1,'sure:'+i,a.x.n,have(a))).join('')}
+  ${f.maybe.length?`<h2>Is this the one?</h2><p class="cap">Tick the ones that are right.</p>${f.maybe.map((a,i)=>tick(0,'maybe:'+i,a.x.n,'You pasted: '+a.from)).join('')}`:''}
+  ${f.none.length?`<h2>Not found</h2><p class="cap">Often older PS4 games. Tick any that are games to add them by name.</p>${f.none.length>1?'<button class="btn" id="imall">Tick all of these</button>':''}${f.none.map((n,i)=>tick(0,'none:'+i,n)).join('')}`:''}`;
+  counted();$('#imd').showModal();$('#imbody').scrollTop=0}
+const ticked_=()=>[...document.querySelectorAll('[data-im]:checked')].map(e=>e.dataset.im.split(':'));
+function counted(){const n=ticked_().length;$('#imadd').textContent=n?`Add ${n} as owned`:'Nothing ticked';$('#imadd').disabled=!n}
+function addOwned(){const now=Date.now(),l=ticked_();
+  for(const[kind,i]of l){const a=found_[kind][+i],x=kind==='none'?{id:ownId(a),n:a,c:'',d:''}:a.x,was=GL[x.id];
+    GL[x.id]={s:'',i:0,r:0,...was,own:1,t:was?.t||now,m:now,x:{n:x.n,c:x.c,d:x.d}}}
+  GU.tp=null;GU.tab='own';saveU();saveL();$('#imd').close();if($('#imtext'))$('#imtext').value='';render();alert(`${l.length} game${l.length===1?'':'s'} marked as owned.`);scrollTo(0,0)}
+document.addEventListener('change',async e=>{if(e.target.dataset?.im)counted();
+  if(e.target.id==='imf'&&e.target.files[0]){const t=await e.target.files[0].text();e.target.value='';review(t)}});
 
 // ---- one game
 function draw(){const x=game(cur),l=entry(cur),pic=wide(x),btn=(a,v,n)=>`<button class="btn ${a?'pri':''}" ${v} aria-pressed="${!!a}">${n}</button>`;
@@ -158,6 +201,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if('gall'in d){shown+=40;results();return}
   else if(t.id==='gexp'){$('#exp').click();return}
   else if(t.id==='gimp'){$('#impf').click();return}
+  else if(t.id==='imjump'){$('#imh').scrollIntoView({behavior:'smooth'});return}
+  else if(t.id==='imgo'){review($('#imtext').value);return}
+  else if(t.id==='imfile'){$('#imf').click();return}
+  else if(t.id==='imadd'){addOwned();return}
+  else if(t.id==='imall'){document.querySelectorAll('[data-im^="none:"]').forEach(c=>c.checked=true);counted();return}
   else return;
   if(dlg.open)draw();if(G)render()});
 document.addEventListener('change',e=>{if(e.target.id==='gsort'){GU.ls=e.target.value;saveU();render()}});
