@@ -110,8 +110,6 @@ function mine(){const t=GU.tab,l=t==='you'?[]:ids(e=>t==='own'?e.own:e.s===t).ma
   ${t==='own'||!ids(e=>e.own).length?'<button class="link" id="imjump" style="display:block;margin-bottom:8px">Import your PlayStation games</button>':''}
   ${t==='you'?forYou():l.length?(l.length>1?sortPick('gsort',GU.ls||'recent'):'')+rows(sorted(l,GU.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(EMPTY[t])}
   <h2 id="imh">Import your games</h2><p class="cap">On your Mac, open <a style="color:inherit" target="_blank" rel="noopener" href="https://library.playstation.com/">library.playstation.com</a>, sign in and choose Purchased. Select everything (⌘A), copy it, and paste it here. You can paste more than once.</p>
-  <details><summary>More than one page? Collect them all</summary><p class="cap">The helper is a bookmark that turns the pages for you and reads the names. It never sees your password or sign-in. Sony’s terms ban unauthorised software, so using it carries a small risk to your account.</p>
-  <ol class="steps"><li><button class="btn" id="imcopy">Copy the helper</button></li><li>In Safari on your Mac, press ⌘D and save any page to Favourites.</li><li>Choose Bookmarks, then Edit Bookmarks. Right-click the new one, choose Edit Address, paste, and press Return.</li><li>Open the Purchased page, then click that bookmark.</li><li>When it says Finished, press Copy list and paste it below.</li></ol></details>
   <textarea id="imtext" aria-label="Your game list" placeholder="Paste your list here, one game per line"></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="imgo">Find my games</button><button class="btn" id="imfile">Choose a text file</button><input type="file" id="imf" accept=".txt,.csv,text/plain,text/csv" hidden></div>
   <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My lists, in Films &amp; TV.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
 
@@ -140,49 +138,6 @@ async function fetchGames(){if(G||loading===true)return;loading=true;render();
   try{await latest('games.json',j=>{G=j;by=Object.fromEntries(G.items.map(x=>[x.id,x]));loading=false;render()})}
   catch(e){loading=e===404?404:'bad';render()}}
 
-// ---- collecting the whole library, 24 games a page
-// Saved as a bookmark and run on library.playstation.com. It reads the names on screen and turns the
-// pages. It never reads cookies or sign-in details, and sends nothing anywhere.
-function collector(){
-  if(window.couchRun)return;window.couchRun=true;
-  const KEY='couch_games';let got={};try{got=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
-  const box=document.createElement('div');box.id='couchbox';
-  box.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#fff;color:#111;padding:14px;border-radius:14px;box-shadow:0 8px 30px #0008;font:15px -apple-system,sans-serif;width:280px';
-  const say=document.createElement('div'),copy=document.createElement('button'),stop=document.createElement('button');
-  copy.textContent='Copy list';stop.textContent='Close';
-  for(const b of[copy,stop])b.style.cssText='margin:10px 8px 0 0;padding:8px 14px;border-radius:99px;border:1px solid #999;background:#eee;color:#111;font:inherit;cursor:pointer';
-  box.append(say,copy,stop);document.body.append(box);
-  const head=()=>document.body.innerText.match(/Purchased\s*\(\s*([\d,]+)\s*[-–]\s*([\d,]+)\s+of\s+([\d,]+)\s*\)/i);
-  const num=s=>+s.replace(/,/g,'');
-  // A name is the line above its PS4 or PS5 badge
-  const read=n=>{const l=document.body.innerText.split('\n').map(s=>s.trim()).filter(Boolean),from=l.findIndex(s=>/^Purchased\s*\(/i.test(s)),out=[];
-    for(let i=from+2;i<l.length&&out.length<n;i++){const m=l[i].match(/^(?:PS[345]|PS ?Vita)(?![\w])(.*)$/i);if(!m)continue;const name=l[i-1];
-      if(/^(all|filter|ps ?[345].*|.*ps ?plus)$/i.test(name))continue;
-      out.push([name,/ps ?plus/i.test(m[1])||/^\W*ps ?plus$/i.test(l[i+1]||'')?1:0])}
-    return out};
-  const next=page=>{const els=[...document.querySelectorAll('button,a,[role=button]')].filter(e=>!box.contains(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&e.offsetParent!==null);
-    const label=e=>[e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('data-qa')].join(' ');
-    const b=els.find(e=>/\bnext\b|[-_#]next/i.test(label(e)))||els.find(e=>/^(next( page)?|›|>|»)$/i.test(e.innerText.trim()))||els.find(e=>e.innerText.trim()===String(page+1));
-    if(b)b.click();return!!b};
-  let seen='',done='',waited=0,asked=false,finished=false;
-  const show=(total,note)=>say.textContent=`Couch: ${Object.keys(got).length} of ${total} names collected. ${note}`;
-  const tick=()=>{const m=head();if(!m){say.textContent='Couch: open the Purchased tab of your Game Library.';return}
-    const a=num(m[1]),b=num(m[2]),total=num(m[3]),list=read(b-a+1),sig=m[1]+'|'+list.join();
-    // Take a page once it has stopped changing
-    if(list.length&&sig!==seen){seen=sig;waited=0;return}
-    if(list.length&&sig!==done&&list.join()!==done.split('|')[1]){done=sig;waited=0;asked=false;
-      for(const[n,p]of list)got[n]=p;try{localStorage.setItem(KEY,JSON.stringify(got))}catch{}
-      finished=b>=total;if(finished){show(total,'Finished. Press Copy list, then paste into Couch.');return}
-      asked=!next(Math.ceil(b/(b-a+1>0&&b<total?b-a+1:24)));show(total,asked?'Press the next page arrow yourself, and I will keep collecting.':'Turning the pages. Keep this window open.');return}
-    if(!finished&&++waited===8)show(total,'Press the next page arrow yourself, and I will keep collecting.')};
-  const timer=setInterval(tick,900);show('?','Starting.');
-  copy.onclick=()=>{const t=Object.entries(got).map(([n,p])=>p?n+'\tPS Plus':n).join('\n');
-    const by_hand=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='width:100%;height:120px';box.append(a);a.select()};
-    navigator.clipboard?navigator.clipboard.writeText(t).then(()=>copy.textContent='Copied',by_hand):by_hand()};
-  stop.onclick=()=>{clearInterval(timer);box.remove();window.couchRun=false};
-}
-const BOOKMARK=()=>'javascript:'+encodeURIComponent('('+collector+')()');
-
 // ---- importing the games you own from a pasted list
 // Sony, shops and people write the same game differently: drop marks, platforms, prices and edition names
 const pname=s=>tidy(String(s).replace(/[™®©]/g,'').replace(/[£€$] ?\d+([.,]\d\d)?/g,'').replace(/\((?:full game|game|ps[45][^)]*|\d{4}|playstation[^)]*)\)/gi,'')
@@ -200,7 +155,7 @@ function match(text){const by_=new Map();
     const cells=line.split(/\t|;|","|,(?=")/).map(c=>c.replace(/^["'\s]+|["'\s]+$/g,'')).filter(c=>c&&!NOISE.test(c));if(!cells.length)continue;
     const hit=cells.map(c=>by_.get(tidy(c))||by_.get(pname(c))).find(Boolean);
     if(hit){sure.set(hit.id,last={x:hit,from:cells[0],pp:pp?1:0});continue}
-    const c=cells.find(v=>/\p{L}{2}/u.test(v));if(!c||c.length>90)continue;const n=pname(c),k=n&&keys.find(k=>n.startsWith(k+' '));
+    const c=cells.find(v=>/\p{L}{2}/u.test(v));if(!c||c.length>90)continue;const n=pname(c),k=n&&keys.find(k=>n.startsWith(k+' ')&&!/^(\d+|[ivx]+)\b/.test(n.slice(k.length+1))); // a number after the name is a different game
     if(k)maybe.set(by_.get(k).id,last={x:by_.get(k),from:c,pp:pp?1:0});else if(n)none.set(n,last={name:c,pp:pp?1:0})}
   for(const id of sure.keys())maybe.delete(id);
   return{sure:[...sure.values()],maybe:[...maybe.values()],none:[...none.values()]}}
@@ -250,7 +205,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if('gall'in d){shown+=40;results();return}
   else if(t.id==='gexp'){$('#exp').click();return}
   else if(t.id==='gimp'){$('#impf').click();return}
-  else if(t.id==='imcopy'){navigator.clipboard.writeText(BOOKMARK()).then(()=>t.textContent='Helper copied',()=>prompt('Copy this:',BOOKMARK()));return}
   else if(t.id==='imjump'){$('#imh').scrollIntoView({behavior:'smooth'});return}
   else if(t.id==='imgo'){review($('#imtext').value);return}
   else if(t.id==='imfile'){$('#imf').click();return}
