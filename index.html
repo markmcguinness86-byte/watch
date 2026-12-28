@@ -54,7 +54,6 @@ img.po{padding:0;font-size:0}
 .sea{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .sea a{display:flex;align-items:center;min-height:44px;padding:0 11px;border:1px solid var(--line);background:var(--card);border-radius:9px;text-decoration:none;color:inherit;font-size:14px;font-weight:600}
 .sea small{display:block;color:var(--soft);font-size:13.5px}summary{padding:12px 0;font-weight:600;color:var(--green);cursor:pointer}
-.steps{padding-left:22px;margin:0 0 12px}.steps li{margin:8px 0}
 .row{position:relative}.row>div{min-width:0}.open{text-align:left;padding:0;width:100%}.open::after{content:'';position:absolute;inset:0}
 .cap{font-size:14px;color:var(--soft);margin:-2px 0 12px}.sub{font-size:14px;color:var(--soft);margin:8px 0 0}fieldset .rg{margin-top:4px}
 nav{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:5}
@@ -172,7 +171,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 18, 28 December 2026';
+const VERSION='Version 19, 28 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -597,4 +596,4 @@ segs();syncBox();view(U.view);driveBox();get().then(()=>{sync();drive()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=18"></script></body></html>
+<script src="games.js?v=19"></script></body></html>
