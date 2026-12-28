@@ -28,7 +28,7 @@ const meta=x=>[x.d?(x.d>today()?'Due '+long(x.d):long(x.d)):x.plus?'':'Date to b
 const PLUS={extra:'Game Catalogue',classics:'Classics Catalogue',ubisoft:'Ubisoft+ Classics',monthly:'Monthly game'};
 const plusLine=x=>x.plus?`<div class="m"><b>PS Plus: ${PLUS[x.plus]}</b></div>`:'';
 const say=id=>{const i=entry(id).i||0;return`<div class="say"><button data-gi="${id}:1" aria-pressed="${i===1}">Interested</button><button data-gi="${id}:-1" aria-pressed="${i===-1}">Not for me</button></div>`};
-const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?'You own it':'',!l.s&&l.i?(l.i>0?'You are interested':'Not for you'):''].filter(Boolean).join(', ');
+const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?(l.pp?'Yours through PS Plus':'You own it'):'',!l.s&&l.i?(l.i>0?'You are interested':'Not for you'):''].filter(Boolean).join(', ');
 const stars=id=>entry(id).r?`<div class="mine"><span class="me">★ Your rating ${entry(id).r}/10</span></div>`:'';
 function row(x,extra=''){const t=told(entry(x.id));
   return`<div class="row">${cover(x)}<div><button class="open" data-gk="${x.id}"><span class="t">${E(x.n)}</span></button>${stars(x.id)}<div class="m">${E(meta(x))}</div>${plusLine(x)}${x.g.length?`<div class="m">${E(x.g.slice(0,3).join(', '))}</div>`:''}${sq(x)}${t&&!extra.includes('data-gi')?`<div class="m">${E(t)}</div>`:''}${extra}</div></div>`}
@@ -62,7 +62,7 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   // What you can play without buying comes first
   take(plus,5-list.length);take(pool,5-list.length);
   const ks=list.map(x=>x.id);if(GU.tp.ks[key]?.join()!==ks.join()){GU.tp.ks[key]=ks;saveU()}
-  return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your To play list':l.own?'You own it':l.i===1?'':T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
+  return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your To play list':l.own?(l.pp?'In your PS Plus library':'You own it'):l.i===1?'':T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
 const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n);return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9};
 window.Play={status,row,rank,
@@ -110,6 +110,8 @@ function mine(){const t=GU.tab,l=t==='you'?[]:ids(e=>t==='own'?e.own:e.s===t).ma
   ${t==='own'||!ids(e=>e.own).length?'<button class="link" id="imjump" style="display:block;margin-bottom:8px">Import your PlayStation games</button>':''}
   ${t==='you'?forYou():l.length?(l.length>1?sortPick('gsort',GU.ls||'recent'):'')+rows(sorted(l,GU.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(EMPTY[t])}
   <h2 id="imh">Import your games</h2><p class="cap">On your Mac, open <a style="color:inherit" target="_blank" rel="noopener" href="https://library.playstation.com/">library.playstation.com</a>, sign in and choose Purchased. Select everything (⌘A), copy it, and paste it here. You can paste more than once.</p>
+  <details><summary>More than one page? Collect them all</summary><p class="cap">The helper is a bookmark that turns the pages for you and reads the names. It never sees your password or sign-in. Sony’s terms ban unauthorised software, so using it carries a small risk to your account.</p>
+  <ol class="steps"><li><button class="btn" id="imcopy">Copy the helper</button></li><li>In Safari on your Mac, press ⌘D and save any page to Favourites.</li><li>Choose Bookmarks, then Edit Bookmarks. Right-click the new one, choose Edit Address, paste, and press Return.</li><li>Open the Purchased page, then click that bookmark.</li><li>When it says Finished, press Copy list and paste it below.</li></ol></details>
   <textarea id="imtext" aria-label="Your game list" placeholder="Paste your list here, one game per line"></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="imgo">Find my games</button><button class="btn" id="imfile">Choose a text file</button><input type="file" id="imf" accept=".txt,.csv,text/plain,text/csv" hidden></div>
   <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My lists, in Films &amp; TV.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
 
@@ -138,22 +140,68 @@ async function fetchGames(){if(G||loading===true)return;loading=true;render();
   try{await latest('games.json',j=>{G=j;by=Object.fromEntries(G.items.map(x=>[x.id,x]));loading=false;render()})}
   catch(e){loading=e===404?404:'bad';render()}}
 
+// ---- collecting the whole library, 24 games a page
+// Saved as a bookmark and run on library.playstation.com. It reads the names on screen and turns the
+// pages. It never reads cookies or sign-in details, and sends nothing anywhere.
+function collector(){
+  if(window.couchRun)return;window.couchRun=true;
+  const KEY='couch_games';let got={};try{got=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+  const box=document.createElement('div');box.id='couchbox';
+  box.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#fff;color:#111;padding:14px;border-radius:14px;box-shadow:0 8px 30px #0008;font:15px -apple-system,sans-serif;width:280px';
+  const say=document.createElement('div'),copy=document.createElement('button'),stop=document.createElement('button');
+  copy.textContent='Copy list';stop.textContent='Close';
+  for(const b of[copy,stop])b.style.cssText='margin:10px 8px 0 0;padding:8px 14px;border-radius:99px;border:1px solid #999;background:#eee;color:#111;font:inherit;cursor:pointer';
+  box.append(say,copy,stop);document.body.append(box);
+  const head=()=>document.body.innerText.match(/Purchased\s*\(\s*([\d,]+)\s*[-–]\s*([\d,]+)\s+of\s+([\d,]+)\s*\)/i);
+  const num=s=>+s.replace(/,/g,'');
+  // A name is the line above its PS4 or PS5 badge
+  const read=n=>{const l=document.body.innerText.split('\n').map(s=>s.trim()).filter(Boolean),from=l.findIndex(s=>/^Purchased\s*\(/i.test(s)),out=[];
+    for(let i=from+2;i<l.length&&out.length<n;i++){const m=l[i].match(/^(?:PS[345]|PS ?Vita)(?![\w])(.*)$/i);if(!m)continue;const name=l[i-1];
+      if(/^(all|filter|ps ?[345].*|.*ps ?plus)$/i.test(name))continue;
+      out.push([name,/ps ?plus/i.test(m[1])||/^\W*ps ?plus$/i.test(l[i+1]||'')?1:0])}
+    return out};
+  const next=page=>{const els=[...document.querySelectorAll('button,a,[role=button]')].filter(e=>!box.contains(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&e.offsetParent!==null);
+    const label=e=>[e.getAttribute('aria-label'),e.getAttribute('title'),e.getAttribute('data-qa')].join(' ');
+    const b=els.find(e=>/\bnext\b|[-_#]next/i.test(label(e)))||els.find(e=>/^(next( page)?|›|>|»)$/i.test(e.innerText.trim()))||els.find(e=>e.innerText.trim()===String(page+1));
+    if(b)b.click();return!!b};
+  let seen='',done='',waited=0,asked=false,finished=false;
+  const show=(total,note)=>say.textContent=`Couch: ${Object.keys(got).length} of ${total} names collected. ${note}`;
+  const tick=()=>{const m=head();if(!m){say.textContent='Couch: open the Purchased tab of your Game Library.';return}
+    const a=num(m[1]),b=num(m[2]),total=num(m[3]),list=read(b-a+1),sig=m[1]+'|'+list.join();
+    // Take a page once it has stopped changing
+    if(list.length&&sig!==seen){seen=sig;waited=0;return}
+    if(list.length&&sig!==done&&list.join()!==done.split('|')[1]){done=sig;waited=0;asked=false;
+      for(const[n,p]of list)got[n]=p;try{localStorage.setItem(KEY,JSON.stringify(got))}catch{}
+      finished=b>=total;if(finished){show(total,'Finished. Press Copy list, then paste into Couch.');return}
+      asked=!next(Math.ceil(b/(b-a+1>0&&b<total?b-a+1:24)));show(total,asked?'Press the next page arrow yourself, and I will keep collecting.':'Turning the pages. Keep this window open.');return}
+    if(!finished&&++waited===8)show(total,'Press the next page arrow yourself, and I will keep collecting.')};
+  const timer=setInterval(tick,900);show('?','Starting.');
+  copy.onclick=()=>{const t=Object.entries(got).map(([n,p])=>p?n+'\tPS Plus':n).join('\n');
+    const by_hand=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='width:100%;height:120px';box.append(a);a.select()};
+    navigator.clipboard?navigator.clipboard.writeText(t).then(()=>copy.textContent='Copied',by_hand):by_hand()};
+  stop.onclick=()=>{clearInterval(timer);box.remove();window.couchRun=false};
+}
+const BOOKMARK=()=>'javascript:'+encodeURIComponent('('+collector+')()');
+
 // ---- importing the games you own from a pasted list
 // Sony, shops and people write the same game differently: drop marks, platforms, prices and edition names
 const pname=s=>tidy(String(s).replace(/[™®©]/g,'').replace(/[£€$] ?\d+([.,]\d\d)?/g,'').replace(/\((?:full game|game|ps[45][^)]*|\d{4}|playstation[^)]*)\)/gi,'')
   .replace(/\bPS4\b\s*(?:&|and|\+|\/|,)\s*\bPS5\b|\b(?:for )?PS[45]™?\b(?: (?:version|edition))?/gi,'').replace(/&/g,' and '))
   .replace(/ (?:(?:standard|deluxe|digital deluxe|ultimate|complete|definitive|gold|game of the year|goty|cross gen|launch|digital) )?edition$/,'').trim();
 // Words from the page around the list
-const NOISE=/^(download|downloaded|purchased|game library|library|recently played|my games|sort|sort by.*|filter.*|search|ps[345]|ps vita|playstation( store| network| plus)?|store|home|sign (in|out)|full game|game|free|add to (library|cart)|install|play|trophies|\d[\d\s/:.,-]*|page \d+.*|next|previous|all|date.*|total.*|order.*|transaction.*|wallet.*)$/i;
+const PP=/^\W*ps ?plus$/i;
+const NOISE=/^(\W*ps ?plus|download to console|download|downloaded|purchased \(.*\)|purchased|game library|library|recently played|my games|sort|sort by.*|filter.*|search|ps[345]|ps vita|playstation( store| network| plus)?|store|home|sign (in|out)|full game|game|free|add to (library|cart)|install|play|trophies|\d[\d\s/:.,-]*|page \d+.*|next|previous|all|date.*|total.*|order.*|transaction.*|wallet.*)$/i;
 function match(text){const by_=new Map();
   for(const x of [...G.items].sort((a,b)=>(a.id<0)-(b.id<0)||(a.ps4||0)-(b.ps4||0)||b.pop-a.pop))for(const k of[tidy(x.n),pname(x.n)])if(k&&!by_.has(k))by_.set(k,x);
   const keys=[...by_.keys()].filter(k=>k.length>5).sort((a,b)=>b.length-a.length);
   const sure=new Map(),maybe=new Map(),none=new Map();
-  for(const line of text.split(/[\r\n]+/)){const cells=line.split(/\t|;|","|,(?=")/).map(c=>c.replace(/^["'\s]+|["'\s]+$/g,'')).filter(c=>c&&!NOISE.test(c));if(!cells.length)continue;
+  let last=null;
+  for(const line of text.split(/[\r\n]+/)){const pp=line.split('\t').some(c=>PP.test(c.trim()));if(PP.test(line.trim())){if(last)last.pp=1;continue}
+    const cells=line.split(/\t|;|","|,(?=")/).map(c=>c.replace(/^["'\s]+|["'\s]+$/g,'')).filter(c=>c&&!NOISE.test(c));if(!cells.length)continue;
     const hit=cells.map(c=>by_.get(tidy(c))||by_.get(pname(c))).find(Boolean);
-    if(hit){sure.set(hit.id,{x:hit,from:cells[0]});continue}
+    if(hit){sure.set(hit.id,last={x:hit,from:cells[0],pp:pp?1:0});continue}
     const c=cells.find(v=>/\p{L}{2}/u.test(v));if(!c||c.length>90)continue;const n=pname(c),k=n&&keys.find(k=>n.startsWith(k+' '));
-    if(k)maybe.set(by_.get(k).id,{x:by_.get(k),from:c});else if(n)none.set(n,c)}
+    if(k)maybe.set(by_.get(k).id,last={x:by_.get(k),from:c,pp:pp?1:0});else if(n)none.set(n,last={name:c,pp:pp?1:0})}
   for(const id of sure.keys())maybe.delete(id);
   return{sure:[...sure.values()],maybe:[...maybe.values()],none:[...none.values()]}}
 // A game Couch doesn't list is kept by its name, under a number of its own
@@ -161,19 +209,20 @@ const ownId=n=>{let h=0;for(const c of pname(n))h=(h*31+c.charCodeAt(0))%1e9;ret
 let found_=null;
 const tick=(on,v,name,small)=>`<label class="imp"><input type="checkbox" data-im="${v}" ${on?'checked':''}><span>${E(name)}${small?`<small>${E(small)}</small>`:''}</span></label>`;
 function review(text){if(!G){alert('The games are still loading. Try again in a moment.');return}
-  const f=found_=match(text),have=a=>entry(a.x.id).own?'Already marked as owned':'';
+  const f=found_=match(text),have=a=>[a.pp?'PS Plus':'',entry(a.x.id).own?'Already in your library':''].filter(Boolean).join(', ');
   if(!f.sure.length&&!f.maybe.length&&!f.none.length){alert('No game names found. Paste one game per line.');return}
   $('#imbody').innerHTML=`<p class="count">${f.sure.length} matched${f.maybe.length?`, ${f.maybe.length} to check`:''}${f.none.length?`, ${f.none.length} not found`:''}</p>
   ${f.sure.map((a,i)=>tick(1,'sure:'+i,a.x.n,have(a))).join('')}
-  ${f.maybe.length?`<h2>Is this the one?</h2><p class="cap">Tick the ones that are right.</p>${f.maybe.map((a,i)=>tick(0,'maybe:'+i,a.x.n,'You pasted: '+a.from)).join('')}`:''}
-  ${f.none.length?`<h2>Not found</h2><p class="cap">Often older PS4 games. Tick any that are games to add them by name.</p>${f.none.length>1?'<button class="btn" id="imall">Tick all of these</button>':''}${f.none.map((n,i)=>tick(0,'none:'+i,n)).join('')}`:''}`;
+  ${f.maybe.length?`<h2>Is this the one?</h2><p class="cap">Tick the ones that are right.</p>${f.maybe.map((a,i)=>tick(0,'maybe:'+i,a.x.n,'You pasted: '+a.from+(a.pp?', PS Plus':''))).join('')}`:''}
+  ${f.none.length?`<h2>Not found</h2><p class="cap">Often older PS4 games. Tick any that are games to add them by name.</p>${f.none.length>1?'<button class="btn" id="imall">Tick all of these</button>':''}${f.none.map((a,i)=>tick(0,'none:'+i,a.name,a.pp?'PS Plus':'')).join('')}`:''}`;
   counted();$('#imd').showModal();$('#imbody').scrollTop=0}
 const ticked_=()=>[...document.querySelectorAll('[data-im]:checked')].map(e=>e.dataset.im.split(':'));
-function counted(){const n=ticked_().length;$('#imadd').textContent=n?`Add ${n} as owned`:'Nothing ticked';$('#imadd').disabled=!n}
+function counted(){const n=ticked_().length;$('#imadd').textContent=n?`Add ${n} to your games`:'Nothing ticked';$('#imadd').disabled=!n}
 function addOwned(){const now=Date.now(),l=ticked_();
-  for(const[kind,i]of l){const a=found_[kind][+i],x=kind==='none'?{id:ownId(a),n:a,c:'',d:''}:a.x,was=GL[x.id];
-    GL[x.id]={s:'',i:0,r:0,...was,own:1,t:was?.t||now,m:now,x:{n:x.n,c:x.c,d:x.d}}}
-  GU.tp=null;GU.tab='own';saveU();saveL();$('#imd').close();if($('#imtext'))$('#imtext').value='';render();alert(`${l.length} game${l.length===1?'':'s'} marked as owned.`);scrollTo(0,0)}
+  for(const[kind,i]of l){const a=found_[kind][+i],x=kind==='none'?{id:ownId(a.name),n:a.name,c:'',d:''}:a.x,was=GL[x.id];
+    // A game you have bought stays bought, whatever PS Plus also says
+    GL[x.id]={s:'',i:0,r:0,...was,own:1,pp:a.pp&&!(was?.own&&!was.pp)?1:0,t:was?.t||now,m:now,x:{n:x.n,c:x.c,d:x.d}}}
+  GU.tp=null;GU.tab='own';saveU();saveL();$('#imd').close();if($('#imtext'))$('#imtext').value='';render();alert(`${l.length} game${l.length===1?'':'s'} added.`);scrollTo(0,0)}
 document.addEventListener('change',async e=>{if(e.target.dataset?.im)counted();
   if(e.target.id==='imf'&&e.target.files[0]){const t=await e.target.files[0].text();e.target.value='';review(t)}});
 
@@ -194,13 +243,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(d.gi){const[id,v]=d.gi.split(':'),i=entry(id).i===+v?0:+v;undo=i===-1?{id,was:entry(id).i||0,n:game(id).n,tp:JSON.parse(JSON.stringify(GU.tp||null))}:null;change(id,l=>l.i=i)}
   else if('gundo'in d){const u=undo;undo=null;GU.tp=u.tp;saveU();change(u.id,l=>l.i=u.was)}
   else if(d.gs){change(cur,l=>{l.s=l.s===d.gs?'':d.gs;if(l.s&&l.i===-1)l.i=0});GU.tp=null;saveU()}
-  else if('gown'in d){change(cur,l=>l.own=l.own?0:1);GU.tp=null;saveU()}
+  else if('gown'in d){change(cur,l=>{l.own=l.own?0:1;l.pp=0});GU.tp=null;saveU()}
   else if(d.gr)change(cur,l=>l.r=l.r===+d.gr?0:+d.gr);
   else if(d.gf){GU.show=d.gf;shown=40;saveU()}
   else if(d.gl){GU.tab=d.gl;saveU()}
   else if('gall'in d){shown+=40;results();return}
   else if(t.id==='gexp'){$('#exp').click();return}
   else if(t.id==='gimp'){$('#impf').click();return}
+  else if(t.id==='imcopy'){navigator.clipboard.writeText(BOOKMARK()).then(()=>t.textContent='Helper copied',()=>prompt('Copy this:',BOOKMARK()));return}
   else if(t.id==='imjump'){$('#imh').scrollIntoView({behavior:'smooth'});return}
   else if(t.id==='imgo'){review($('#imtext').value);return}
   else if(t.id==='imfile'){$('#imf').click();return}
