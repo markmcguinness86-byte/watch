@@ -64,7 +64,12 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   const ks=list.map(x=>x.id);if(GU.tp.ks[key]?.join()!==ks.join()){GU.tp.ks[key]=ks;saveU()}
   return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your To play list':l.own?'You own it':l.i===1?'':T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
-window.Play={status,row,playing:()=>ids(l=>l.s==='playing').map(game),
+const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n);return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9};
+window.Play={status,row,rank,
+  search:q=>G&&tidy(q)?G.items.filter(x=>rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop):[],
+  rated:()=>ids(l=>l.r).map(id=>{const x=game(id);return{n:x.n,kind:'Game',open:`data-gk="${id}"`,r:entry(id).r,c:score(x)??null}}),
+  played:()=>ids(l=>l.s==='finished').length,
+  load:()=>fetchGames(),playing:()=>ids(l=>l.s==='playing').map(game),
   picks:(t,round)=>G?picks(t,round):[],
   pick:([x,why],big)=>{const open=`data-gk="${x.id}"`;
     if(!big)return posterCard(cover(x),open,x.n,x.plus?'Game, PS Plus':'Game');
@@ -102,20 +107,21 @@ function forYou(){const T=taste();
     (hidden.length?`<details><summary>Marked Not for me (${hidden.length})</summary>${rows(hidden,x=>say(x.id))}</details>`:'')}
 function mine(){const t=GU.tab,l=t==='you'?[]:ids(e=>t==='own'?e.own:e.s===t).map(game);
   return`<h1>My games</h1><div class="chips" style="margin-bottom:10px">${TABS.map(([v,n])=>`<button data-gl="${v}" aria-pressed="${t===v}">${n}</button>`).join('')}</div>
-  ${t==='you'?forYou():l.length?rows(l):note(EMPTY[t])}
+  ${t==='you'?forYou():l.length?(l.length>1?sortPick('gsort',GU.ls||'recent'):'')+rows(sorted(l,GU.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(EMPTY[t])}
   <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My lists, in Films &amp; TV.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
 
 // The bottom bar, and the two small switches that go with it
-function tabs(){const tab=GU.mode==='next'?'next':(GU.mode==='watch'?U.view==='list':GU.view==='mine')?'lists':GU.mode;
+function tabs(){const tab=GU.mode==='next'?'next':(GU.mode==='watch'?U.view!=='new':GU.view==='mine')?'lists':GU.mode;
   document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#lsub').hidden=tab!=='lists';$('#gsub').hidden=tab!=='play';
-  document.querySelectorAll('[data-lsub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lsub===(GU.mode==='play'?'games':'films')));
+  document.querySelectorAll('[data-lsub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lsub===(GU.mode==='play'?'games':U.view==='record'?'record':'films')));
   document.querySelectorAll('[data-gv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gv===GU.view))}
-function lists(which){U.lists=which;saveU();if(which==='games'){GU.view='mine';Play.mode('play')}else{view('list');Play.mode('watch');list()}}
+function lists(which){U.lists=which;saveU();if(which==='games'){GU.view='mine';Play.mode('play')}else{view(which==='record'?'record':'list');Play.mode('watch');list();if(which==='record')fetchGames()}}
 function render(){
   tabs();
   document.body.classList.toggle('play',GU.mode==='play');document.body.classList.toggle('next',GU.mode==='next');
   if(GU.mode==='next')window.upnext?.();
+  if(GU.mode==='watch')window.record?.();
   if(GU.mode!=='play')return;
   const box=$('#gbody');
   if(!G){box.innerHTML=`<h1>Play</h1>${note(loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Play again.':'Loading games')}`;$('#gfoot').textContent='';return}
@@ -154,6 +160,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.id==='gimp'){$('#impf').click();return}
   else return;
   if(dlg.open)draw();if(G)render()});
+document.addEventListener('change',e=>{if(e.target.id==='gsort'){GU.ls=e.target.value;saveU();render()}});
 let timer;document.addEventListener('input',e=>{if(e.target.id!=='gq'||!G)return;clearTimeout(timer);timer=setTimeout(()=>{shown=40;results()},150)});
-render();if(GU.mode!=='watch')fetchGames();
+render();if(GU.mode!=='watch'||U.view==='record')fetchGames();
 })();
