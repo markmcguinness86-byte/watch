@@ -71,6 +71,8 @@ window.Play={status,row,rank,
   search:q=>G&&tidy(q)?G.items.filter(x=>rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop):[],
   rated:()=>ids(l=>l.r).map(id=>{const x=game(id);return{n:x.n,kind:'Game',open:`data-gk="${id}"`,r:entry(id).r,c:score(x)??null}}),
   played:()=>ids(l=>l.s==='finished').length,
+  // For the charts in Your record
+  library:()=>ids(l=>l.own||l.s==='playing'||l.s==='finished').map(id=>{const l=entry(id);return{own:!!l.own,pp:!!l.pp,tried:l.s==='playing'||l.s==='finished',g:game(id).g||[]}}),
   load:()=>fetchGames(),playing:()=>ids(l=>l.s==='playing').map(game),
   picks:(t,round)=>G?picks(t,round):[],
   pick:([x,why],big)=>{const open=`data-gk="${x.id}"`;
