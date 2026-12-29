@@ -118,6 +118,10 @@ body.finding main>section,body.finding #foot,body.finding #addr,body:not(.play) 
 .tot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tot div{background:var(--card);border-radius:14px;padding:12px 6px;text-align:center}.tot b{display:block;font-size:30px;font-variant-numeric:tabular-nums}.tot span{font-size:13px;color:var(--soft)}
 .rec{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);position:relative}.rec>div{min-width:0}.rec .open{font-weight:600}
 .bars{display:grid;grid-template-columns:24px 1fr 28px;gap:6px 8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}.bars i{height:14px}.bars u{display:block;height:100%;border-radius:4px;background:var(--green)}
+.hb{display:grid;grid-template-columns:minmax(0,9.5em) 1fr auto;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}.hb i{height:14px}.hb u{display:block;height:100%;min-width:2px;border-radius:0 4px 4px 0;background:var(--green)}.hb small{color:var(--soft);font-size:13px}
+.cols{display:flex;gap:2px;align-items:flex-end;height:150px}.cols div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;font-variant-numeric:tabular-nums;min-width:0}.cols u{width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--green)}.cols span{color:var(--soft);font-size:12px;border-top:1px solid var(--line);width:100%;text-align:center;padding-top:3px}
+.meter{margin-bottom:10px;font-size:14px}.meter i{display:block;height:14px;border-radius:4px;background:var(--none);margin-top:4px;overflow:hidden}.meter u{display:block;height:100%;background:var(--green)}
+.scat{width:100%;height:auto;display:block;font-size:11px}.scat text{fill:var(--soft)}.scat .g{stroke:var(--line)}.scat .d{fill:var(--green);stroke:var(--bg);stroke-width:2}.scat .on{fill:var(--ink)}.scat g:focus{outline:none}
 /* importing owned games */
 #imtext{width:100%;min-height:110px;border-radius:14px;padding:12px 14px;background:var(--card);border:1px solid var(--line);font:inherit;font-size:16px;color:var(--ink)}
 .imp{display:flex;gap:12px;align-items:center;min-height:48px;border-bottom:1px solid var(--line)}.imp input{width:22px;height:22px;flex:none;accent-color:var(--green)}.imp small{display:block;color:var(--soft);font-size:13px}
@@ -174,7 +178,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 20, 29 December 2026';
+const VERSION='Version 21, 29 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -432,13 +436,36 @@ function record(){if(U.view!=='record'||!D)return;const P=window.Play;
   const rated=[...seen.filter(a=>rating(a.l)).map(a=>({n:a.x.title,kind:a.k[0]==='t'?'Series':'Film',open:`data-k="${a.k}"`,r:Math.round(rating(a.l)*10)/10,c:critic(a.x)})),...(P?.rated()||[])];
   const count=(n,t)=>`<div><b>${n}</b><span>${t}</span></div>`,line=(a,sub)=>`<div class="rec"><div><button class="open" ${a.open}>${E(a.n)}</button><div class="m">${a.kind}${sub?', '+sub:''}</div></div><span class="me">${a.r}/10</span></div>`;
   const totals=`<div class="tot">${count(seen.filter(a=>a.k[0]==='m').length,'films watched')}${count(seen.filter(a=>a.k[0]==='t').length,'series watched')}${count(P?.played()||0,'games played')}</div>`;
-  if(!rated.length){$('#rbody').innerHTML=totals+'<p class="note">Rate a film, a season or a game, and your favourites and how you compare with the critics appear here.</p>';return}
+  const charts=shape(seen,rated);
+  if(!rated.length){$('#rbody').innerHTML=totals+'<p class="note">Rate a film, a season or a game, and your favourites and how you compare with the critics appear here.</p>'+charts;return}
   const top=[...rated].sort((a,b)=>b.r-a.r||(b.c??0)-(a.c??0)).slice(0,10),vs=rated.filter(a=>a.c!=null).map(a=>({...a,d:Math.round(a.r*10-a.c)}));
   const apart=vs.filter(a=>Math.abs(a.d)>=15).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,8),avg=vs.length?Math.round(vs.reduce((s,a)=>s+a.d,0)/vs.length):0;
   const spread=[10,9,8,7,6,5,4,3,2,1].map(n=>[n,rated.filter(a=>Math.round(a.r)===n).length]),most=Math.max(...spread.map(q=>q[1]));
   $('#rbody').innerHTML=`${totals}<h2>Your top rated</h2>${top.map(a=>line(a)).join('')}
   <h2>You and the critics</h2>${vs.length?`<p class="note">${vs.length<3?'Rate a few more to see how you compare overall.':Math.abs(avg)<3?'On average you agree closely with the critics.':`On average you score ${Math.abs(avg)} points out of 100 ${avg>0?'above':'below'} the critics.`}</p>`:''}${apart.map(a=>line(a,`critics ${a.c} out of 100, you ${a.d>0?'liked it more':'liked it less'}`)).join('')||'<p class="cap">Nothing where you and the critics are far apart.</p>'}
-  <h2>How you rate</h2><div class="bars">${spread.map(([n,c])=>`<span>${n}</span><i><u style="width:${c/most*100}%"></u></i><span>${c}</span>`).join('')}</div>`}
+  ${scatter(vs)}
+  <h2>How you rate</h2><div class="bars">${spread.map(([n,c])=>`<span>${n}</span><i><u style="width:${c/most*100}%"></u></i><span>${c}</span>`).join('')}</div>${charts}`}
+// Charts of what you have watched and played. One colour, with every value written beside its mark
+function shape(seen,rated){const P=window.Play,lib=P?.library?.()||[];
+  const genres=(t,l,unit)=>{const m={};for(const a of l)for(const g of new Set(a.g)){const q=m[g]||={n:0,r:[]};q.n++;if(a.r)q.r.push(a.r)}
+    const top=Object.entries(m).sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0])).slice(0,8);if(!top.length)return'';
+    return`<h2>${t}</h2><p class="cap">${unit}${top.some(q=>q[1].r.length)?', with your average rating':''}. One title can count in several.</p><div class="hb">${top.map(([g,q])=>`<span>${E(g)}</span><i><u style="width:${q.n/top[0][1].n*100}%"></u></i><span>${q.n}${q.r.length?` <small>★ ${Math.round(q.r.reduce((a,b)=>a+b,0)/q.r.length*10)/10}</small>`:''}</span>`).join('')}</div>`};
+  const films=genres('What you watch',seen.map(a=>({g:(a.x.g||[]).map(g=>D.genres[g]).filter(Boolean),r:rating(a.l)})),'Films and series watched by genre');
+  const years={};for(const a of seen){const y=+(a.x.rel||'').slice(0,4);if(y){const d=Math.floor(y/10)*10;years[d]=(years[d]||0)+1}}
+  const ds=Object.keys(years).map(Number).sort((a,b)=>a-b),all=ds.length?Array.from({length:(ds.at(-1)-ds[0])/10+1},(_,i)=>ds[0]+i*10):[],most=Math.max(1,...Object.values(years));
+  const ages=all.length?`<h2>When it came out</h2><p class="cap">Films and series watched, by the decade they were released.</p><div class="cols">${all.map(d=>`<div>${years[d]||0}<u style="height:${(years[d]||0)/most*105}px"></u><span>${all.length>7?"'"+String(d).slice(2):d+'s'}</span></div>`).join('')}</div>`:'';
+  const meter=(t,l)=>{const n=l.filter(a=>a.tried).length;return l.length?`<div class="meter">${t}: <b>${n}</b> of ${l.length} played or playing<i><u style="width:${n/l.length*100}%"></u></i></div>`:''};
+  const own=meter('Owned',lib.filter(a=>a.own&&!a.pp))+meter('PS Plus',lib.filter(a=>a.own&&a.pp));
+  return films+ages+(own?'<h2>Your game library</h2>'+own:'')+genres('Your games by genre',lib.map(a=>({g:a.g})),'Games you own, claimed or played, where Couch knows the genre')}
+function scatter(vs){if(vs.length<3)return'';const X=c=>34+c*2.76,Y=r=>216-r*19.6;
+  return`<h2>You against the critics</h2><p class="cap">Each dot is something you rated. Above the line, you liked it more. Tap a dot for its name.</p>
+  <svg class="scat" viewBox="0 0 320 252" role="group" aria-label="Your ratings against critic scores">${[0,5,10].map(r=>`<line class="g" x1="34" x2="310" y1="${Y(r)}" y2="${Y(r)}"/><text x="26" y="${Y(r)+4}" text-anchor="end">${r}</text>`).join('')}${[0,50,100].map(c=>`<text x="${X(c)}" y="232" text-anchor="middle">${c}</text>`).join('')}
+  <line class="g" stroke-dasharray="4 4" x1="${X(0)}" y1="${Y(0)}" x2="${X(100)}" y2="${Y(10)}"/><text x="310" y="247" text-anchor="end">Critics out of 100</text><text x="4" y="8">Yours out of 10</text>
+  ${vs.map(a=>{const t=E(`${a.n}: you ${a.r}/10, critics ${a.c}`);return`<g data-pt="${t}" tabindex="0" role="button" aria-label="${t}"><circle cx="${X(a.c)}" cy="${Y(a.r)}" r="12" fill="transparent"/><circle class="d" cx="${X(a.c)}" cy="${Y(a.r)}" r="6"/></g>`}).join('')}</svg><p class="note" id="ptname" aria-live="polite">Tap a dot.</p>`}
+// Dots can sit on top of each other, so a tap names every one at that spot
+const point=e=>{const g=e.target.closest?.('[data-pt]');if(!g)return;const at=q=>q.lastElementChild.getAttribute('cx')+','+q.lastElementChild.getAttribute('cy');
+  const all=[...document.querySelectorAll('[data-pt]')];all.forEach(q=>q.lastElementChild.classList.toggle('on',at(q)===at(g)));$('#ptname').textContent=all.filter(q=>at(q)===at(g)).map(q=>q.dataset.pt).join('. ')};
+document.addEventListener('click',point);document.addEventListener('focusin',point);
 
 /* Search everything you have put on a list */
 function find(){const q=$('#myq').value.trim(),on=!!q&&!$('#mybar').hidden,box=$('#myres'),P=window.Play;
@@ -609,4 +636,4 @@ segs();syncBox();view(U.view);driveBox();get().then(()=>{sync();drive()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=20"></script></body></html>
+<script src="games.js?v=21"></script></body></html>
