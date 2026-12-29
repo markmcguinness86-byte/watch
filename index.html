@@ -92,12 +92,12 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset
 #tools.away{transform:translateY(calc(-100% - env(safe-area-inset-top)));visibility:hidden}
 h1{margin-bottom:4px}
 @media(prefers-reduced-motion:reduce){#tools{transition:none}}
-/* Interested / Not for me: above the card's own tap area */
+/* Add to my list / Not for me: above the card's own tap area */
 .say{display:flex;gap:8px;margin-top:8px;position:relative;z-index:1}.say button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:14.5px;font-weight:600;white-space:nowrap;padding:0 6px}
 .say button[aria-pressed=true]{background:var(--green);color:var(--on);border-color:transparent}
 /* Watch or Play */
 #lsub,#gsub{margin-bottom:12px}#lsub[hidden],#gsub[hidden]{display:none}
-body:not(.play) #vplay,body.play main>section:not(#vplay),body.play #foot,body:not(.next) #vnext,body.next main>section:not(#vnext),body.next #foot{display:none!important}
+body.finding main>section,body.finding #foot,body.finding #addr,body:not(.play) #vplay,body.play main>section:not(#vplay),body.play #foot,body:not(.next) #vnext,body.next main>section:not(#vnext),body.next #foot{display:none!important}
 .po.gpo{aspect-ratio:3/4}
 #tabs button{font-size:14px;white-space:nowrap;padding:0 2px}
 #utype{flex-wrap:nowrap;gap:6px;margin-top:8px}#utype button{flex:1 1 auto;padding:0 4px;white-space:nowrap}
@@ -159,10 +159,13 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
  <div class="bar"><select class="fld half" id="genre" aria-label="Genre"></select><select class="fld half" id="sort" aria-label="Sort by"></select></div>
  </div>
  <div id="nnote"></div><p class="count" id="bcount" aria-live="polite"></p><div id="bhid"></div><div class="rows" id="blist"></div><div id="more" style="height:1px"></div></section>
+<div id="mybar" style="margin-bottom:12px" hidden><input class="fld" id="myq" type="search" placeholder="Search your lists" aria-label="Search your lists" autocomplete="off"></div>
+<div id="myres" hidden></div>
 <section id="vlist" hidden><h1>My lists</h1><div id="news"></div><div class="bar"><div class="seg" data-seg="ltab"></div></div><div id="llist"></div>
  <h2>Google Drive</h2><div id="drivebox"></div><div id="syncbox"></div>
  <h2>Backup file</h2><div class="bar"><button class="btn" id="exp">Save a backup</button><button class="btn" id="imp">Restore a backup</button><input type="file" id="impf" accept=".json,application/json" hidden></div></section>
 <section id="vrec" hidden><h1>Your record</h1><div id="rbody"></div></section>
+<div id="addr" hidden><h2>Web address</h2><p class="cap"><a style="color:inherit" href="https://markmcguinness86-byte.github.io/watch/">markmcguinness86-byte.github.io/watch</a></p><button class="btn" id="copyaddr">Copy address</button></div>
 <footer class="foot" id="foot"></footer>
 </main>
 <nav id="tabs" aria-label="Main"><button data-tab="next">Up Next</button><button data-tab="watch">Films &amp; TV</button><button data-tab="play">Games</button><button data-tab="lists">My lists</button></nav>
@@ -171,7 +174,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 19, 28 December 2026';
+const VERSION='Version 20, 29 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -180,9 +183,13 @@ let D=null,items=[],byKey={},F={...F0,...load('w_f',{})},U={view:'new',scope:'ev
 if(U.wide!==1){Object.assign(U,{wide:1,scope:'every',blank:1,type:'all'});F={...F0,svc:[],g:[]};save('w_u',U);save('w_f',F)}
 if(U.sort==='im')U.sort='date';
 if(U.view!=='list'&&U.view!=='record')U.view='new';delete F.im;F.g=(F.g||[]).filter(g=>typeof g==='string');
+// Interested used to be its own mark. Those titles move to To watch or To play, one step newer than
+// the old copy so it wins when devices sync, and older than anything you change afterwards
+function moveInterested(o){let n=0;for(const k in o)if(o[k]?.i===1){const{i,...v}=o[k];v.s||='want';v.m=(v.m||v.t||0)+1;o[k]=v;n++}return n}
+if(moveInterested(L))save('w_l',L);if(moveInterested(GL))save('w_games',GL);
 const saveU=()=>save('w_u',U),saveF=()=>save('w_f',F);
 const saveL=()=>{later();if(!save('w_l',L))alert('This device refused to save your list. Check that Safari is not in Private Browsing.')};
-const SEG={type:[['all','All'],['m','Films'],['t','TV']],scope:[['every','Everything'],['mine','My services'],['all','All services'],['rent','Rent or buy']],ngood:[['all','All'],['rt','Fresh'],['mc','Favourable'],['both','Both']],ltab:[['watching','Watching'],['want','To watch'],['seen','Watched'],['you','For you']]};
+const SEG={type:[['all','All'],['m','Films'],['t','TV']],scope:[['every','Everything'],['mine','My services'],['all','All services'],['rent','Rent or buy']],ngood:[['all','All'],['rt','Fresh'],['mc','Favourable'],['both','Both']],ltab:[['watching','Watching'],['want','To watch'],['seen','Watched']]};
 const SORT=[['date','Newest release'],['old','Oldest release'],['rt','Rotten Tomatoes'],['mc','Metacritic'],['best','Best on both'],['add','Latest added'],['pop','Most popular'],['title','A to Z']];
 const LINK={netflix:q=>'https://www.netflix.com/search?q='+q,prime:q=>'https://www.primevideo.com/search?phrase='+q,apple:q=>'https://tv.apple.com/search?term='+q,iplayer:q=>'https://www.bbc.co.uk/iplayer/search?q='+q,disney:()=>'https://www.disneyplus.com/',paramount:()=>'https://www.paramountplus.com/',itv:()=>'https://www.itv.com/',c4:()=>'https://www.channel4.com/',c5:()=>'https://www.channel5.com/',hbo:()=>'https://www.hbomax.com/',hulu:()=>'https://www.hulu.com/',peacock:()=>'https://www.peacocktv.com/',starz:()=>'https://www.starz.com/',amc:()=>'https://www.amcplus.com/',mgm:()=>'https://www.mgmplus.com/',britbox:()=>'https://www.britbox.com/',criterion:()=>'https://www.criterionchannel.com/',now:()=>'https://www.nowtv.com/',mubi:()=>'https://mubi.com/'};
 // Where each country's shop opens
@@ -220,7 +227,7 @@ const yours=l=>{const r=l?.s&&l.r,s=seasonsRated(l);return r||s.length?`<div cla
 // Your rating of the whole title, or else the average of its seasons
 const rating=l=>l.s&&l.r?l.r:seasonsRated(l).length?seasonsRated(l).reduce((a,q)=>a+q[1],0)/seasonsRated(l).length:0;
 function row(x,extra=''){const l=L[x.k];
- return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button>${yours(l)}<div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.i&&!extra.includes('data-say')?`<div class="m">${l.i>0?'You are interested':'Not for you'}</div>`:''}${extra}</div></div>`}
+ return `<div class="row" data-row="${x.k}">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button>${yours(l)}<div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div>${ticket(x)}${l?.i===-1&&!extra.includes('data-say')?'<div class="m">Not for you</div>':''}${extra}</div></div>`}
 function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const k=e.dataset.seg;e.innerHTML=SEG[k].map(([v,n])=>`<button data-sv="${v}" aria-pressed="${(k==='ngood'?quick():U[k])===v}">${k==='ngood'?(v==='rt'?svg('fresh'):v==='mc'?'<i class="mini"></i>':''):''}${n}</button>`).join('')})}
 const scored=x=>x.rt!=null||x.mc!=null,split=x=>x.rt!=null&&x.mc!=null&&Math.abs(x.rt-x.mc)>=35;let hid=0;
 const hidLine=n=>U.blank?'<button class="link" data-blank="0">Hide titles without scores</button>':n?`<button class="link" data-blank="1">Show ${n.toLocaleString('en-GB')} without scores</button>`:'';
@@ -297,9 +304,13 @@ function gotIt(k){const l=L[k],x=byKey[k];if(!l||!x)return;if(newSeason(x,l))l.g
 function alerts(){if(!D)return;const all=Object.keys(L).map(k=>[k,news(k)]).filter(a=>a[1]);
  $('#news').innerHTML=all.length?`<h2>New for you</h2>${all.map(([k,n])=>{const x=byKey[k];return`<div class="alert">${poster(x,'w185')}<div><button class="ttl" data-k="${k}"><span class="t">${E(x.title)}</span></button>${n.map(t=>`<div class="m"><b>${E(t)}</b></div>`).join('')}<button class="btn" data-got="${k}">Got it</button></div></div>`}).join('')}`:'';
  $('[data-tab=lists]').innerHTML=all.length?`My lists <i class="badge">${all.length}</i>`:'My lists'}
-function list(){alerts();upnext();record();if(U.ltab==='you'){liked();return}const ks=sorted(Object.keys(L).filter(k=>U.ltab==='seen'?hasSeen(k,L[k])&&(byKey[k]||L[k].x):L[k].s===U.ltab),U.ls,k=>{const x=byKey[k]||L[k].x||{};return{at:L[k].t||0,mine:rating(L[k]),critic:critic(x),name:x.title||'',date:x.rel}});
+function list(){alerts();upnext();record();find();if(U.ltab==='you'){U.ltab='want';segs()}const ks=sorted(Object.keys(L).filter(k=>U.ltab==='seen'?hasSeen(k,L[k])&&(byKey[k]||L[k].x):L[k].s===U.ltab),U.ls,k=>{const x=byKey[k]||L[k].x||{};return{at:L[k].t||0,mine:rating(L[k]),critic:critic(x),name:x.title||'',date:x.rel}});
  const late=U.ltab==='watching'||U.ltab==='seen'?ks.filter(k=>k[0]==='t').map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err):[];const tab=U.ltab;if(late.length)Promise.all(late.map(det)).then(()=>{if(U.ltab===tab)list()});
- $('#llist').innerHTML=ks.length?`${ks.length>1?sortPick('lsort',U.ls||'recent'):''}<div class="rows">${ks.map(k=>{const x=byKey[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):U.ltab==='seen'?seenLine(x,L[k]):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it, and each season of a series.'}</p>`}
+ $('#llist').innerHTML=ks.length?`${ks.length>1?sortPick('lsort',U.ls||'recent'):''}<div class="rows">${ks.map(k=>{const x=byKey[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):U.ltab==='seen'?seenLine(x,L[k]):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it, and each season of a series.'}</p>`;
+ notMine()}
+// What you turned down stays reachable, so it can be undone
+function notMine(){const l=Object.keys(L).filter(k=>L[k].i===-1&&(byKey[k]||L[k].x)).sort((a,b)=>stamp(L[b])-stamp(L[a]));
+  if(l.length)$('#llist').innerHTML+=`<details><summary>Marked Not for me (${l.length})</summary><div class="rows">${l.map(k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]},sayBtns(k))).join('')}</div></details>`}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(GEN);
  $('#fbody').innerHTML=`<fieldset><legend>Show titles on</legend><div class="seg two" data-seg="scope"></div><p class="sub">Everything includes rentals and services you don't have. Rent or buy shows only titles that cost extra on Prime Video or Apple TV in Italy or the UK, and aren't included with your services.</p></fieldset>
@@ -315,16 +326,17 @@ function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" a
 const chips=()=>document.querySelectorAll('[data-f=svc]').forEach(b=>b.setAttribute('aria-pressed',F.svc.includes(b.dataset.val)));
 const shards={};
 async function det(x){if(x.type==='t'&&x.eps===undefined){try{const r=await fetch(`d/e/${x.k.slice(1)}.json`);x.eps=r.ok?await r.json():null}catch{}}if(x.d)return;const n=+x.k.slice(1)%(D.shards||64);try{shards[n]??=fetch(`d/${n}.json`).then(r=>{if(!r.ok)throw 0;return r.json()});x.d=(await shards[n])[x.k]||[];x.err=0}catch{delete shards[n];x.err=1}}
-let lkN=0;
-// Interested (i: 1) and Not for me (i: -1) sit beside the list, so saying either never files the title anywhere
-const sayBtns=k=>{const i=L[k]?.i||0;return`<div class="say"><button data-say="${k}:1" aria-pressed="${i===1}">Interested</button><button data-say="${k}:-1" aria-pressed="${i===-1}">Not for me</button></div>`};
+// Add to my list puts a title on To watch. Not for me (i: -1) hides it, and takes it off that list
+const sayIn=(k,page)=>{const l=L[k],on=l?.s==='want';return`${page||l?.s&&!on?'':`<button data-say="${k}:1" aria-pressed="${on}">${on?'On my list':'Add to my list'}</button>`}<button data-say="${k}:-1" aria-pressed="${l?.i===-1}">Not for me</button>`};
+const sayBtns=(k,page)=>`<div class="say">${sayIn(k,page)}</div>`;
 let undo=null;
-function say(k,v){const l=L[k],x=byKey[k]||(cur?.k===k?cur:null);if(!x)return;const i=l?.i===v?0:v,{k:_,d,err,mask,g,buy,nt,no,ep,eps,...keep}=x;
-  undo=i===-1?{k,was:l?.i||0,title:x.title,tp:JSON.parse(JSON.stringify(U.tp||null))}:null;
-  L[k]={...(l||{s:''}),i,t:l?.t||Date.now(),m:Date.now(),x:l?.x||keep};saveL();
-  if(cur&&$('#td').open)draw(cur);list();upd(x);liked()}
+function say(k,v){const l=L[k],x=byKey[k]||(cur?.k===k?cur:null);if(!x)return;const{k:_,d,err,mask,g,buy,nt,no,ep,eps,...keep}=x,n={s:'',...l,t:l?.t||Date.now(),m:Date.now(),x:l?.x||keep};
+  if(v===1){if(n.s==='want')n.s='';else{Object.assign(n,{s:'want',t:Date.now(),a:base(x)});delete n.i;U.tp=null}}
+  else if(n.i===-1)delete n.i;else{undo={k,was:l,title:x.title,tp:JSON.parse(JSON.stringify(U.tp||null))};n.i=-1;if(n.s==='want')n.s=''}
+  L[k]=n;saveL();
+  if(cur&&$('#td').open)draw(cur);list();upd(x)}
 // How strongly each title you have spoken about pulls, for or against
-const weight=l=>{const r=rating(l);return l.i===-1?-1:r?(r>=7?(r-6)/2:r<=4?-1:0):l.i===1?1:l.s==='want'?.7:0};
+const weight=l=>{const r=rating(l);return l.i===-1?-1:r?(r>=7?(r-6)/2:r<=4?-1:0):l.s==='want'?1:0};
 const seeds=()=>Object.keys(L).map(k=>[k,weight(L[k])]).filter(a=>a[1]&&byKey[a[0]]).sort((a,b)=>stamp(L[b[0]])-stamp(L[a[0]])).slice(0,60);
 let taste={sig:'',rec:{},why:{},g:{}},learning=null;
 const tasteSig=()=>seeds().map(a=>a.join(':')).join();
@@ -339,16 +351,6 @@ function learn(){const sig=tasteSig();if(sig===taste.sig)return null;
 const lean=x=>x.g.length?x.g.reduce((a,g)=>a+(taste.g[g]||0),0)/x.g.length:0;
 const appeal=x=>Math.exp(1.5*lean(x))*Math.max(.15,1+2*Math.min(3,taste.rec[x.k]||0));
 const because=k=>{const w=taste.why[k];return w&&(taste.rec[k]||0)>0?`Because you ${rating(L[w[0]])>=7?'liked':'picked'} ${byKey[w[0]].title}`:''};
-async function liked(){if(!D||U.ltab!=='you')return;const me=++lkN,box=$('#llist');
-  const hidden=Object.keys(L).filter(k=>L[k].i===-1).sort((a,b)=>stamp(L[b])-stamp(L[a]));
-  const tail=hidden.length?`<details><summary>Marked Not for me (${hidden.length})</summary><div class="rows">${hidden.map(k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]},sayBtns(k))).join('')}</div></details>`:'';
-  const show=h=>{const open=box.querySelector('details')?.open;box.innerHTML=h+tail;if(open&&tail)box.querySelector('details').open=true};
-  if(!seeds().some(a=>a[1]>0)){show('<p class="note">Tap Interested on anything that appeals, or rate what you have watched 7 or more. Suggestions then appear here.</p>');return}
-  if(!D.extras){show('<p class="note">Suggestions start after the next nightly update.</p>');return}
-  await learn();if(me!==lkN)return;
-  const sc=Object.keys(taste.why).filter(q=>{const x=byKey[q];return x&&mineOn(x)&&!L[q]?.s&&!seasonsRated(L[q]).length&&L[q]?.i!==-1&&(PASS.rt(x)||PASS.mc(x))&&taste.rec[q]>0}).map(q=>[q,taste.rec[q]*(1+(byKey[q].best||0))*Math.exp(lean(byKey[q]))]);
-  const top=sc.sort((a,b)=>b[1]-a[1]).slice(0,8).map(a=>a[0]);
-  show(top.length?`<div class="rows">${top.map(q=>row(byKey[q],`<div class="m">${E(because(q))}</div>${sayBtns(q)}`)).join('')}</div>`:'<p class="note">No matches on your services yet. Say Interested to a few more titles.</p>')}
 /* Up Next: films, TV and games on one screen. The picks stay the same all day, until you ask for others */
 const UT=[['all','Everything'],['m','Films'],['t','TV'],['g','Games']];
 const LEN={all:[['any','Anything'],['hour','About an hour'],['two','Up to 2 hours']],m:[['any','Any length'],['short','Up to 1h 45m']],t:[],g:[['any','Anything'],['short','Short'],['mid','Medium'],['long','Long']]};
@@ -366,7 +368,7 @@ function picks(t,round){const day=today(),recent=ago(120),arrived=ago(14),key=[r
   // A series you are already watching is under Carry on, not here
   const free=x=>x&&mineOn(x)&&fits(x,t)&&!['seen','watching'].includes(L[x.k]?.s)&&L[x.k]?.i!==-1;
   const open=x=>good(x)&&x.rel<=day&&!L[x.k]?.s&&!seasonsRated(L[x.k]).length&&!x.g.some(g=>SKIP.includes(g));
-  const listed=x=>L[x.k]?.s==='want'||!L[x.k]?.s&&L[x.k]?.i===1;
+  const listed=x=>L[x.k]?.s==='want';
   // Today's picks stay; only the gaps are filled again
   const out=(U.tp.ks[key]||[]).map(k=>byKey[k]).filter(x=>free(x)&&(listed(x)||open(x))).slice(0,5),used=new Set(out.map(x=>x.k));
   const take=(l,n)=>draw(l.filter(x=>!used.has(x.k)),Math.max(0,n)).forEach(x=>{used.add(x.k);out.push(x)});
@@ -374,11 +376,11 @@ function picks(t,round){const day=today(),recent=ago(120),arrived=ago(14),key=[r
   if(!out.length){
     // Something you have asked for, then two new ones
     take(Object.keys(L).map(k=>byKey[k]).filter(x=>free(x)&&listed(x)),1);
-    take(items.filter(x=>free(x)&&open(x)&&fresh(x)&&L[x.k]?.i!==1),2)}
-  const pool=items.filter(x=>free(x)&&open(x)&&L[x.k]?.i!==1);
+    take(items.filter(x=>free(x)&&open(x)&&fresh(x)),2)}
+  const pool=items.filter(x=>free(x)&&open(x));
   take(pool.filter(x=>!fresh(x)),5-out.length);take(pool,5-out.length);
   const ks=out.map(x=>x.k);if(U.tp.ks[key]?.join()!==ks.join()){U.tp.ks[key]=ks;saveU()}
-  return out.map(x=>{const l=L[x.k];return[x,l?.s==='want'?'From your list':l?.i===1?'':because(x.k)||(x.add>=arrived?'Just added to your services':x.rel>=recent?x.type==='t'&&x.sn>1?'New season':'New release':'')]})}
+  return out.map(x=>{const l=L[x.k];return[x,l?.s==='want'?'From your list':because(x.k)||(x.add>=arrived?'Just added to your services':x.rel>=recent?x.type==='t'&&x.sn>1?'New season':'New release':'')]})}
 const why=t=>t?`<div class="m"><b>${E(t)}</b></div>`:'';
 // The first pick is large; the others are posters. Both open the title
 const heroCard=(img,open,t,lines,say)=>`<div class="hero">${img?`<img src="${E(img)}" alt="">`:''}<div><div class="eye">Top pick</div><button class="open" ${open}><span class="t">${E(t)}</span></button>${lines}<div class="say"><button class="go" ${open}>Details</button>${say}</div></div></div>`;
@@ -387,8 +389,8 @@ const marks=x=>[x.rt!=null?`Rotten Tomatoes ${x.rt}%`:'',x.mc!=null?`Metacritic 
 function filmPick([x,t],big){const open=`data-k="${x.k}"`;
   if(!big)return posterCard(poster(x,'w342'),open,x.title,`${x.type==='t'?'Series':'Film'}${onSvc(x).some(s=>!s.other)?', '+E(onSvc(x).filter(s=>!s.other).map(s=>s.name)[0]):''}`);
   if(!x.d&&!x.err)det(x).then(()=>{if(x.d?.[8])upnext()});
-  const img=x.d?.[8]?'https://image.tmdb.org/t/p/w780'+x.d[8]:x.p?'https://image.tmdb.org/t/p/w500'+x.p:'',i=L[x.k]?.i||0;
-  return heroCard(img,open,x.title,`<div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div><div class="m">${E(marks(x))}</div>${why(t)}`,[[1,'Interested'],[-1,'Not for me']].map(([v,n])=>`<button data-say="${x.k}:${v}" aria-pressed="${i===v}">${n}</button>`).join(''))}
+  const img=x.d?.[8]?'https://image.tmdb.org/t/p/w780'+x.d[8]:x.p?'https://image.tmdb.org/t/p/w500'+x.p:'';
+  return heroCard(img,open,x.title,`<div class="m">${E(meta(x))}</div><div class="m">${where(x)}</div><div class="m">${E(marks(x))}</div>${why(t)}`,sayIn(x.k))}
 // One search across films, TV and games
 let umax=12;
 function search(q){const P=window.Play,n=tidy(q);$('#utype').hidden=$('#ulen').hidden=true;
@@ -438,6 +440,15 @@ function record(){if(U.view!=='record'||!D)return;const P=window.Play;
   <h2>You and the critics</h2>${vs.length?`<p class="note">${vs.length<3?'Rate a few more to see how you compare overall.':Math.abs(avg)<3?'On average you agree closely with the critics.':`On average you score ${Math.abs(avg)} points out of 100 ${avg>0?'above':'below'} the critics.`}</p>`:''}${apart.map(a=>line(a,`critics ${a.c} out of 100, you ${a.d>0?'liked it more':'liked it less'}`)).join('')||'<p class="cap">Nothing where you and the critics are far apart.</p>'}
   <h2>How you rate</h2><div class="bars">${spread.map(([n,c])=>`<span>${n}</span><i><u style="width:${c/most*100}%"></u></i><span>${c}</span>`).join('')}</div>`}
 
+/* Search everything you have put on a list */
+function find(){const q=$('#myq').value.trim(),on=!!q&&!$('#mybar').hidden,box=$('#myres'),P=window.Play;
+  document.body.classList.toggle('finding',on);box.hidden=!on;if(!on)return;
+  const n=tidy(q),films=Object.keys(L).filter(k=>{const l=L[k],x=byKey[k]||l.x;return x&&(l.s||l.i||l.r||ticked(l)||l.sr&&Object.keys(l.sr).length)&&tidy(x.title||'').includes(n)}).sort((a,b)=>stamp(L[b])-stamp(L[a]));
+  const games=P?.listed(q)||[],state=k=>{const l=L[k],t=l.s==='want'?'To watch':l.s==='watching'?'Watching':hasSeen(k,l)?'Watched':'';return t?`<div class="m"><b>On your list: ${t}</b></div>`:''};
+  const part=(t,l,draw)=>l.length?`<h2>${t}</h2><div class="rows">${l.slice(0,20).map(draw).join('')}</div>${l.length>20?'<p class="cap">Keep typing to narrow these down.</p>':''}`:'';
+  box.innerHTML=!D?'<p class="note">Loading your lists</p>':part('Films and TV',films,k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]},state(k)))+part('Games',games,x=>P.row(x))||'<p class="note">Nothing on your lists by that name.</p>'}
+$('#myq').oninput=()=>{clearTimeout(find.t);find.t=setTimeout(find,150)};
+
 /* Sorting your lists */
 const LSORT=[['recent','Recently added'],['mine','Your rating'],['critic','Critic score'],['az','A to Z'],['new','Newest release']];
 const sortPick=(id,now)=>`<select class="fld" id="${id}" aria-label="Sort by" style="margin-bottom:10px">${LSORT.map(([v,n])=>`<option value="${v}" ${v===now?'selected':''}>Sort: ${n}</option>`).join('')}</select>`;
@@ -455,6 +466,7 @@ const stamp=v=>v?.m||v?.t||0,norm=o=>JSON.stringify(Object.keys(o).sort().map(k=
 // negative numbers, written with a second 0.
 const GK=/^m0(\d+)$/,gk=id=>+id<0?'m00'+-id:'m0'+id,gid=s=>s[0]==='0'?'-'+s.slice(1):s,everything=()=>({...L,...Object.fromEntries(Object.entries(GL).map(([k,v])=>[gk(k),v]))});
 function keepAll(all){const l={},g={};for(const k in all){const m=GK.exec(k);if(m)g[gid(m[1])]=all[k];else l[k]=all[k]}
+  moveInterested(l);moveInterested(g);
   const films=norm(l)!==norm(L),games=norm(g)!==norm(GL);if(films){L=l;save('w_l',L)}if(games){GL=g;save('w_games',GL);window.Play?.changed()}return films}
 const enc=s=>{let b='';for(const c of new TextEncoder().encode(s))b+=String.fromCharCode(c);return btoa(b)},dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 const gh=(u,o={})=>fetch(`${API}/repos/${REPO}${u}`,{cache:'no-store',...o,headers:{authorization:'Bearer '+tok,accept:'application/vnd.github+json'}});
@@ -465,7 +477,7 @@ async function sync(){if(!tok)return;if(busy){again=true;return}busy=true;let ok
    else if(r.status===404){const q=await gh('');if(!q.ok)throw`The token cannot open ${REPO}. Check that the repository exists and that the token includes it.`}
    else throw`GitHub answered with an error (${r.status}).`;
    const old=Date.now()-180*864e5,out={},here=everything();for(const k of new Set([...Object.keys(there),...Object.keys(here)])){if(!/^[mt]\d+$/.test(k))continue;const v=stamp(there[k])>stamp(here[k])?there[k]:here[k]||there[k];if(v&&(v.s||v.i||v.own||v.r||ticked(v)||v.sr&&Object.keys(v.sr).length||stamp(v)>old))out[k]=v}
-   if(norm(out)!==norm(here)){if(keepAll(out)&&D){list();browse();liked();if(cur&&$('#td').open)draw(cur)}}
+   if(norm(out)!==norm(here)){if(keepAll(out)&&D){list();browse();if(cur&&$('#td').open)draw(cur)}}
    if(sha&&norm(out)===norm(there)){ok=true;break}
    const w=await gh('/contents/list.json',{method:'PUT',body:JSON.stringify({message:'Update list',content:enc(JSON.stringify(out)),...(sha?{sha}:{})})});
    if(w.ok)ok=true;else if(w.status===403||w.status===404)throw'The token can read the list but not save it. Give it Contents: Read and write.';else if(w.status!==409&&w.status!==422)throw`GitHub answered with an error (${w.status}).`}
@@ -507,7 +519,7 @@ function setProgress(change){const x=cur,was=L[x.k];
 function seasonRatings(x,l){if(x.type!=='t')return'';let ns=aired(x).map(q=>q[0]);if(!ns.length)ns=range(1,x.sn||0);if(!ns.length)return'';
  return`<h2>Rate the seasons</h2><div class="srate">${ns.map(n=>`<label><span>Season ${n}</span><select class="fld" data-sr="${n}"><option value="">Not rated</option>${[10,9,8,7,6,5,4,3,2,1].map(v=>`<option value="${v}" ${l?.sr?.[n]===v?'selected':''}>${v}/10</option>`).join('')}</select></label>`).join('')}</div>`}
 function rateSeason(n,v){const x=cur,was=L[x.k],{k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=x,sr={...was?.sr};if(v)sr[n]=v;else delete sr[n];
- L[x.k]={s:'',t:Date.now(),x:keep,...was,sr,m:Date.now()};saveL();draw(x);list();liked();upd(x)}
+ L[x.k]={s:'',t:Date.now(),x:keep,...was,sr,m:Date.now()};saveL();draw(x);list();upd(x)}
 document.addEventListener('change',e=>{const n=e.target.dataset?.sr;if(n)rateSeason(+n,+e.target.value)});
 function seasons(x){if(x.type!=='t')return'';let l=(x.d?.[7]||[]).slice();if(!l.length)for(let i=1;i<=(x.sn||0);i++)l.push([i]);if(!l.length)return'';l.sort((a,b)=>b[0]-a[0]);
  const base=(u,site)=>u?page(x,site).replace(/\/+$/,'').replace(/\/(s\d+|season-\d+)$/,''):'',rt=base(x.rtu,'rt'),mc=base(x.mcu,'mc');
@@ -517,7 +529,7 @@ function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.titl
  const box=$('#tbody'),same=box.dataset.k===x.k&&box.querySelector('[data-s],[data-sr]'),was=same?[...box.querySelectorAll('details[data-s]')].map(e=>[e.dataset.s,e.open]):[],at=box.scrollTop;box.dataset.k=x.k;
  const pic=d[8]?'https://image.tmdb.org/t/p/w780'+d[8]:x.p?'https://image.tmdb.org/t/p/w500'+x.p:'';
  $('#tbody').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}<div><div class="t">${E(x.title)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.map(g=>D.genres[g]).join(', '))}</p>`:''}${yours(l)}</div></div>${big(x)}${x.type==='t'&&scored(x)?'<p class="sub">These scores cover the whole series, not one season.</p>':''}
- ${l?.s==='seen'?'':sayBtns(x.k)}
+ ${l?.s==='seen'?'':sayBtns(x.k,1)}
   <div class="act">${x.type==='t'?`<button class="btn ${l?.s==='watching'?'':'pri'}" data-a="watching">${l?.s==='watching'?'Stop watching':'I’m watching this'}</button>`:''}<button class="btn ${l?.s==='want'||x.type==='t' ?'':'pri'}" data-a="want">${l?.s==='want'?'Remove from my list':'Add to my list'}</button><button class="btn" data-a="seen">${l?.s==='seen'?'Mark as not watched':'Mark as watched'}</button>${/^[\w-]{6,20}$/.test(d[5]||'')?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${d[5]}">Watch trailer</a>`:''}</div>
  ${l?.s==='seen'?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rate="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
  ${seasonRatings(x,l)}
@@ -527,18 +539,19 @@ function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.titl
  <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${v.other?` (${v.r==='US'?'US':'UK'}, not yours)`:''}</a>`).join('')}</div>`:`<p style="margin-top:0">${shops(x).length?'Not included with any listed service.':'Not on any listed service now.'}</p>`}${shops(x).length?['IT','GB','US'].map(r=>{const l=shops(x).filter(v=>v.r===r);return l.length?`<h2>Rent or buy in ${LAND[r]}</h2><div class="act" style="margin-top:0">${l.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${SHOP[v.k+v.r](q)}">Open ${E(v.name)}</a>`).join('')}</div>`:''}).join('')+'<p class="sub">This costs extra, even with a subscription. The shop shows the price, and usually needs an account from that country.</p>':''}
  <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>`;
  for(const[s,o]of was){const e=box.querySelector(`details[data-s="${s}"]`);if(e)e.open=o}if(same)box.scrollTop=at}
-function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)};if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();liked();if(F.hide)browse();else upd(x)}
-function upd(x){if(U.ltab==='you'||U.ltab==='watching'||U.ltab==='seen'){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x));return}document.querySelectorAll(`#blist .row[data-row="${x.k}"],#llist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
+function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:keep,a:base(x)};if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
+function upd(x){if(U.ltab==='watching'||U.ltab==='seen'){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x));return}document.querySelectorAll(`#blist .row[data-row="${x.k}"],#llist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
 function view(v){U.view=v;saveU();$('#vnew').hidden=v!=='new';$('#vlist').hidden=v!=='list';$('#vrec').hidden=v!=='record';window.Play?.tabs();scrollTo(0,0)}
 function all(){segs();syncBox();driveBox();browse();list();$('#nnote').innerHTML=D.notes.map(n=>`<p class="note">${E(n)}</p>`).join('');
  const left=D.total-D.checked;$('#foot').innerHTML=`Updated ${new Date(D.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. ${left>200?`Scores checked for ${D.checked.toLocaleString('en-GB')} of ${D.total.toLocaleString('en-GB')} titles so far. `:''}Streaming data from <a href="https://www.justwatch.com/" target="_blank" rel="noopener">JustWatch</a>, scores and review counts from MDBList and OMDb. This product uses the TMDB API but is not endorsed or certified by TMDB. ${VERSION}.`}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){if(e.target.tagName==='DIALOG')e.target.close();return}const d=t.dataset;
  if('close'in d){t.closest('dialog').close();return}
+ if(t.id==='copyaddr'){navigator.clipboard.writeText('https://markmcguinness86-byte.github.io/watch/').then(()=>t.textContent='Copied',()=>prompt('Copy this:','https://markmcguinness86-byte.github.io/watch/'));return}
  if(t.id==='exp'){const f=new File([JSON.stringify(Object.fromEntries(Object.entries(everything()).filter(([,v])=>v.s||v.i||v.own||v.r||ticked(v)||v.sr&&Object.keys(v.sr).length)))],'couch-backup.json',{type:'application/json'});if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches)navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}return}
  if(t.id==='imp'){$('#impf').click();return}if(!D)return;
- if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...L[u.k],i:u.was,m:Date.now()};
+ if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...(u.was||{s:'',t:L[u.k].t,x:L[u.k].x}),m:Date.now()};
     // and today's picks go back to how they were
-    U.tp=u.tp;saveU();saveL();list();upd(byKey[u.k]);liked()}
+    U.tp=u.tp;saveU();saveL();list();upd(byKey[u.k])}
   else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}  else if(t.id==='uall'){umax+=20;upnext()}
   else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}else if(t.id==='unews'){window.Play.lists('films')}
   else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
@@ -550,7 +563,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
  else if(d.sv){const k=t.parentNode.dataset.seg;if(k==='ngood'){[F.rtT,F.mcT]=QUICK[d.sv];F.rt=F.mc=F.any=0;saveF();browse();return}U[k]=d.sv;saveU();document.querySelectorAll(`[data-seg=${k}] button`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv===d.sv));if(k==='ltab')list();else{if(d.sv==='rent'&&F.svc.length){F.svc=[];saveF()}if(k==='scope')chips();browse();if(k==='scope')list()}}
  else if(d.f){const k=d.f;if(k==='svc'&&U.scope==='rent'){U.scope='every';saveU();document.querySelectorAll('[data-seg=scope] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv==='every'))}if(k==='svc'||k==='g'){const v=d.val;F[k]=F[k].includes(v)?F[k].filter(z=>z!==v):[...F[k],v]}else if(k==='eng'||k==='hide'||k==='split')F[k]=F[k]?0:1;else if(k==='rtT'||k==='mcT'){F[k]=d.val;F[k.slice(0,2)]=0}else F[k]=+d.val;saveF();if(k==='rtT'||k==='mcT'){const y=$('#fbody').scrollTop;filters();$('#fbody').scrollTop=y;$(`[data-f=${k}][data-val="${d.val}"]`).focus();browse();return}t.closest('.chips').querySelectorAll('button').forEach(b=>{const q=b.dataset;b.setAttribute('aria-pressed',q.f==='g'?F.g.includes(q.val):q.f==='svc'?F.svc.includes(q.val):F[q.f]===+q.val)});browse()}
  else if(d.got)gotIt(d.got);else if(d.ep){const[s,n]=d.ep.split(':').map(Number);setProgress((p,all)=>{const have=p[s]||[];p[s]=have.includes(n)?have.filter(v=>v!==n):[...new Set([...have,...(all.find(q=>q[0]===s)?.[1]||[]).filter(v=>v<=n)])]})}
- else if(d.season){const s=+d.season;setProgress((p,all)=>{const ns=all.find(q=>q[0]===s)?.[1]||[];p[s]=ns.every(n=>p[s]?.includes(n))?[]:[...ns]})}else if('caught'in d)setProgress((p,all)=>all.forEach(([s,ns])=>p[s]=[...ns]));else if(d.a)mark(d.a);else if(d.rate){const l=L[cur.k];l.r=l.r===+d.rate?0:+d.rate;l.m=Date.now();saveL();draw(cur);list();liked();upd(cur)}
+ else if(d.season){const s=+d.season;setProgress((p,all)=>{const ns=all.find(q=>q[0]===s)?.[1]||[];p[s]=ns.every(n=>p[s]?.includes(n))?[]:[...ns]})}else if('caught'in d)setProgress((p,all)=>all.forEach(([s,ns])=>p[s]=[...ns]));else if(d.a)mark(d.a);else if(d.rate){const l=L[cur.k];l.r=l.r===+d.rate?0:+d.rate;l.m=Date.now();saveL();draw(cur);list();upd(cur)}
  else if(t.id==='fbtn'){filters();$('#fd').showModal()}else if(t.id==='fclear'){F={...F0,svc:[],g:[]};Object.assign(U,{scope:'every',blank:1,type:'all'});saveU();segs();saveF();filters();browse()}
 });
 document.addEventListener('input',e=>{if(!D)return;const r=e.target.dataset.r;if(r){F[r]=+e.target.value;F[r+'T']='';document.querySelectorAll(`[data-f=${r}T]`).forEach(b=>b.setAttribute('aria-pressed',!b.dataset.val&&!F[r]));e.target.nextElementSibling.textContent=F[r]?F[r]+(r==='rt'?'%':''):'Any';clearTimeout(more.t);more.t=setTimeout(()=>{saveF();browse()},120)}else if(e.target.id==='q'){clearTimeout(more.t);more.t=setTimeout(browse,150)}});
@@ -596,4 +609,4 @@ segs();syncBox();view(U.view);driveBox();get().then(()=>{sync();drive()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=19"></script></body></html>
+<script src="games.js?v=20"></script></body></html>
