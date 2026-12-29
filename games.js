@@ -7,7 +7,7 @@ if(!GU.un){GU.un=1;GU.mode='next'}if(GU.view==='next')GU.view='new';
 let undo=null,shown=40,cur=null,loading=false;
 const saveU=()=>save('w_gu',GU),saveL=()=>{later();if(!save('w_games',GL))alert('This device refused to save your games. Check that Safari is not in Private Browsing.')};
 
-// ---- what you have said about a game. s: playing, want or finished; own; i: 1 interested, -1 not for me; r: rating
+// ---- what you have said about a game. s: playing, want or finished; own; i: -1 not for me; r: rating
 const entry=id=>GL[id]||{};
 function change(id,f){const x=by[id],l={s:'',own:0,i:0,r:0,...GL[id]};f(l);l.m=Date.now();l.t||=l.m;
   if(x)l.x={n:x.n,c:x.c,d:x.d};
@@ -27,8 +27,9 @@ const meta=x=>[x.d?(x.d>today()?'Due '+long(x.d):long(x.d)):x.plus?'':'Date to b
 // What a Premium membership includes
 const PLUS={extra:'Game Catalogue',classics:'Classics Catalogue',ubisoft:'Ubisoft+ Classics',monthly:'Monthly game'};
 const plusLine=x=>x.plus?`<div class="m"><b>PS Plus: ${PLUS[x.plus]}</b></div>`:'';
-const say=id=>{const i=entry(id).i||0;return`<div class="say"><button data-gi="${id}:1" aria-pressed="${i===1}">Interested</button><button data-gi="${id}:-1" aria-pressed="${i===-1}">Not for me</button></div>`};
-const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?(l.pp?'Claimed with PS Plus':'You own it'):'',!l.s&&l.i?(l.i>0?'You are interested':'Not for you'):''].filter(Boolean).join(', ');
+const gsayIn=(id,page)=>{const l=entry(id),on=l.s==='want';return`${page||l.s&&!on?'':`<button data-gi="${id}:1" aria-pressed="${on}">${on?'On my list':'Add to my list'}</button>`}<button data-gi="${id}:-1" aria-pressed="${l.i===-1}">Not for me</button>`};
+const say=(id,page)=>`<div class="say">${gsayIn(id,page)}</div>`;
+const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?(l.pp?'Claimed with PS Plus':'You own it'):'',l.i===-1?'Not for you':''].filter(Boolean).join(', ');
 const stars=id=>entry(id).r?`<div class="mine"><span class="me">★ Your rating ${entry(id).r}/10</span></div>`:'';
 function row(x,extra=''){const t=told(entry(x.id));
   return`<div class="row">${cover(x)}<div><button class="open" data-gk="${x.id}"><span class="t">${E(x.n)}</span></button>${stars(x.id)}<div class="m">${E(meta(x))}</div>${plusLine(x)}${x.g.length?`<div class="m">${E(x.g.slice(0,3).join(', '))}</div>`:''}${sq(x)}${t&&!extra.includes('data-gi')?`<div class="m">${E(t)}</div>`:''}${extra}</div></div>`}
@@ -36,7 +37,7 @@ const rows=(l,f=()=>'')=>`<div class="rows">${l.map(x=>row(x,f(x))).join('')}</d
 const note=t=>`<p class="note">${t}</p>`;
 
 // ---- taste: your answers, spread to similar games and their genres
-const weight=l=>l.i===-1?-1:l.r?(l.r>=7?(l.r-6)/2:l.r<=4?-1:0):l.s==='playing'||l.i===1?1:l.s==='want'?.7:0;
+const weight=l=>l.i===-1?-1:l.r?(l.r>=7?(l.r-6)/2:l.r<=4?-1:0):l.s==='playing'||l.s==='want'?1:0;
 function taste(){const rec={},why={},sum={},all={};
   for(const k in GL){const w=weight(GL[k]),x=by[k];if(!w||!x)continue;
     x.g.forEach(g=>{sum[g]=(sum[g]||0)+w;all[g]=(all[g]||0)+Math.abs(w)});
@@ -53,7 +54,7 @@ const since=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10),justAdded=
 function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   if(GU.tp?.day!==day)GU.tp={day,ks:{}};
   const free=x=>x&&out(x)&&fits(x,t)&&!['playing','finished'].includes(entry(x.id).s)&&entry(x.id).i!==-1;
-  const mine=x=>{const l=entry(x.id);return l.s==='want'||l.own||l.i===1};
+  const mine=x=>{const l=entry(x.id);return l.s==='want'||l.own};
   const list=(GU.tp.ks[key]||[]).map(k=>by[k]).filter(x=>free(x)&&(mine(x)||good(x))).slice(0,5),used=new Set(list.map(x=>x.id));
   const take=(l,n)=>l.filter(x=>!used.has(x.id)).map(x=>[x,Math.pow(luck(day+round+'g'+x.id),1/((1+Math.log10(1+x.pop))**2*T.appeal(x)))]).sort((a,b)=>b[1]-a[1]).slice(0,Math.max(0,n)).forEach(([x])=>{used.add(x.id);list.push(x)});
   const pool=G.items.filter(x=>free(x)&&good(x)&&!mine(x)),plus=pool.filter(x=>x.plus);
@@ -62,10 +63,11 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   // What you can play without buying comes first
   take(plus,5-list.length);take(pool,5-list.length);
   const ks=list.map(x=>x.id);if(GU.tp.ks[key]?.join()!==ks.join()){GU.tp.ks[key]=ks;saveU()}
-  return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your To play list':l.own?(l.pp?'In your PS Plus library':'You own it'):l.i===1?'':T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
+  return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your To play list':l.own?(l.pp?'In your PS Plus library':'You own it'):T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
 const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n);return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9};
 window.Play={status,row,rank,
+  listed:q=>{const n=tidy(q);return ids(l=>l.s||l.own||l.i||l.r).map(game).filter(x=>tidy(x.n).includes(n)).sort((a,b)=>rank(a,q)-rank(b,q))},
   search:q=>G&&tidy(q)?G.items.filter(x=>rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop):[],
   rated:()=>ids(l=>l.r).map(id=>{const x=game(id);return{n:x.n,kind:'Game',open:`data-gk="${id}"`,r:entry(id).r,c:score(x)??null}}),
   played:()=>ids(l=>l.s==='finished').length,
@@ -73,8 +75,8 @@ window.Play={status,row,rank,
   picks:(t,round)=>G?picks(t,round):[],
   pick:([x,why],big)=>{const open=`data-gk="${x.id}"`;
     if(!big)return posterCard(cover(x),open,x.n,x.plus?'Game, PS Plus':'Game');
-    const i=entry(x.id).i||0,line=[meta(x),score(x)!=null?`Critics ${score(x)}`:''].filter(Boolean).join(', ');
-    return heroCard(wide(x),open,x.n,`<div class="m">${E(line)}</div>${plusLine(x)}${why?`<div class="m"><b>${E(why)}</b></div>`:''}`,[[1,'Interested'],[-1,'Not for me']].map(([v,n])=>`<button data-gi="${x.id}:${v}" aria-pressed="${i===v}">${n}</button>`).join(''))},
+    const line=[meta(x),score(x)!=null?`Critics ${score(x)}`:''].filter(Boolean).join(', ');
+    return heroCard(wide(x),open,x.n,`<div class="m">${E(line)}</div>${plusLine(x)}${why?`<div class="m"><b>${E(why)}</b></div>`:''}`,gsayIn(x.id))},
   tabs,lists,
   undo:()=>undo?`<p class="note">Hidden: ${E(undo.n)}. <button class="link" data-gundo>Undo</button></p>`:'',
   changed:()=>{render();if($('#gd').open)draw()},
@@ -98,26 +100,24 @@ function added(){const l=G.items.filter(x=>x.plus&&x.pa&&x.pa>=since(60)).sort((
   return`<h1>Just added</h1><p class="cap">New on PS Plus in the last 60 days.</p>${days.map(d=>`<h2>${long(d)}</h2>${rows(l.filter(x=>x.pa===d),x=>entry(x.id).s?'':say(x.id))}`).join('')||note('Nothing new in the last 60 days. Additions appear here after the nightly update.')}`}
 
 // ---- My games
-const TABS=[['playing','Playing'],['want','To play'],['finished','Played'],['own','Owned'],['plus','PS Plus'],['you','For you']];
+const TABS=[['playing','Playing'],['want','To play'],['finished','Played'],['own','Owned'],['plus','PS Plus']];
 const EMPTY={playing:'Open a game and choose Playing.',want:'Open a game and choose To play.',finished:'Open a game and choose Played. You can rate it too.',own:'Open a game and choose I own it. Owned games are offered in Up Next.',plus:'Games you claim with PS Plus show here when you import your library.'}
 // Bought games and PS Plus claims are kept in separate lists
 const held={own:e=>e.own&&!e.pp,plus:e=>e.own&&e.pp};;
-function forYou(){const T=taste();
-  const top=G.items.filter(x=>T.rec[x.id]>0&&out(x)&&!entry(x.id).s&&entry(x.id).i!==-1).map(x=>[x,T.rec[x.id]*(1+(score(x)||0)/100)*Math.exp(T.lean(x))]).sort((a,b)=>b[1]-a[1]).slice(0,10).map(a=>a[0]);
-  const hidden=ids(l=>l.i===-1).map(game);
-  return(top.length?rows(top,x=>`<div class="m">${E(T.because(x.id))}</div>${say(x.id)}`):note('Say Interested, or rate games you have played 7 or more. Suggestions then appear here.'))+
-    (hidden.length?`<details><summary>Marked Not for me (${hidden.length})</summary>${rows(hidden,x=>say(x.id))}</details>`:'')}
-function mine(){const t=GU.tab,l=t==='you'?[]:ids(held[t]||(e=>e.s===t)).map(game);
+function mine(){if(GU.tab==='you')GU.tab='want';
+  const off=ids(l=>l.i===-1).map(game),t=GU.tab,l=ids(held[t]||(e=>e.s===t)).map(game);
   return`<h1>My games</h1><div class="chips" style="margin-bottom:10px">${TABS.map(([v,n])=>`<button data-gl="${v}" aria-pressed="${t===v}">${n}${held[v]&&ids(held[v]).length?' '+ids(held[v]).length:''}</button>`).join('')}</div>
   ${held[t]||!ids(e=>e.own).length?'<button class="link" id="imjump" style="display:block;margin-bottom:8px">Import your PlayStation games</button>':''}
   ${t==='plus'&&l.length?'<p class="cap">Claimed with PS Plus. You can play them while your membership is active.</p>':''}
-  ${t==='you'?forYou():l.length?(l.length>1?sortPick('gsort',GU.ls||'recent'):'')+rows(sorted(l,GU.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(EMPTY[t])}
+  ${l.length?(l.length>1?sortPick('gsort',GU.ls||'recent'):'')+rows(sorted(l,GU.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(EMPTY[t])}
+  ${off.length?`<details><summary>Marked Not for me (${off.length})</summary>${rows(off,x=>say(x.id))}</details>`:''}
   <h2 id="imh">Import your games</h2><p class="cap">On your Mac, open <a style="color:inherit" target="_blank" rel="noopener" href="https://library.playstation.com/">library.playstation.com</a>, sign in and choose Purchased. Select everything (⌘A), copy it, and paste it here. You can paste more than once.</p>
   <textarea id="imtext" aria-label="Your game list" placeholder="Paste your list here, one game per line"></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="imgo">Find my games</button><button class="btn" id="imfile">Choose a text file</button><input type="file" id="imf" accept=".txt,.csv,text/plain,text/csv" hidden></div>
   <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My lists, in Films &amp; TV.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
 
 // The bottom bar, and the two small switches that go with it
 function tabs(){const tab=GU.mode==='next'?'next':(GU.mode==='watch'?U.view!=='new':GU.view==='mine')?'lists':GU.mode;
+  $('#mybar').hidden=$('#addr').hidden=tab!=='lists';window.find?.();
   document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#lsub').hidden=tab!=='lists';$('#gsub').hidden=tab!=='play';
   document.querySelectorAll('[data-lsub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lsub===(GU.mode==='play'?'games':U.view==='record'?'record':'films')));
@@ -187,7 +187,7 @@ document.addEventListener('change',async e=>{if(e.target.dataset?.im)counted();
 // ---- one game
 function draw(){const x=game(cur),l=entry(cur),pic=wide(x),btn=(a,v,n)=>`<button class="btn ${a?'pri':''}" ${v} aria-pressed="${!!a}">${n}</button>`;
   $('#gdb').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}<div><div class="t">${E(x.n)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">${E(x.dev.join(' and '))}</p>`:''}${stars(cur)}</div></div>
-  ${plusLine(x)}${sq(x)}${say(cur)}
+  ${plusLine(x)}${sq(x)}${say(cur,1)}
   <div class="act">${btn(l.s==='playing','data-gs="playing"','Playing')}${btn(l.s==='want','data-gs="want"','To play')}${btn(l.s==='finished','data-gs="finished"','Played')}${btn(l.own,'data-gown',l.own&&l.pp?'Claimed with PS Plus':'I own it')}</div>
   ${l.s==='finished'||l.r?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-gr="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
   ${x.sum?`<p>${E(x.sum)}</p>`:''}
@@ -198,8 +198,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(d.lsub){lists(d.lsub);return}
   if(d.gv){GU.view=d.gv;shown=40;undo=null;saveU();render();scrollTo(0,0);return}
   if(d.gk){cur=d.gk;draw();dlg.showModal();$('#gdb').scrollTop=0;return}
-  if(d.gi){const[id,v]=d.gi.split(':'),i=entry(id).i===+v?0:+v;undo=i===-1?{id,was:entry(id).i||0,n:game(id).n,tp:JSON.parse(JSON.stringify(GU.tp||null))}:null;change(id,l=>l.i=i)}
-  else if('gundo'in d){const u=undo;undo=null;GU.tp=u.tp;saveU();change(u.id,l=>l.i=u.was)}
+  if(d.gi){const[id,v]=d.gi.split(':'),was={...entry(id)};
+    if(v==='1'){change(id,l=>{l.s=l.s==='want'?'':'want';if(l.s)l.i=0});GU.tp=null;saveU()}
+    else{undo=was.i===-1?null:{id,was,n:game(id).n,tp:JSON.parse(JSON.stringify(GU.tp||null))};change(id,l=>{l.i=l.i===-1?0:-1;if(l.i&&l.s==='want')l.s=''})}}
+  else if('gundo'in d){const u=undo;undo=null;GU.tp=u.tp;saveU();change(u.id,l=>{l.i=u.was.i||0;l.s=u.was.s||''})}
   else if(d.gs){change(cur,l=>{l.s=l.s===d.gs?'':d.gs;if(l.s&&l.i===-1)l.i=0});GU.tp=null;saveU()}
   else if('gown'in d){change(cur,l=>{l.own=l.own?0:1;l.pp=0});GU.tp=null;saveU()}
   else if(d.gr)change(cur,l=>l.r=l.r===+d.gr?0:+d.gr);
