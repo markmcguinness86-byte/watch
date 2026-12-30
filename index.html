@@ -214,7 +214,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 24, 30 December 2026';
+const VERSION='Version 25, 30 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -593,10 +593,15 @@ function you(){const box=$('#ybody'),P=window.Play,{seen,rated}=ratedAll(),vs=ve
   const line=(n,go,arg,num='')=>`<button class="line" data-go="${go}" data-arg="${arg}">${n}<span>${num} ›</span></button>`;
   const fav=best_(rated).slice(0,4);
   const camps=vs.length?`<div class="camps">${CAMPS.map(c=>{const l=inCamp(vs,c);return`<button class="camp" style="background:${c[3]}" data-go="camp" data-arg="${c[0]}"><b>${c[1]}</b><small>${c[2]}</small><span class="two">${[0,1].map(i=>l[i]?picOf(l[i]):'<i class="none"></i>').join('')}</span><span class="n">${l.length} <small>title${l.length===1?'':'s'} ›</small></span></button>`}).join('')}</div><p class="sub">“Loved” means 4 stars or more from you, or 80 or more from critics.</p>`:'<p class="note">Rate a film, a season or a game, and you’ll see how you compare with the critics.</p>';
+  // Your lists come first: what is waiting on your watchlist, then what you finished last
+  const want=[...Object.keys(L).filter(k=>L[k].s==='want'&&known(k)).map(k=>({at:L[k].t||0,html:()=>tile(kept(k),'')})),...(P?.list('want')||[]).map(x=>({at:P.at(x),html:()=>P.tile(x,'')}))].sort((a,b)=>b.at-a.at);
+  const done=[...seen.filter(a=>a.l.s==='seen').map(a=>({at:a.l.w||a.l.t||0,r:a.l.r,html:c=>tile(a.x,c)})),...(P?.diary()||[]).map(a=>({at:a.at||0,r:a.r,html:c=>P.tile(a.g,c)}))].sort((a,b)=>b.at-a.at);
   box.innerHTML=`${D?alertCards():''}
+  ${head2('Watchlist','list','watchlist')}${want.length?`<div class="g4">${want.slice(0,8).map(a=>a.html()).join('')}</div>`:'<p class="cap">Open any title and add it to your watchlist.</p>'}
+  ${done.length?head2('Recently watched and played','diary')+`<div class="g4">${done.slice(0,4).map(a=>a.html(a.r?`<span class="me">${stars(a.r)}</span>`:'')).join('')}</div>`:''}
+  <div style="margin-top:14px">${line('Diary','diary','')}${line('Watchlist','list','watchlist',count((k,l)=>l.s==='want')+(P?.list('want').length||0))}${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Stats','stats','')}${line('Settings, backup and import','set','')}</div>
   ${fav.length?head2('Your favourites','stats')+`<div class="g4">${fav.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}">${picOf(a)}${scoresOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>`:''}
-  <h2><span>You and the critics</span>${vs.length?`<span>${avg>0?'+':''}${avg} on average</span>`:''}</h2>${camps}
-  <div style="margin-top:14px">${line('Diary','diary','')}${line('Watchlist','list','watchlist',count((k,l)=>l.s==='want')+(P?.list('want').length||0))}${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Stats','stats','')}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Settings, backup and import','set','')}</div>`}
+  <h2><span>You and the critics</span>${vs.length?`<span>${avg>0?'+':''}${avg} on average</span>`:''}</h2>${camps}`}
 const recLine=(a,sub)=>`<div class="rec"><div><button class="open" ${a.open}>${E(a.n)}</button><div class="m">${a.kind}${sub?', '+sub:''}</div>${scoresOf(a)}</div><span class="me">${stars(a.r)}</span></div>`;
 function camp(id,box){const c=CAMPS.find(q=>q[0]===id),l=inCamp(versus(ratedAll().rated),c);$('#ptitle').textContent=c[1];
   box.innerHTML=`<p class="cap">${c[2]}. Your stars, then the critics’ scores.</p>${l.map(a=>recLine(a,`${a.d>0?'+':''}${a.d} points against the critics`)).join('')||'<p class="note">Nothing here yet.</p>'}`}
