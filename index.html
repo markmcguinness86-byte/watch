@@ -180,7 +180,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 <dialog id="fd" aria-label="Filters"><div class="dh"><h2>Filters</h2><button class="btn" data-close>Close</button></div><div class="db" id="fbody"></div><div class="df"><button class="btn" id="fclear">Clear filters</button><button class="btn pri" data-close id="fshow"></button></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 22, 30 December 2026';
+const VERSION='Version 23, 30 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -312,11 +312,11 @@ function alerts(){if(!D)return;const all=Object.keys(L).map(k=>[k,news(k)]).filt
  $('[data-tab=lists]').innerHTML=all.length?`My lists <i class="badge">${all.length}</i>`:'My lists'}
 function list(){alerts();upnext();record();find();if(U.ltab==='you'){U.ltab='want';segs()}const ks=sorted(Object.keys(L).filter(k=>U.ltab==='seen'?hasSeen(k,L[k])&&(byKey[k]||L[k].x):L[k].s===U.ltab),U.ls,k=>{const x=byKey[k]||L[k].x||{};return{at:L[k].t||0,mine:rating(L[k]),critic:critic(x),name:x.title||'',date:x.rel}});
  const late=U.ltab==='watching'||U.ltab==='seen'?ks.filter(k=>k[0]==='t').map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err):[];const tab=U.ltab;if(late.length)Promise.all(late.map(det)).then(()=>{if(U.ltab===tab)list()});
- $('#llist').innerHTML=ks.length?`${ks.length>1?sortPick('lsort',U.ls||'recent'):''}<div class="rows">${ks.map(k=>{const x=byKey[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):U.ltab==='seen'?seenLine(x,L[k]):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it, and each season of a series.'}</p>`;
+ $('#llist').innerHTML=ks.length?`${ks.length>1?sortPick('lsort',U.ls||'recent'):''}<div class="rows">${ks.map(k=>{const x=byKey[k]||soonBy[k]||{...L[k].x,k,mask:0,g:[]};return row(x,U.ltab==='watching'?nextLine(x):U.ltab==='seen'?seenLine(x,L[k]):'')}).join('')}</div>`:`<p class="note">${U.ltab==='watching'?'Open a series and choose I’m watching this. New episodes will show up at the top of this page.':U.ltab==='want'?'Open any title and choose Add to my list.':'Open any title and choose Mark as watched. You can rate it, and each season of a series.'}</p>`;
  notMine()}
 // What you turned down stays reachable, so it can be undone
 function notMine(){const l=Object.keys(L).filter(k=>L[k].i===-1&&(byKey[k]||L[k].x)).sort((a,b)=>stamp(L[b])-stamp(L[a]));
-  if(l.length)$('#llist').innerHTML+=`<details><summary>Marked Not for me (${l.length})</summary><div class="rows">${l.map(k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]},sayBtns(k))).join('')}</div></details>`}
+  if(l.length)$('#llist').innerHTML+=`<details><summary>Marked Not for me (${l.length})</summary><div class="rows">${l.map(k=>row(byKey[k]||soonBy[k]||{...L[k].x,k,mask:0,g:[]},sayBtns(k))).join('')}</div></details>`}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(GEN);
  $('#fbody').innerHTML=`<fieldset><legend>Show titles on</legend><div class="seg two" data-seg="scope"></div><p class="sub">Everything includes rentals and services you don't have. Rent or buy shows only titles that cost extra on Prime Video or Apple TV in Italy or the UK, and aren't included with your services.</p></fieldset>
@@ -456,15 +456,15 @@ function coming(){const P=window.Play,day=today(),box=$('#ubody');
     if(!x.d&&!x.plus)open.push({...a,what:'Game, no date announced yet'});else if(x.d>day&&x.d.endsWith('-12-31'))open.push({...a,d:'',what:`Game, due some time in ${x.d.slice(0,4)}`});else if(x.d>=day)dated.push(a)}
   for(const k of Object.keys(L)){const l=L[k];if(k[0]!=='m'||l.s!=='want')continue;const x=byKey[k],c=soonBy[k]?.cin||l.x?.cin;
     // Once it can be streamed or rented it leaves this page: My lists says so
-    if(!c||x&&(x.mask||x.buy))continue;const f=soonBy[k]||{...l.x,k},d=soonDay(c),a={id:k,name:f.title,pic:poster(f,'w185'),open:`data-k="${k}"`,note:''};
+    if(!c||x&&(x.mask||x.buy))continue;const f=soonBy[k]||{...l.x,k},d=soonDay(c),a={id:k,f:x||f,name:f.title,pic:poster(f,'w185'),open:`data-k="${k}"`,note:''};
     if(d>=day)dated.push({...a,d,what:`In cinemas ${c.it?'in Italy':c.gb?'in the UK':'in the US'}`});else out.push({...a,what:cinLine(c),note:c.home>day?'':'No date yet for watching at home'});
     if(c.home>=day)dated.push({...a,id:k+'h',d:c.home,what:'To watch at home'})}
   dated.sort((a,b)=>a.d.localeCompare(b.d)||a.name.localeCompare(b.name));dates=Object.fromEntries(dated.map(a=>[a.id,a]));
-  const line=a=>`<div class="row due">${a.pic}<div>${a.d?`<div class="when">${E(away_(a.d))}<small>${E(long(a.d))}</small></div>`:''}<button class="open" ${a.open}><span class="t">${E(a.name)}</span></button><div class="m">${E(a.what)}</div>${a.note?`<div class="m">${E(a.note)}</div>`:''}${a.d?`<div class="say"><button data-ics="${a.id}">Add to calendar</button></div>`:''}</div></div>`;
+  const line=a=>`<div class="row due">${a.pic}<div>${a.d?`<div class="when">${E(away_(a.d))}<small>${E(long(a.d))}</small></div>`:''}<button class="open" ${a.open}><span class="t">${E(a.name)}</span></button><div class="m">${E(a.what)}</div>${a.note?`<div class="m">${E(a.note)}</div>`:''}${a.f&&scored(a.f)?ticket(a.f):''}${a.d?`<div class="say"><button data-ics="${a.id}">Add to calendar</button></div>`:''}</div></div>`;
   const part=(t,l,cap='')=>l.length?`<h2>${t}</h2>${cap?`<p class="cap">${cap}</p>`:''}<div class="rows">${l.map(line).join('')}</div>`:'';
   const pool=soonList.filter(x=>!(byKey[x.k]?.mask)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&(soonTab==='next'?x.rel>day:x.rel<=day));
   const films=(soonTab==='next'?pool.slice(0,60).sort((a,b)=>a.rel.localeCompare(b.rel)):pool);
-  const card=x=>`<div class="row">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m"><b>${E(cinLine(x.cin))}</b></div><div class="m">${E(x.g.map(g=>D.genres[g]).filter(Boolean).slice(0,3).join(', '))}</div>${sayBtns(x.k)}</div></div>`;
+  const card=x=>`<div class="row">${poster(x,'w185')}<div><button class="open" data-k="${x.k}"><span class="t">${E(x.title)}</span></button><div class="m"><b>${E(cinLine(x.cin))}</b></div><div class="m">${E(x.g.map(g=>D.genres[g]).filter(Boolean).slice(0,3).join(', '))}</div>${x.rel<=day||scored(x)?ticket(x):''}${sayBtns(x.k)}</div></div>`;
   box.innerHTML=`${undo?`<p class="note">Hidden: ${E(undo.title)}. <button class="link" id="undo">Undo</button></p>`:''}
   ${part('Your dates',dated)||`<h2>Your dates</h2><p class="note">${late.length?'Checking your shows':'Nothing dated yet. New episodes of shows you watch, games on your To play list and films you add below will appear here.'}</p>`}
   ${dated.length>1?'<button class="btn" data-ics="all" style="width:100%">Add all to calendar</button>':''}
@@ -522,7 +522,7 @@ function find(){const q=$('#myq').value.trim(),on=!!q&&!$('#mybar').hidden,box=$
   const n=tidy(q),films=Object.keys(L).filter(k=>{const l=L[k],x=byKey[k]||l.x;return x&&(l.s||l.i||l.r||ticked(l)||l.sr&&Object.keys(l.sr).length)&&tidy(x.title||'').includes(n)}).sort((a,b)=>stamp(L[b])-stamp(L[a]));
   const games=P?.listed(q)||[],state=k=>{const l=L[k],t=l.s==='want'?'To watch':l.s==='watching'?'Watching':hasSeen(k,l)?'Watched':'';return t?`<div class="m"><b>On your list: ${t}</b></div>`:''};
   const part=(t,l,draw)=>l.length?`<h2>${t}</h2><div class="rows">${l.slice(0,20).map(draw).join('')}</div>${l.length>20?'<p class="cap">Keep typing to narrow these down.</p>':''}`:'';
-  box.innerHTML=!D?'<p class="note">Loading your lists</p>':part('Films and TV',films,k=>row(byKey[k]||{...L[k].x,k,mask:0,g:[]},state(k)))+part('Games',games,x=>P.row(x))||'<p class="note">Nothing on your lists by that name.</p>'}
+  box.innerHTML=!D?'<p class="note">Loading your lists</p>':part('Films and TV',films,k=>row(byKey[k]||soonBy[k]||{...L[k].x,k,mask:0,g:[]},state(k)))+part('Games',games,x=>P.row(x))||'<p class="note">Nothing on your lists by that name.</p>'}
 $('#myq').oninput=()=>{clearTimeout(find.t);find.t=setTimeout(find,150)};
 
 /* Sorting your lists */
@@ -686,4 +686,4 @@ segs();syncBox();view(U.view);driveBox();get().then(()=>{getSoon();sync();drive(
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=22"></script></body></html>
+<script src="games.js?v=23"></script></body></html>
