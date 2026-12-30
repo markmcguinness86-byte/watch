@@ -1,9 +1,7 @@
 // The Play side: PS5 games. Shares the small helpers (E, load, save, long, today, luck) with index.html.
 (()=>{
 const $=s=>document.querySelector(s);
-let G=null,by={},GU={mode:'next',view:'new',tab:'playing',show:'all',...load('w_gu',{})};
-// Version 14 opens on Up Next once; after that the app remembers where you were
-if(!GU.un){GU.un=1;GU.mode='next'}if(GU.view==='next')GU.view='new';
+let G=null,by={},GU={tab:'playing',show:'all',...load('w_gu',{})};
 let undo=null,shown=40,cur=null,loading=false;
 const saveU=()=>save('w_gu',GU),saveL=()=>{later();if(!save('w_games',GL))alert('This device refused to save your games. Check that Safari is not in Private Browsing.')};
 
@@ -18,7 +16,8 @@ const ids=f=>Object.keys(GL).filter(k=>f(GL[k])).sort((a,b)=>GL[b].m-GL[a].m);
 
 // ---- drawing
 const score=x=>x.os??x.ar;
-const sq=x=>{const v=score(x);return v==null?'<div class="m">No critic score yet</div>':`<div class="sc"><span><span class="sq ${v>=75?'g':v>=60?'y':'r'}">${v}</span><small>${x.os!=null?'OpenCritic':'Critics, via IGDB'}</small></span></div>`};
+const sq=x=>{const v=score(x);return v==null?'<div class="m">No critic score yet</div>':`<div class="sc"><span>${x.os!=null?svg('ocl'):''}${v}<small>${x.os!=null?'OpenCritic':'Critics, via IGDB'}</small></span></div>`};
+const mini=x=>{const v=score(x);return v==null?'':`<span>${x.os!=null?svg('ocl'):'★'}${v}</span>`};
 const art=c=>/^https:\/\//.test(c)?c+'?w=264':`https://images.igdb.com/igdb/image/upload/t_cover_big/${c}.jpg`;
 // A wide picture when there is one, or else the cover
 const wide=x=>x.w?`https://images.igdb.com/igdb/image/upload/t_720p/${x.w}.jpg`:x.c?art(x.c).replace('t_cover_big/','t_720p/').replace('?w=264','?w=720'):'';
@@ -30,7 +29,7 @@ const plusLine=x=>x.plus?`<div class="m"><b>PS Plus: ${PLUS[x.plus]}</b></div>`:
 const gsayIn=(id,page)=>{const l=entry(id),on=l.s==='want';return`${page||l.s&&!on?'':`<button data-gi="${id}:1" aria-pressed="${on}">${on?'On my list':'Add to my list'}</button>`}<button data-gi="${id}:-1" aria-pressed="${l.i===-1}">Not for me</button>`};
 const say=(id,page)=>`<div class="say">${gsayIn(id,page)}</div>`;
 const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?(l.pp?'Claimed with PS Plus':'You own it'):'',l.i===-1?'Not for you':''].filter(Boolean).join(', ');
-const stars=id=>entry(id).r?`<div class="mine"><span class="me">★ Your rating ${entry(id).r}/10</span></div>`:'';
+const stars=id=>entry(id).r?`<div class="mine"><span class="me" aria-label="Your rating ${entry(id).r} out of 10">${window.stars(entry(id).r)}</span></div>`:'';
 function row(x,extra=''){const t=told(entry(x.id));
   return`<div class="row">${cover(x)}<div><button class="open" data-gk="${x.id}"><span class="t">${E(x.n)}</span></button>${stars(x.id)}<div class="m">${E(meta(x))}</div>${plusLine(x)}${x.g.length?`<div class="m">${E(x.g.slice(0,3).join(', '))}</div>`:''}${sq(x)}${t&&!extra.includes('data-gi')?`<div class="m">${E(t)}</div>`:''}${extra}</div></div>`}
 const rows=(l,f=()=>'')=>`<div class="rows">${l.map(x=>row(x,f(x))).join('')}</div>`;
@@ -66,24 +65,29 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your To play list':l.own?(l.pp?'In your PS Plus library':'You own it'):T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
 const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n);return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9};
-window.Play={status,row,rank,
+const scoreLine_=x=>{const v=mini(x);return v?`<span class="sl">${v}</span>`:''};
+const tile=(x,cap)=>`<button class="tile" data-gk="${x.id}" aria-label="${E(x.n)}">${cover(x).replace('po gpo','po')}${scoreLine_(x)}${cap?`<small>${cap}</small>`:''}</button>`;
+window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
   listed:q=>{const n=tidy(q);return ids(l=>l.s||l.own||l.i||l.r).map(game).filter(x=>tidy(x.n).includes(n)).sort((a,b)=>rank(a,q)-rank(b,q))},
   search:q=>G&&tidy(q)?G.items.filter(x=>rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop):[],
-  rated:()=>ids(l=>l.r).map(id=>{const x=game(id);return{n:x.n,kind:'Game',open:`data-gk="${id}"`,r:entry(id).r,c:score(x)??null}}),
+  rated:()=>ids(l=>l.r).map(id=>{const x=game(id);return{n:x.n,g:x,kind:'Game',open:`data-gk="${id}"`,r:entry(id).r,c:score(x)??null}}),
+  diary:()=>ids(l=>l.s==='finished').map(id=>{const l=entry(id),x=game(id);return{g:x,open:`data-gk="${id}"`,at:l.w||l.m,n:x.n,r:l.r}}),
+  list:s=>ids(s==='hidden'?l=>l.i===-1:l=>l.s===s).map(game),at:x=>entry(x.id).m||0,mine:x=>entry(x.id).r||0,
   played:()=>ids(l=>l.s==='finished').length,
-  // For the charts in Your record
+  ownedCount:()=>ids(l=>l.own).length,
+  // For the charts in Stats
   library:()=>ids(l=>l.own||l.s==='playing'||l.s==='finished').map(id=>{const l=entry(id);return{own:!!l.own,pp:!!l.pp,tried:l.s==='playing'||l.s==='finished',g:game(id).g||[]}}),
-  cover,wanted:()=>ids(l=>l.s==='want').map(game),
+  wanted:()=>ids(l=>l.s==='want').map(game),
   load:()=>fetchGames(),playing:()=>ids(l=>l.s==='playing').map(game),
   picks:(t,round)=>G?picks(t,round):[],
   pick:([x,why],big)=>{const open=`data-gk="${x.id}"`;
     if(!big)return posterCard(cover(x),open,x.n,x.plus?'Game, PS Plus':'Game');
     const line=[meta(x),score(x)!=null?`Critics ${score(x)}`:''].filter(Boolean).join(', ');
     return heroCard(wide(x),open,x.n,`<div class="m">${E(line)}</div>${plusLine(x)}${why?`<div class="m"><b>${E(why)}</b></div>`:''}`,gsayIn(x.id))},
-  tabs,lists,
+  owned:(id,sub)=>id==='import'?importer():mine(sub),
+  page:(view,box)=>{GU.view=view||GU.view||'new';draw_(box)},
   undo:()=>undo?`<p class="note">Hidden: ${E(undo.n)}. <button class="link" data-gundo>Undo</button></p>`:'',
-  changed:()=>{render();if($('#gd').open)draw()},
-  mode:m=>{GU.mode=m;undo=null;saveU();render();scrollTo(0,0);if(m!=='watch'){if(loading==='bad'||loading===404)loading=false;fetchGames()}}};
+  changed:()=>{window.refresh?.();if($('#gd').open)draw()}};
 
 // ---- New releases
 const SHOW=[['all','All'],['good','Well reviewed'],['plus','On PS Plus'],['soon','Coming soon']];
@@ -94,55 +98,33 @@ function found(){const q=tidy($('#gq')?.value||'');
   if(GU.show==='plus')return G.items.filter(x=>x.plus).sort((a,b)=>(b.pa||'').localeCompare(a.pa||'')||(score(b)??-1)-(score(a)??-1)||b.pop-a.pop);
   return G.items.filter(x=>x.d&&x.d<=today()&&!x.ps4&&(GU.show!=='good'||good(x))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.pop-a.pop)}
 function results(){const l=found();$('#gres').innerHTML=`<p class="count">${l.length.toLocaleString('en-GB')} ${l.length===1?'game':'games'}</p>${rows(l.slice(0,shown))}${l.length>shown?'<button class="btn" data-gall style="width:100%">Show more</button>':''}`}
-const fresh=()=>`<h1>${GU.show==='plus'?'On PS Plus':'New releases'}</h1><input class="fld" id="gq" type="search" placeholder="Search PS5 games" aria-label="Search PS5 games" autocomplete="off" style="margin-bottom:10px">
+const fresh=()=>`<input class="fld" id="gq" type="search" placeholder="Search PS5 games" aria-label="Search PS5 games" autocomplete="off" style="margin-bottom:10px">
   <div class="chips" style="margin-bottom:8px">${SHOW.map(([v,n])=>`<button data-gf="${v}" aria-pressed="${GU.show===v}">${n}</button>`).join('')}</div><div id="gres"></div>`;
 
 // ---- Just added to PS Plus: its own list, by the day each arrived
 function added(){const l=G.items.filter(x=>x.plus&&x.pa&&x.pa>=since(60)).sort((a,b)=>b.pa.localeCompare(a.pa)||(score(b)??-1)-(score(a)??-1)||b.pop-a.pop);
   const days=[...new Set(l.map(x=>x.pa))];
-  return`<h1>Just added</h1><p class="cap">New on PS Plus in the last 60 days.</p>${days.map(d=>`<h2>${long(d)}</h2>${rows(l.filter(x=>x.pa===d),x=>entry(x.id).s?'':say(x.id))}`).join('')||note('Nothing new in the last 60 days. Additions appear here after the nightly update.')}`}
+  return`<p class="cap">New on PS Plus in the last 60 days.</p>${days.map(d=>`<h2>${long(d)}</h2>${rows(l.filter(x=>x.pa===d),x=>entry(x.id).s?'':say(x.id))}`).join('')||note('Nothing new in the last 60 days. Additions appear here after the nightly update.')}`}
 
-// ---- My games
-const TABS=[['playing','Playing'],['want','To play'],['finished','Played'],['own','Owned'],['plus','PS Plus']];
-const EMPTY={playing:'Open a game and choose Playing.',want:'Open a game and choose To play.',finished:'Open a game and choose Played. You can rate it too.',own:'Open a game and choose I own it. Owned games are offered in Up Next.',plus:'Games you claim with PS Plus show here when you import your library.'}
+// ---- Owned and PS Plus, and the importer
 // Bought games and PS Plus claims are kept in separate lists
-const held={own:e=>e.own&&!e.pp,plus:e=>e.own&&e.pp};;
-function mine(){if(GU.tab==='you')GU.tab='want';
-  const off=ids(l=>l.i===-1).map(game),t=GU.tab,l=ids(held[t]||(e=>e.s===t)).map(game);
-  return`<h1>My games</h1><div class="chips" style="margin-bottom:10px">${TABS.map(([v,n])=>`<button data-gl="${v}" aria-pressed="${t===v}">${n}${held[v]&&ids(held[v]).length?' '+ids(held[v]).length:''}</button>`).join('')}</div>
-  ${held[t]||!ids(e=>e.own).length?'<button class="link" id="imjump" style="display:block;margin-bottom:8px">Import your PlayStation games</button>':''}
+const held={own:e=>e.own&&!e.pp,plus:e=>e.own&&e.pp};
+function mine(sub){const t=held[sub]?sub:held[GU.own]?GU.own:'own',l=ids(held[t]).map(game);
+  return`<div class="chips" style="margin-bottom:10px">${[['own','Owned'],['plus','PS Plus']].map(([v,n])=>`<button data-go="list" data-arg="owned:${v}" aria-pressed="${t===v}">${n}${ids(held[v]).length?' '+ids(held[v]).length:''}</button>`).join('')}</div>
+  <button class="link" data-go="list" data-arg="import" style="display:block;margin-bottom:8px">Import your PlayStation games</button>
   ${t==='plus'&&l.length?'<p class="cap">Claimed with PS Plus. You can play them while your membership is active.</p>':''}
-  ${l.length?(l.length>1?sortPick('gsort',GU.ls||'recent'):'')+rows(sorted(l,GU.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(EMPTY[t])}
-  ${off.length?`<details><summary>Marked Not for me (${off.length})</summary>${rows(off,x=>say(x.id))}</details>`:''}
-  <h2 id="imh">Import your games</h2><p class="cap">On your Mac, open <a style="color:inherit" target="_blank" rel="noopener" href="https://library.playstation.com/">library.playstation.com</a>, sign in and choose Purchased. Select everything (⌘A), copy it, and paste it here. You can paste more than once.</p>
-  <textarea id="imtext" aria-label="Your game list" placeholder="Paste your list here, one game per line"></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="imgo">Find my games</button><button class="btn" id="imfile">Choose a text file</button><input type="file" id="imf" accept=".txt,.csv,text/plain,text/csv" hidden></div>
-  <h2>Backup file</h2><p class="cap">One file holds your films, TV and games. To sync them automatically, set up Google Drive under My lists, in Films &amp; TV.</p><div class="bar"><button class="btn" id="gexp">Save a backup</button><button class="btn" id="gimp">Restore a backup</button></div>`}
-
-// The bottom bar, and the two small switches that go with it
-function tabs(){const tab=GU.mode==='next'?'next':(GU.mode==='watch'?U.view!=='new':GU.view==='mine')?'lists':GU.mode;
-  $('#mybar').hidden=$('#addr').hidden=tab!=='lists';window.find?.();
-  document.querySelectorAll('[data-tab]').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  $('#lsub').hidden=tab!=='lists';$('#gsub').hidden=tab!=='play';
-  document.querySelectorAll('[data-lsub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lsub===(GU.mode==='play'?'games':U.view==='record'?'record':'films')));
-  document.querySelectorAll('[data-gv]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.gv===GU.view))}
-function lists(which){U.lists=which;saveU();if(which==='games'){GU.view='mine';Play.mode('play')}else{view(which==='record'?'record':'list');Play.mode('watch');list();if(which==='record')fetchGames()}}
-function render(){
-  tabs();
-  document.body.classList.toggle('play',GU.mode==='play');document.body.classList.toggle('next',GU.mode==='next');
-  if(GU.mode==='next')window.upnext?.();
-  if(GU.mode==='watch')window.record?.();
-  if(GU.mode!=='play')return;
-  const box=$('#gbody');
-  if(!G){box.innerHTML=`<h1>Play</h1>${note(loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Play again.':'Loading games')}`;$('#gfoot').textContent='';return}
-  const q=$('#gq')?.value,pasted=$('#imtext')?.value,open=box.querySelector('details')?.open;
-  box.innerHTML=GU.view==='new'?fresh():GU.view==='added'?added():mine();
-  if(GU.view==='new'){if(q)$('#gq').value=q;results()}
-  if(pasted&&$('#imtext'))$('#imtext').value=pasted;
-  if(open&&box.querySelector('details'))box.querySelector('details').open=true;
-  $('#gfoot').innerHTML=`Updated ${new Date(G.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. PS Plus lists from PlayStation. Game data and covers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB</a>. Critic scores from <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, or IGDB's critic average until one is found.`}
-async function fetchGames(){if(G||loading===true)return;loading=true;render();
-  try{await latest('games.json',j=>{G=j;by=Object.fromEntries(G.items.map(x=>[x.id,x]));loading=false;render()})}
-  catch(e){loading=e===404?404:'bad';render()}}
+  ${l.length?(l.length>1?sortPick('lsort',U.ls||'recent'):'')+rows(sorted(l,U.ls,x=>({at:entry(x.id).m||0,mine:entry(x.id).r||0,critic:score(x),name:x.n,date:x.d}))):note(t==='own'?'Open a game and choose I own it. Owned games are offered in Tonight.':'Games you claim with PS Plus show here when you import your library.')}`}
+const importer=()=>`<p class="cap">On your Mac, open <a style="color:inherit" target="_blank" rel="noopener" href="https://library.playstation.com/">library.playstation.com</a>, sign in and choose Purchased. Select everything (⌘A), copy it, and paste it here. You can paste more than once.</p>
+  <textarea id="imtext" aria-label="Your game list" placeholder="Paste your list here, one game per line"></textarea><div class="bar" style="margin-top:8px"><button class="btn pri" id="imgo">Find my games</button><button class="btn" id="imfile">Choose a text file</button><input type="file" id="imf" accept=".txt,.csv,text/plain,text/csv" hidden></div>`;
+function draw_(box){$('#ptitle').textContent=GU.view==='added'?'Just added':GU.show==='plus'?'On PS Plus':'Games';
+  if(!G){box.innerHTML=note(status());return}
+  const q=$('#gq')?.value;
+  box.innerHTML=(undo?window.Play.undo():'')+(GU.view==='added'?added():fresh());
+  if(GU.view!=='added'){if(q)$('#gq').value=q;results()}
+  $('#gfoot').innerHTML=`Games updated ${new Date(G.updated).toLocaleString('en-GB',{weekday:'long',hour:'2-digit',minute:'2-digit'})}. PS Plus lists from PlayStation. Game data and covers from <a href="https://www.igdb.com/" target="_blank" rel="noopener">IGDB</a>. Critic scores from <a href="https://opencritic.com/" target="_blank" rel="noopener">OpenCritic</a>, or IGDB's critic average until one is found.`}
+async function fetchGames(){if(G||loading===true)return;if(loading)loading=false;loading=true;
+  try{await latest('games.json',j=>{G=j;by=Object.fromEntries(G.items.map(x=>[x.id,x]));loading=false;window.refresh?.()})}
+  catch(e){loading=e===404?404:'bad';window.refresh?.()}}
 
 // ---- importing the games you own from a pasted list
 // Sony, shops and people write the same game differently: drop marks, platforms, prices and edition names
@@ -183,44 +165,43 @@ function addOwned(){const now=Date.now(),l=ticked_();
   for(const[kind,i]of l){const a=found_[kind][+i],x=kind==='none'?{id:ownId(a.name),n:a.name,c:'',d:''}:a.x,was=GL[x.id];
     // A game you have bought stays bought, whatever PS Plus also says
     GL[x.id]={s:'',i:0,r:0,...was,own:1,pp:a.pp&&!(was?.own&&!was.pp)?1:0,t:was?.t||now,m:now,x:{n:x.n,c:x.c,d:x.d}}}
-  GU.tp=null;GU.tab=l.every(([k,i])=>found_[k][+i].pp)?'plus':'own';saveU();saveL();$('#imd').close();if($('#imtext'))$('#imtext').value='';render();alert(`${l.length} game${l.length===1?'':'s'} added.`);scrollTo(0,0)}
+  GU.tp=null;GU.own=l.every(([k,i])=>found_[k][+i].pp)?'plus':'own';saveU();saveL();$('#imd').close();if($('#imtext'))$('#imtext').value='';window.go?.('list','owned');alert(`${l.length} game${l.length===1?'':'s'} added.`);scrollTo(0,0)}
 document.addEventListener('change',async e=>{if(e.target.dataset?.im)counted();
   if(e.target.id==='imf'&&e.target.files[0]){const t=await e.target.files[0].text();e.target.value='';review(t)}});
 
 // ---- one game
-function draw(){const x=game(cur),l=entry(cur),pic=wide(x),btn=(a,v,n)=>`<button class="btn ${a?'pri':''}" ${v} aria-pressed="${!!a}">${n}</button>`;
-  $('#gdb').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}<div><div class="t">${E(x.n)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">${E(x.dev.join(' and '))}</p>`:''}${stars(cur)}</div></div>
-  ${plusLine(x)}${sq(x)}${say(cur,1)}
-  <div class="act">${btn(l.s==='playing','data-gs="playing"','Playing')}${btn(l.s==='want','data-gs="want"','To play')}${btn(l.s==='finished','data-gs="finished"','Played')}${btn(l.own,'data-gown',l.own&&l.pp?'Claimed with PS Plus':'I own it')}</div>
-  ${l.s==='finished'||l.r?`<div style="margin-top:16px"><span class="lb" style="margin:0">Your rating</span><div class="rate">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-gr="${n}" aria-label="${n} out of 10" aria-pressed="${l.r===n}">${n}</button>`).join('')}</div></div>`:''}
+function draw(){const x=game(cur),l=entry(cur),pic=wide(x),trailer=x.v&&/^[\w-]{6,20}$/.test(x.v),v=score(x);
+  const said=['playing','want','finished'].includes(l.s)||l.own||l.i===-1||l.r?'✓ '+[told(l),l.r?window.stars(l.r):''].filter(Boolean).join(' · '):'';
+  $('#gdb').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}${trailer?`<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}" aria-label="Watch trailer">▶</a>`:''}<div${!pic&&trailer?' style="padding-top:150px"':''}><div class="who"><div class="t">${E(x.n)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">By <b>${E(x.dev.join(' and '))}</b></p>`:''}${stars(cur)}</div>${cover(x).replace('po gpo','po')}</div></div>
+  ${plusLine(x)}${v==null?'<p class="m">No critic score yet</p>':`<div class="big"><a target="_blank" rel="noopener" href="${E(x.ou&&x.ou.startsWith('https://opencritic.com/')?x.ou:'https://opencritic.com/search?q='+encodeURIComponent(x.n))}"><span class="i">${x.os!=null?svg('ocl'):'★'}</span><span><b>${x.os!=null?'OpenCritic':'Critics, via IGDB'}</b><span class="w">${x.os!=null?'Open its reviews':'Search OpenCritic'}</span></span><span class="v">${v}</span></a></div>`}
+  <button class="btn pri yb" id="gsheet">${said||'＋ Rate, played or watchlist'}</button>
   ${x.sum?`<p>${E(x.sum)}</p>`:''}
-  <div class="act">${x.v&&/^[\w-]{6,20}$/.test(x.v)?`<a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}">Watch trailer</a>`:''}<a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/en-gb/search/'+encodeURIComponent(x.n)}">PlayStation Store</a>${x.ou&&x.ou.startsWith('https://opencritic.com/')?`<a class="btn" target="_blank" rel="noopener" href="${E(x.ou)}">OpenCritic reviews</a>`:''}</div>`}
+  <div class="act"><a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/en-gb/search/'+encodeURIComponent(x.n)}">PlayStation Store</a></div>`;
+  if($('#sd').open&&$('#gd').open)gsheet()}
+function gsheet(){const x=game(cur),l=entry(cur),a=window.act;
+  $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('want','Watchlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}<button class="btn wide" data-close>Done</button>`;
+  if(!$('#sd').open)$('#sd').showModal()}
+const played=l=>{if(l.s==='finished')l.w=Date.now()};
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,dlg=$('#gd');
-  if(d.tab){if(d.tab==='lists')lists(U.lists||'films');else{if(d.tab==='watch')view('new');if(d.tab==='play'&&GU.view==='mine')GU.view='new';Play.mode(d.tab)}return}
-  if(d.lsub){lists(d.lsub);return}
-  if(d.gv){GU.view=d.gv;shown=40;undo=null;saveU();render();scrollTo(0,0);return}
   if(d.gk){cur=d.gk;draw();dlg.showModal();$('#gdb').scrollTop=0;return}
+  if(t.id==='gsheet'){gsheet();return}
   if(d.gi){const[id,v]=d.gi.split(':'),was={...entry(id)};
     if(v==='1'){change(id,l=>{l.s=l.s==='want'?'':'want';if(l.s)l.i=0});GU.tp=null;saveU()}
     else{undo=was.i===-1?null:{id,was,n:game(id).n,tp:JSON.parse(JSON.stringify(GU.tp||null))};change(id,l=>{l.i=l.i===-1?0:-1;if(l.i&&l.s==='want')l.s=''})}}
   else if('gundo'in d){const u=undo;undo=null;GU.tp=u.tp;saveU();change(u.id,l=>{l.i=u.was.i||0;l.s=u.was.s||''})}
-  else if(d.gs){change(cur,l=>{l.s=l.s===d.gs?'':d.gs;if(l.s&&l.i===-1)l.i=0});GU.tp=null;saveU()}
+  else if(d.gs){change(cur,l=>{l.s=l.s===d.gs?'':d.gs;if(l.s&&l.i===-1)l.i=0;played(l)});GU.tp=null;saveU()}
   else if('gown'in d){change(cur,l=>{l.own=l.own?0:1;l.pp=0});GU.tp=null;saveU()}
-  else if(d.gr)change(cur,l=>l.r=l.r===+d.gr?0:+d.gr);
+  // Rating a game you have not marked yet marks it played
+  else if(d.gr)change(cur,l=>{l.r=l.r===+d.gr?0:+d.gr;if(l.r&&l.s!=='playing'&&l.s!=='finished'){l.s='finished';played(l)}});
   else if(d.gf){GU.show=d.gf;shown=40;saveU()}
-  else if(d.gl){GU.tab=d.gl;saveU()}
   else if('gall'in d){shown+=40;results();return}
-  else if(t.id==='gexp'){$('#exp').click();return}
-  else if(t.id==='gimp'){$('#impf').click();return}
-  else if(t.id==='imjump'){$('#imh').scrollIntoView({behavior:'smooth'});return}
   else if(t.id==='imgo'){review($('#imtext').value);return}
   else if(t.id==='imfile'){$('#imf').click();return}
   else if(t.id==='imadd'){addOwned();return}
   else if(t.id==='imall'){document.querySelectorAll('[data-im^="none:"]').forEach(c=>c.checked=true);counted();return}
   else return;
-  if(dlg.open)draw();if(G)render()});
-document.addEventListener('change',e=>{if(e.target.id==='gsort'){GU.ls=e.target.value;saveU();render()}});
+  if(dlg.open)draw();window.refresh?.()});
 let timer;document.addEventListener('input',e=>{if(e.target.id!=='gq'||!G)return;clearTimeout(timer);timer=setTimeout(()=>{shown=40;results()},150)});
-render();if(GU.mode!=='watch'||U.view==='record')fetchGames();
+window.refresh?.();fetchGames();
 })();
