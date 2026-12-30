@@ -133,7 +133,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 .epi b{display:block;font-weight:600}.epi span{font-size:13.5px;color:var(--soft)}.db .epi p{margin-top:4px;font-size:14.5px}
 /* quick sort */
 .fchips{justify-content:center;margin-bottom:12px}.fsub{text-align:center}
-.deck{position:relative;width:clamp(120px,calc((100dvh - 370px - env(safe-area-inset-top)) * .667),300px);max-width:100%;aspect-ratio:2/3;margin:0 auto}.fc{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:var(--card)}
+.deck{position:relative;width:clamp(120px,calc((100dvh - 435px - env(safe-area-inset-top)) * .667),300px);max-width:100%;aspect-ratio:2/3;margin:0 auto}.fc{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:var(--card)}
 .fc .po{width:100%;height:100%;aspect-ratio:auto;border-radius:14px;border:1px solid #ffffff2a;display:grid;pointer-events:none}.fc.back{transform:scale(.94);opacity:.45}
 #fc{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 10px 30px #000a}
 .stamp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);white-space:nowrap;background:#000c;border:2px solid var(--green);border-radius:9px;padding:8px 16px;font-size:20px;opacity:0;pointer-events:none}.stamp[data-a=no]{border-color:var(--or)}.stamp:empty{display:none}
@@ -141,6 +141,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 .fbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.fbtns button{background:var(--card);border-radius:11px;padding:8px 2px;font-size:12px;font-weight:700;min-height:56px}.fbtns i{display:block;font-style:normal;font-size:19px;line-height:22px}.fbtns [data-fl=seen] i,.fbtns [data-fl=want] i{color:var(--green)}.fbtns [data-fl=no] i{color:var(--or)}
 .fupto{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}.fupto label{font-size:13px;color:var(--soft)}.fupto select{display:block;margin-top:4px}.frate .link{margin-top:6px}
 .frate .btn:disabled{opacity:.45}
+.fsyn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:100%;margin-top:8px;padding:0;font-size:14px;line-height:19px;color:var(--soft);text-align:center}.fsyn[hidden]{display:none}.fsyn.all{-webkit-line-clamp:unset}
 .frate{text-align:center}.frate>.po{width:130px;margin:0 auto 10px;display:grid}
 /* the Letterboxd-style look: dark slate, posters, quiet headings */
 h1,h2,.t{font-stretch:100%;font-weight:750}h1{font-size:28px;margin-bottom:6px}
@@ -225,7 +226,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 28, 30 December 2026';
+const VERSION='Version 29, 30 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -792,8 +793,11 @@ function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</
   if(!c){box.innerHTML=chips+`<p class="note">${fType==='g'&&window.Play?.status()||'You’ve been through everything here.'}</p>`+under;return}
   const i=fInfo(c);
   box.innerHTML=`${chips}<div class="deck">${behind?`<div class="fc back" aria-hidden="true">${fPic(behind)}</div>`:''}<div class="fc" id="fc">${fPic(c)}<b class="stamp" id="fstamp"></b></div></div>
-  <div class="finfo"><button class="open t" ${c.g?`data-gk="${c.g.id}"`:`data-k="${c.k}"`}>${E(i.name)}</button><div class="m">${E(i.line.filter(Boolean).join(' · '))}</div>${i.score}</div>
-  <div class="fbtns">${[['no','✕','Not for me'],['skip','↓','Skip'],['seen','✓',c.g?'Played':'Watched'],['want','＋','Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div>${under}`}
+  <div class="finfo"><button class="open t" ${c.g?`data-gk="${c.g.id}"`:`data-k="${c.k}"`}>${E(i.name)}</button><div class="m">${E(i.line.filter(Boolean).join(' · '))}</div>${i.score}</div><button class="fsyn" id="fsyn" data-fsyn hidden></button>
+  <div class="fbtns">${[['no','✕','Not for me'],['skip','↓','Skip'],['seen','✓',c.g?'Played':'Watched'],['want','＋','Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div>${under}`;fSyn(c,behind)}
+// The text arrives after the card, so fill it in place rather than redraw under a swipe
+function fSyn(c,next){const put=()=>{const el=$('#fsyn'),t=c.g?c.g.sum:c.x.d?.[0];if(el&&fCard===c&&t){el.textContent=t;el.hidden=false}};
+  put();if(!c.g&&!c.x.d)det(c.x).then(put);if(next&&!next.g&&!next.x.d)det(next.x)}
 // A series asks how far you have got: all of it, or up to a season and episode
 function fHow(c){const x=c.x,l=aired(x),loading=!x.d&&!x.err;
   if(loading||x.eps===undefined&&!x.err)det(x).then(()=>{if(fAsk===c&&here().id==='flick')refresh()});
@@ -868,7 +872,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
  if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...(u.was||{s:'',t:L[u.k].t,x:L[u.k].x}),m:Date.now()};
     // and today's picks go back to how they were
     U.tp=u.tp;saveU();saveL();list();const b=byKey[u.k]||soonBy[u.k];if(b)upd(b)}
-  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)+d.fr?fStar(+d.fr):fRating(0);else if('fok'in d)fPick&&fRating(fPick);else if('fundo'in d)fUndo();
+  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)+d.fr?fStar(+d.fr):fRating(0);else if('fsyn'in d)t.classList.toggle('all');else if('fok'in d)fPick&&fRating(fPick);else if('fundo'in d)fUndo();
   else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}  else if(t.id==='uall'){umax+=20;refresh()}
   else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}
   else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
