@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s);
 let G=null,by={},GU={tab:'playing',show:'all',...load('w_gu',{})};
 let undo=null,shown=40,cur=null,loading=false;
-const saveU=()=>save('w_gu',GU),saveL=()=>{later();if(!save('w_games',GL))alert('This device refused to save your games. Check that Safari is not in Private Browsing.')};
+const saveFlickSkips=()=>save('w_u',U),saveU=()=>save('w_gu',GU),saveL=()=>{later();if(!save('w_games',GL))alert('This device refused to save your games. Check that Safari is not in Private Browsing.')};
 
 // ---- what you have said about a game. s: playing, want or finished; own; i: -1 not for me; r: rating
 const entry=id=>GL[id]||{};
@@ -67,11 +67,12 @@ const status=()=>G?'':loading===404?'PS5 games appear here once the game keys ar
 const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n);return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9};
 const scoreLine_=x=>{const v=mini(x);return v?`<span class="sl">${v}</span>`:''};
 const tile=(x,cap)=>`<button class="tile" data-gk="${x.id}" aria-label="${E(x.n)}">${cover(x).replace('po gpo','po')}${scoreLine_(x)}${cap?`<small>${cap}</small>`:''}</button>`;
+let deck_=null;
 window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
   listed:q=>{const n=tidy(q);return ids(l=>l.s||l.own||l.i||l.r).map(game).filter(x=>tidy(x.n).includes(n)).sort((a,b)=>rank(a,q)-rank(b,q))},
   search:q=>G&&tidy(q)?G.items.filter(x=>rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop):[],
   rated:()=>ids(l=>l.r).map(id=>{const x=game(id);return{n:x.n,g:x,kind:'Game',open:`data-gk="${id}"`,r:entry(id).r,c:score(x)??null}}),
-  diary:()=>ids(l=>l.s==='finished').map(id=>{const l=entry(id),x=game(id);return{g:x,open:`data-gk="${id}"`,at:l.w||l.m,n:x.n,r:l.r}}),
+  diary:()=>ids(l=>l.s==='finished'&&!l.q).map(id=>{const l=entry(id),x=game(id);return{g:x,open:`data-gk="${id}"`,at:l.w||l.m,n:x.n,r:l.r}}),
   list:s=>ids(s==='hidden'?l=>l.i===-1:l=>l.s===s).map(game),at:x=>entry(x.id).m||0,mine:x=>entry(x.id).r||0,
   played:()=>ids(l=>l.s==='finished').length,
   ownedCount:()=>ids(l=>l.own).length,
@@ -86,6 +87,14 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
     return heroCard(wide(x),open,x.n,`<div class="m">${E(line)}</div>${plusLine(x)}${why?`<div class="m"><b>${E(why)}</b></div>`:''}`,gsayIn(x.id))},
   owned:(id,sub)=>id==='import'?importer():mine(sub),
   page:(view,box)=>{GU.view=view||GU.view||'new';draw_(box)},
+  // For Quick sort: the best-known games you have said nothing about
+  key:x=>gk(x.id),
+  deck:(skip,n)=>{if(!G)return[];const l=[];if(!deck_||deck_.of!==G)deck_={of:G,l:G.items.filter(x=>x.c&&x.d&&x.d<=today()).sort((a,b)=>b.pop-a.pop)};
+    for(const x of deck_.l){const e=entry(x.id);if(!e.s&&!e.i&&!e.r&&!skip.has(gk(x.id))){l.push(x);if(l.length===n)break}}return l},
+  flick:(x,a)=>{if(a==='skip'){U.skip=[...(U.skip||[]),gk(x.id)].slice(-3000);saveFlickSkips();return()=>{U.skip=U.skip.filter(k=>k!==gk(x.id));saveFlickSkips()}}
+    const was=GL[x.id];change(x.id,l=>{if(a==='no')l.i=-1;else{l.s=a==='seen'?'finished':'want';l.i=0;if(a==='seen')l.q=1}});GU.tp=null;saveU();
+    return()=>{change(x.id,l=>{Object.assign(l,{s:'',i:0,r:0,q:0},was&&{s:was.s,i:was.i,r:was.r,q:was.q})});GU.tp=null;saveU()}},
+  rate:(id,v)=>change(id,l=>{l.r=v}),
   undo:()=>undo?`<p class="note">Hidden: ${E(undo.n)}. <button class="link" data-gundo>Undo</button></p>`:'',
   changed:()=>{window.refresh?.();if($('#gd').open)draw()}};
 
@@ -181,7 +190,7 @@ function draw(){const x=game(cur),l=entry(cur),pic=wide(x),trailer=x.v&&/^[\w-]{
 function gsheet(){const x=game(cur),l=entry(cur),a=window.act;
   $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('want','Watchlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
-const played=l=>{if(l.s==='finished')l.w=Date.now()};
+const played=l=>{if(l.s==='finished'){l.w=Date.now();delete l.q}};
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,dlg=$('#gd');
   if(d.gk){cur=d.gk;draw();dlg.showModal();$('#gdb').scrollTop=0;return}
