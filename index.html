@@ -131,6 +131,16 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 .epi button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .epi button[aria-pressed=true]{background:var(--green);color:var(--on);border-color:transparent}
 .epi b{display:block;font-weight:600}.epi span{font-size:13.5px;color:var(--soft)}.db .epi p{margin-top:4px;font-size:14.5px}
+/* quick sort */
+.fchips{justify-content:center;margin-bottom:12px}.fsub{text-align:center}
+.deck{position:relative;width:clamp(120px,calc((100dvh - 370px - env(safe-area-inset-top)) * .667),300px);max-width:100%;aspect-ratio:2/3;margin:0 auto}.fc{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:var(--card)}
+.fc .po{width:100%;height:100%;aspect-ratio:auto;border-radius:14px;border:1px solid #ffffff2a;display:grid;pointer-events:none}.fc.back{transform:scale(.94);opacity:.45}
+#fc{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 10px 30px #000a}
+.stamp{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);white-space:nowrap;background:#000c;border:2px solid var(--green);border-radius:9px;padding:8px 16px;font-size:20px;opacity:0;pointer-events:none}.stamp[data-a=no]{border-color:var(--or)}.stamp:empty{display:none}
+.finfo{text-align:center;margin-top:10px}.finfo .open::after{content:none}.finfo .t{text-align:center}.finfo .sl{justify-content:center}
+.fbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.fbtns button{background:var(--card);border-radius:11px;padding:8px 2px;font-size:12px;font-weight:700;min-height:56px}.fbtns i{display:block;font-style:normal;font-size:19px;line-height:22px}.fbtns [data-fl=seen] i,.fbtns [data-fl=want] i{color:var(--green)}.fbtns [data-fl=no] i{color:var(--or)}
+.fupto{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}.fupto label{font-size:13px;color:var(--soft)}.fupto select{display:block;margin-top:4px}.frate .link{margin-top:6px}
+.frate{text-align:center}.frate>.po{width:130px;margin:0 auto 10px;display:grid}
 /* the Letterboxd-style look: dark slate, posters, quiet headings */
 h1,h2,.t{font-stretch:100%;font-weight:750}h1{font-size:28px;margin-bottom:6px}
 h2{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);border-bottom:1px solid var(--line);padding-bottom:6px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
@@ -181,7 +191,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <symbol id="blank" viewBox="0 0 40 40"><path d="M20 12c9-3 16 2 16 11 0 8-7 14-16 14S4 31 4 23c0-9 7-14 16-11z" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/></symbol>
 </defs></svg>
 <main>
-<section id="vhome"><h1>Couch</h1><div id="hbody"></div></section>
+<section id="vhome"><div class="ph"><h1>Couch</h1><button class="btn" data-go="flick">Quick sort</button></div><div id="hbody"></div></section>
 <section id="vsearch" hidden><h1>Search</h1>
  <input class="fld" id="uq" type="search" placeholder="Title, film, series or game" aria-label="Search films, TV and games" autocomplete="off">
  <div id="sres"></div><div id="sbrowse"></div></section>
@@ -214,7 +224,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 25, 30 December 2026';
+const VERSION='Version 26, 30 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -607,18 +617,18 @@ function you(){const box=$('#ybody'),P=window.Play,q=$('#yq').value.trim();
   const line=(n,go,arg,num='')=>`<button class="line" data-go="${go}" data-arg="${arg}">${n}<span>${num} ›</span></button>`;
   // Your lists come first: what is waiting on your watchlist, then what you finished last
   const want=[...Object.keys(L).filter(k=>L[k].s==='want'&&known(k)).map(k=>({at:L[k].t||0,html:()=>tile(kept(k),'')})),...(P?.list('want')||[]).map(x=>({at:P.at(x),html:()=>P.tile(x,'')}))].sort((a,b)=>b.at-a.at);
-  const done=[...seen.filter(a=>a.l.s==='seen').map(a=>({at:a.l.w||a.l.t||0,r:a.l.r,html:c=>tile(a.x,c)})),...(P?.diary()||[]).map(a=>({at:a.at||0,r:a.r,html:c=>P.tile(a.g,c)}))].sort((a,b)=>b.at-a.at);
+  const done=[...seen.filter(a=>a.l.s==='seen'&&!a.l.q).map(a=>({at:a.l.w||a.l.t||0,r:a.l.r,html:c=>tile(a.x,c)})),...(P?.diary()||[]).map(a=>({at:a.at||0,r:a.r,html:c=>P.tile(a.g,c)}))].sort((a,b)=>b.at-a.at);
   box.innerHTML=`${D?alertCards():''}
   ${head2('Watchlist','list','watchlist')}${want.length?`<div class="g4">${want.slice(0,8).map(a=>a.html()).join('')}</div>`:'<p class="cap">Open any title and add it to your watchlist.</p>'}
   ${done.length?head2('Recently watched and played','diary')+`<div class="g4">${done.slice(0,4).map(a=>a.html(a.r?`<span class="me">${stars(a.r)}</span>`:'')).join('')}</div>`:''}
-  <div style="margin-top:14px">${line('Diary','diary','')}${line('Watchlist','list','watchlist',count((k,l)=>l.s==='want')+(P?.list('want').length||0))}${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Favourites','favs','')}${line('You and the critics','critics','',vs.length?signed(avg):'')}${line('Stats','stats','')}${line('Settings, backup and import','set','')}</div>`}
+  <div style="margin-top:14px">${line('Quick sort','flick','')}${line('Diary','diary','')}${line('Watchlist','list','watchlist',count((k,l)=>l.s==='want')+(P?.list('want').length||0))}${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Favourites','favs','')}${line('You and the critics','critics','',vs.length?signed(avg):'')}${line('Stats','stats','')}${line('Settings, backup and import','set','')}</div>`}
 const recLine=(a,sub)=>`<div class="rec"><div><button class="open" ${a.open}>${E(a.n)}</button><div class="m">${a.kind}${sub?', '+sub:''}</div>${scoresOf(a)}</div><span class="me">${stars(a.r)}</span></div>`;
 function camp(id,box){const c=CAMPS.find(q=>q[0]===id),l=inCamp(versus(ratedAll().rated),c);$('#ptitle').textContent=c[1];
   box.innerHTML=`<p class="cap">${c[2]}. Your stars, then the critics’ scores.</p>${l.map(a=>recLine(a,`${a.d>0?'+':''}${a.d} points against the critics`)).join('')||'<p class="note">Nothing here yet.</p>'}`}
 // What you watched and played, newest first. The date is when you told Couch
 function diary(box){const P=window.Play,l=[];
   for(const k in L){const v=L[k],x=byKey[k]||v.x;if(!x)continue;const a={x:{...x,k},open:`data-k="${k}"`};
-    if(v.s==='seen')l.push({...a,at:v.w||v.t,n:x.title,r:v.r||0});
+    if(v.s==='seen'&&!v.q)l.push({...a,at:v.w||v.t,n:x.title,r:v.r||0});
     for(const[n,r]of seasonsRated(v))l.push({...a,at:v.sd?.[n]||v.m||v.t,n:`${x.title}, season ${n}`,r})}
   l.push(...(P?.diary()||[]));l.sort((a,b)=>(b.at||0)-(a.at||0));
   let month='';box.innerHTML=l.length?`<p class="cap">Dated by when you told Couch.</p>${l.slice(0,300).map(a=>{const d=new Date(a.at||0),m=d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}),h=m===month?'':`<h2>${month=m}</h2>`;
@@ -746,21 +756,96 @@ function sheet(x){const l=L[x.k];
   if(!$('#sd').open)$('#sd').showModal()}
 // Rating something you have not marked yet marks it watched
 function rate(v){const x=cur;if(!['seen','watching'].includes(L[x.k]?.s))mark('seen');const l=L[x.k];l.r=l.r===v?0:v;l.m=Date.now();saveL();draw(x);list();upd(x)}
-function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr,sd:l.sd}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:l?.x||keep,a:base(x)};if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
+function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr,sd:l.sd}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:l?.x||keep,a:base(x)};delete L[k].q;if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
 function upd(x){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
 // The games script uses these too
 Object.assign(window,{stars,act,fiveStars});
 
+/* Quick sort: flick through titles you haven't said anything about. Right for the watchlist, up for seen, left for not for me, down to skip */
+let fType='all',fRate=null,fAsk=null,fAt=null,fLog=[],fDone=0,fPop={},fDrag=null;
+const FDIR={want:['Watchlist','translate(130%,0) rotate(14deg)'],seen:['Watched','translate(0,-120%)'],no:['Not for me','translate(-130%,0) rotate(-14deg)'],skip:['Skip','translate(0,120%)']};
+const skips=()=>new Set(U.skip||[]);
+const untouched=k=>{const l=L[k];return!l||!(l.s||l.i||l.r||ticked(l)||seasonsRated(l).length)};
+function fDeck(){const skip=skips(),P=window.Play,day=today();
+  if(fPop.of!==items){fPop={of:items,l:[...items].filter(x=>x.p&&scored(x)&&x.rel<=day).sort((a,b)=>b.pop-a.pop)}}
+  const next=(t,n)=>{const l=[];for(const x of fPop.l){if(x.type===t&&!skip.has(x.k)&&untouched(x.k)){l.push({k:x.k,x});if(l.length===n)break}}return l};
+  const games=n=>(P?.deck(skip,n)||[]).map(g=>({k:P.key(g),g}));
+  if(fType==='m'||fType==='t')return next(fType,2);if(fType==='g')return games(2);
+  // Mixed: two films, a series, a game, and round again
+  const m=next('m',2),t=next('t',2),g=games(2),order=['m','m','t','g'],by={m,t,g},at={m:0,t:0,g:0},l=[];
+  for(let i=fDone;l.length<2&&i<fDone+12;i++){const q=order[i%4],c=by[q][at[q]++];if(c)l.push(c)}return l}
+const fPic=c=>c.g?window.Play.cover(c.g).replace('po gpo','po'):poster(c.x,'w500');
+const fInfo=c=>c.g?{name:c.g.n,line:['Game',(c.g.d||'').slice(0,4),(c.g.g||[]).slice(0,2).join(', ')],score:window.Play.scoreLine(c.g)}
+  :{name:c.x.title,line:[c.x.type==='t'?'Series':'Film',(c.x.rel||'').slice(0,4),c.x.g.map(g=>D.genres[g]).filter(Boolean).slice(0,2).join(', ')],score:scoreLine(c.x)};
+let fCard=null;
+function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</p>';return}
+  // Data arriving in the background must not pull the card out from under your finger
+  if(fDrag)return;
+  const chips=`<div class="chips fchips">${[['all','All'],['m','Films'],['t','TV'],['g','Games']].map(([v,n])=>`<button data-ft="${v}" aria-pressed="${fType===v}">${n}</button>`).join('')}</div>`;
+  const under=`<p class="sub fsub">${fDone?`${fDone} sorted. <button class="link" data-fundo>Undo</button>`:'Flick the poster: right for watchlist, up if you’ve seen or played it, left if it’s not for you, down to skip.'}</p>`;
+  if(fRate){const i=fInfo(fRate);box.innerHTML=`${chips}<div class="frate">${fPic(fRate)}<div class="t">${E(i.name)}</div><p class="m">How was it?</p>${fiveStars(0,'fr')}<button class="btn wide" data-fr="0">No rating</button></div>${under}`;return}
+  if(fAsk){box.innerHTML=chips+fHow(fAsk)+under;return}
+  const[c,behind]=fDeck();fCard=c||null;
+  if(!c){box.innerHTML=chips+`<p class="note">${fType==='g'&&window.Play?.status()||'You’ve been through everything here.'}</p>`+under;return}
+  const i=fInfo(c);
+  box.innerHTML=`${chips}<div class="deck">${behind?`<div class="fc back" aria-hidden="true">${fPic(behind)}</div>`:''}<div class="fc" id="fc">${fPic(c)}<b class="stamp" id="fstamp"></b></div></div>
+  <div class="finfo"><button class="open t" ${c.g?`data-gk="${c.g.id}"`:`data-k="${c.k}"`}>${E(i.name)}</button><div class="m">${E(i.line.filter(Boolean).join(' · '))}</div>${i.score}</div>
+  <div class="fbtns">${[['no','✕','Not for me'],['skip','↓','Skip'],['seen','✓',c.g?'Played':'Watched'],['want','＋','Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div>${under}`}
+// A series asks how far you have got: all of it, or up to a season and episode
+function fHow(c){const x=c.x,l=aired(x),loading=!x.d&&!x.err;
+  if(loading||x.eps===undefined&&!x.err)det(x).then(()=>{if(fAsk===c&&here().id==='flick')refresh()});
+  let how=loading?'<p class="note">Loading the seasons</p>':'<p class="note">The seasons need a connection.</p>';
+  if(l.length){const[s,ns]=l.find(q=>q[0]===fAt?.s)||l[0],e=ns.includes(fAt?.e)?fAt.e:ns.at(-1);fAt={s,e};
+    const pick=(id,label,list,on)=>`<label>${label}<select class="fld" id="${id}">${list.map(v=>`<option ${v===on?'selected':''}>${v}</option>`).join('')}</select></label>`;
+    how=`<p class="sub">Or only up to here</p><div class="fupto">${pick('fs','Season',l.map(q=>q[0]),s)}${pick('fe','Episode',ns,e)}</div><button class="btn wide" data-fh="upto">I’ve watched up to here</button>`}
+  return`<div class="frate">${fPic(c)}<div class="t">${E(x.title)}</div><p class="m">How much have you watched?</p><button class="btn pri wide" data-fh="all">All of it</button>${how}<button class="link" data-fh="cancel">Cancel</button></div>`}
+function fHave(how){const c=fAsk;if(!c)return;fAsk=null;
+  if(how!=='cancel'){fMark(c,'seen',how==='upto'?fAt:null);fDone++;fRate=c}
+  fAt=null;alerts();refresh()}
+document.addEventListener('change',e=>{const id=e.target.id;if(id!=='fs'&&id!=='fe'||!fAsk)return;
+  fAt=id==='fs'?{s:+e.target.value}:{...fAt,e:+e.target.value};refresh()});
+// Writes one answer, and remembers how to take it back
+function fMark(c,a,upto){const now=Date.now();
+  if(c.g){fLog.push({c,a,undo:window.Play.flick(c.g,a)});return}
+  if(a==='skip'){U.skip=[...(U.skip||[]),c.k].slice(-3000);saveU();fLog.push({c,a});return}
+  const was=L[c.k],{k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=c.x;
+  // q marks something flicked through: it was seen at some time, not today, so it stays out of the diary
+  const n={s:'',...was,t:was?.t||now,m:now,x:was?.x||keep};
+  if(a==='no')n.i=-1;else{n.s=a;delete n.i;if(a==='seen')n.q=1;else n.a=base(c.x)}
+  // Part of the way through a series: tick those episodes and follow it from here
+  if(a==='seen'&&upto){n.s='watching';delete n.q;n.a=base(c.x);n.p=Object.fromEntries(aired(c.x).filter(([s])=>s<=upto.s).map(([s,ns])=>[s,s<upto.s?[...ns]:ns.filter(v=>v<=upto.e)]))}
+  L[c.k]=n;U.tp=null;saveL();fLog.push({c,a,was})}
+function fAct(a){const c=fCard;if(!c||fRate||fAsk)return;const card=$('#fc');if(!card||card.dataset.gone)return;card.dataset.gone=1;
+  $('#fstamp').textContent=FDIR[a][0];$('#fstamp').style.opacity=1;card.style.transition='transform .22s ease-in,opacity .22s';card.style.transform=FDIR[a][1];card.style.opacity=0;
+  setTimeout(()=>{if(a==='seen'&&c.x?.type==='t'){fAsk=c;fAt=null}else{fMark(c,a);fDone++;if(a==='seen')fRate=c}alerts();if(here().id==='flick')refresh()},200)}
+function fRating(v){const c=fRate;if(!c)return;fRate=null;
+  if(v){if(c.g)window.Play.rate(c.g.id,v);else{const l=L[c.k];l.r=v;l.m=Date.now();saveL()}}refresh()}
+function fUndo(){const q=fLog.pop();if(!q)return;fRate=null;fAsk=null;fDone=Math.max(0,fDone-1);const{c,a,was,undo}=q;
+  if(undo)undo();else if(a==='skip'){U.skip=(U.skip||[]).filter(k=>k!==c.k);saveU()}
+  // An emptied entry is kept, so that syncing does not bring the answer back
+  else{L[c.k]=was?{...was,m:Date.now()}:{s:'',t:Date.now(),m:Date.now(),x:L[c.k].x};U.tp=null;saveL()}
+  alerts();refresh()}
+addEventListener('pointerdown',e=>{const c=e.target.closest?.('#fc');if(!c||c.dataset.gone)return;fDrag={c,x:e.clientX,y:e.clientY,id:e.pointerId};c.setPointerCapture(e.pointerId);c.style.transition='none'});
+const fWhich=(dx,dy)=>Math.max(Math.abs(dx),Math.abs(dy))<70?'':Math.abs(dx)>Math.abs(dy)?dx>0?'want':'no':dy<0?'seen':'skip';
+addEventListener('pointermove',e=>{if(!fDrag||e.pointerId!==fDrag.id)return;const dx=e.clientX-fDrag.x,dy=e.clientY-fDrag.y,a=fWhich(dx,dy),s=$('#fstamp');
+  fDrag.c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;s.textContent=a?FDIR[a][0]:'';s.style.opacity=a?1:0;s.dataset.a=a});
+const fEnd=e=>{if(!fDrag||e.pointerId!==fDrag.id)return;const{c,x,y}=fDrag,a=e.type==='pointerup'?fWhich(e.clientX-x,e.clientY-y):'';fDrag=null;
+  if(a)fAct(a);else{c.style.transition='transform .18s';c.style.transform='';$('#fstamp').style.opacity=0}};
+addEventListener('pointerup',fEnd);addEventListener('pointercancel',fEnd);
+// Arrow keys do the same on a Mac
+addEventListener('keydown',e=>{if(here().id!=='flick'||document.querySelector('dialog[open]')||e.target.matches?.('input,select,textarea'))return;
+  const a={ArrowRight:'want',ArrowUp:'seen',ArrowLeft:'no',ArrowDown:'skip'}[e.key];if(a){e.preventDefault();fAct(a)}});
+
 /* Moving about: three places along the bottom, and pages on top of them with a way back */
-const SEC={home:'vhome',search:'vsearch',you:'vyou',tonight:'vton',new:'vnew',stats:'vrec',set:'vset'},TITLE={soon:'Coming up',cinema:'At the cinema',diary:'Diary',favs:'Your favourites',critics:'You and the critics'};
+const SEC={home:'vhome',search:'vsearch',you:'vyou',tonight:'vton',new:'vnew',stats:'vrec',set:'vset'},TITLE={soon:'Coming up',cinema:'At the cinema',diary:'Diary',flick:'Quick sort',favs:'Your favourites',critics:'You and the critics'};
 let tab='home',stack=[];
 const here=()=>stack.at(-1)||{id:tab};
 function show(){const p=here(),sec=SEC[p.id]||'vpg';document.querySelectorAll('main>section').forEach(e=>e.hidden=e.id!==sec);
   document.querySelectorAll('[data-tab]').forEach(b=>b.parentNode.id==='tabs'&&(b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')));
   if(sec==='vpg'){$('#ptitle').textContent=TITLE[p.id]||'';if(show.last!==p)$('#pbody').innerHTML=''}show.last=p;refresh()}
 function refresh(){const p=here(),box=$('#pbody'),P=window.Play;
-  ({home,search:searchPage,you,tonight:upnext,stats:record,soon:()=>coming(box),cinema:()=>cinema(box),diary:()=>diary(box),favs:()=>favs(box),critics:()=>critics(box),list:()=>listPage(p.arg,box),camp:()=>camp(p.arg,box),games:()=>P?.page(p.arg,box)})[p.id]?.()}
-function enter(){const p=here();if(p.id==='new'){setPreset(p.arg);$('#q').value='';segs();if(D)browse()}else{unPreset();if(p.id==='games'||p.id==='list')window.Play?.load()}show();scrollTo(0,p.y||0)}
+  ({home,search:searchPage,you,tonight:upnext,stats:record,soon:()=>coming(box),cinema:()=>cinema(box),diary:()=>diary(box),flick:()=>flick(box),favs:()=>favs(box),critics:()=>critics(box),list:()=>listPage(p.arg,box),camp:()=>camp(p.arg,box),games:()=>P?.page(p.arg,box)})[p.id]?.()}
+function enter(){const p=here();if(p.id==='new'){setPreset(p.arg);$('#q').value='';segs();if(D)browse()}else{unPreset();if(p.id==='games'||p.id==='list'||p.id==='flick')window.Play?.load();if(p.id==='flick'){fRate=null;fAsk=null;fDrag=null}}show();scrollTo(0,p.y||0)}
 function go(id,arg){const p=here();
   // A switch within a list replaces it, so that Back leaves the list
   if(p.id===id&&id==='list'&&String(arg).split(':')[0]===String(p.arg).split(':')[0]){p.arg=arg;refresh();return}
@@ -779,7 +864,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
  if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...(u.was||{s:'',t:L[u.k].t,x:L[u.k].x}),m:Date.now()};
     // and today's picks go back to how they were
     U.tp=u.tp;saveU();saveL();list();const b=byKey[u.k]||soonBy[u.k];if(b)upd(b)}
-  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);
+  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)fRating(+d.fr);else if('fundo'in d)fUndo();
   else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}  else if(t.id==='uall'){umax+=20;refresh()}
   else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}
   else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
@@ -838,4 +923,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=24"></script></body></html>
+<script src="games.js?v=26"></script></body></html>
