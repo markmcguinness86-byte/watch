@@ -1,0 +1,63 @@
+// Films in cinemas now or on the way, for Coming up. Runs on GitHub after the nightly collector, needs no packages.
+// Usage: node soon.mjs <store folder>. Uses TMDB_KEY.
+import fs from 'node:fs'; import path from 'node:path';
+
+const TMDB = process.env.TMDB_BASE || 'https://api.themoviedb.org/3', TK = (process.env.TMDB_KEY || '').trim();
+const store = process.argv[2] || 'store', today = process.env.TODAY || new Date().toISOString().slice(0, 10);
+const shift = n => new Date(Date.parse(today) + n * 864e5).toISOString().slice(0, 10);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+if (!TK) { console.log('No TMDB_KEY, so cinema films are not collected.'); process.exit(0); }
+
+async function tmdb(p, q = {}) {
+  const u = new URL(TMDB + p); for (const k in q) u.searchParams.set(k, q[k]);
+  const headers = { accept: 'application/json' };
+  if (TK.length > 40) headers.authorization = 'Bearer ' + TK; else u.searchParams.set('api_key', TK);
+  for (let i = 0; i < 5; i++) {
+    await sleep(30);
+    try {
+      const r = await fetch(u, { headers, signal: AbortSignal.timeout(20000) });
+      if (r.status === 404) return null;
+      if (r.ok) return await r.json();
+      await sleep(r.status === 429 ? (+r.headers.get('retry-after') || 2) * 1000 : 700 * 2 ** i);
+    } catch { await sleep(700 * 2 ** i); }
+  }
+  throw new Error('TMDB did not answer for ' + p);
+}
+
+// The most popular films shown in cinemas in Italy, the UK or the US, from three months ago to 18 months ahead
+const found = new Map();
+for (const region of ['IT', 'GB', 'US']) for (const [from, to, pages] of [[shift(-90), today, 4], [shift(1), shift(540), 6]]) {
+  for (let page = 1; page <= pages; page++) {
+    const j = await tmdb('/discover/movie', { language: 'en-GB', region, with_release_type: '2|3', 'release_date.gte': from, 'release_date.lte': to, include_adult: 'false', sort_by: 'popularity.desc', page });
+    for (const x of j?.results || []) found.set(x.id, x);
+    if (page >= (j?.total_pages || 1)) break;
+  }
+}
+
+const ids = [...found.keys()], items = [];
+let i = 0, bad = 0;
+await Promise.all(Array.from({ length: 10 }, async () => {
+  while (i < ids.length) {
+    const id = ids[i++];
+    try {
+      const x = await tmdb('/movie/' + id, { language: 'en-GB', append_to_response: 'release_dates,credits,videos', include_video_language: 'en,null' });
+      // Old films back in cinemas are not news
+      if (!x || !x.poster_path || !x.release_date || x.release_date < shift(-240)) continue;
+      const of = (rg, types) => (x.release_dates?.results || []).filter(r => rg.includes(r.iso_3166_1)).flatMap(r => r.release_dates).filter(r => types.includes(r.type)).map(r => r.release_date.slice(0, 10)).sort()[0] || '';
+      const cinema = rg => of([rg], [3]) || of([rg], [2]);
+      const cin = { it: cinema('IT'), gb: cinema('GB'), us: cinema('US'), home: of(['IT', 'GB', 'US'], [4]) };
+      if (!cin.it && !cin.gb && !cin.us) continue;
+      const video = (x.videos?.results || []).filter(v => v.site === 'YouTube' && /^(Trailer|Teaser)$/.test(v.type) && /^[\w-]{6,20}$/.test(v.key)).sort((a, b) => (b.type === 'Trailer') - (a.type === 'Trailer') || b.official - a.official)[0]?.key || '';
+      const orig = x.original_title !== x.title ? x.original_title : '';
+      items.push({ k: 'm' + id, title: x.title, orig, p: x.poster_path, len: x.runtime || 0, g: (x.genres || []).map(g => g.id), pop: Math.round((x.popularity || 0) * 10) / 10, cin,
+        // The same order as the title details in the nightly data
+        d: [x.overview || '', (x.credits?.crew || []).filter(c => c.job === 'Director').map(c => c.name).slice(0, 2), (x.credits?.cast || []).slice(0, 5).map(c => c.name), orig, x.imdb_id || '', video, [], [], x.backdrop_path || ''] });
+    } catch { bad++; }
+  }
+}));
+if (bad) console.log(`::warning::${bad} cinema films had no details tonight`);
+if (!items.length || bad > ids.length * .2) { console.log('::warning::Too few cinema films came back, so the last good list is kept.'); process.exit(0); }
+items.sort((a, b) => b.pop - a.pop);
+fs.mkdirSync(store, { recursive: true });
+fs.writeFileSync(path.join(store, 'soon.json'), JSON.stringify({ updated: new Date().toISOString(), items }));
+console.log(`Coming up: ${items.length} cinema films`);

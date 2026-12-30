@@ -73,6 +73,7 @@ window.Play={status,row,rank,
   played:()=>ids(l=>l.s==='finished').length,
   // For the charts in Your record
   library:()=>ids(l=>l.own||l.s==='playing'||l.s==='finished').map(id=>{const l=entry(id);return{own:!!l.own,pp:!!l.pp,tried:l.s==='playing'||l.s==='finished',g:game(id).g||[]}}),
+  cover,wanted:()=>ids(l=>l.s==='want').map(game),
   load:()=>fetchGames(),playing:()=>ids(l=>l.s==='playing').map(game),
   picks:(t,round)=>G?picks(t,round):[],
   pick:([x,why],big)=>{const open=`data-gk="${x.id}"`;
