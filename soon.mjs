@@ -1,5 +1,5 @@
 // Films in cinemas now or on the way, for Coming up. Runs on GitHub after the nightly collector, needs no packages.
-// Usage: node soon.mjs <store folder>. Uses TMDB_KEY.
+// Usage: node soon.mjs <store folder>. Uses TMDB_KEY, and MDBLIST_KEY for scores.
 import fs from 'node:fs'; import path from 'node:path';
 
 const TMDB = process.env.TMDB_BASE || 'https://api.themoviedb.org/3', TK = (process.env.TMDB_KEY || '').trim();
@@ -58,6 +58,33 @@ await Promise.all(Array.from({ length: 10 }, async () => {
 if (bad) console.log(`::warning::${bad} cinema films had no details tonight`);
 if (!items.length || bad > ids.length * .2) { console.log('::warning::Too few cinema films came back, so the last good list is kept.'); process.exit(0); }
 items.sort((a, b) => b.pop - a.pop);
+
+// Critic scores, as for the nightly titles: MDBList takes 100 films in one request. Last time's are kept if it fails
+const MK = (process.env.MDBLIST_KEY || '').trim(), MDB = process.env.MDB_BASE || 'https://api.mdblist.com', file = path.join(store, 'soon.json');
+const SCORES = ['rt', 'mc', 'rtn', 'mcn', 'rtu', 'mcu'];
+let before = {};
+try { before = Object.fromEntries(JSON.parse(fs.readFileSync(file)).items.map(x => [x.k, x])); } catch { }
+for (const x of items) for (const f of SCORES) if (before[x.k]?.[f] !== undefined) x[f] = before[x.k][f];
+for (let n = 0; MK && n < items.length; n += 100) {
+  const part = items.slice(n, n + 100);
+  try {
+    const r = await fetch(`${MDB}/tmdb/movie/?apikey=${encodeURIComponent(MK)}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', 'user-agent': 'what-to-watch personal app' }, body: JSON.stringify({ ids: part.map(x => x.k.slice(1)) }), signal: AbortSignal.timeout(60000) });
+    const j = r.ok ? await r.json() : null;
+    // No retries: the daily allowance is shared with the nightly scores
+    if (!Array.isArray(j)) { console.log(`::warning::No cinema scores this time (MDBList status ${r.status})`); break; }
+    const got = new Map(j.filter(y => y?.ids?.tmdb != null).map(y => ['m' + y.ids.tmdb, y]));
+    for (const x of part) {
+      if (!got.has(x.k)) continue;
+      for (const f of SCORES) delete x[f];
+      for (const q of got.get(x.k).ratings || []) {
+        const f = q.source === 'tomatoes' ? 'rt' : q.source === 'metacritic' ? 'mc' : ''; if (!f) continue;
+        if (q.value > 0 || (q.value === 0 && q.votes)) { x[f] = Math.round(q.value); if (q.votes) x[f + 'n'] = q.votes; }
+        if (q.url) x[f + 'u'] = String(q.url);
+      }
+    }
+    await sleep(700);
+  } catch { console.log('::warning::No cinema scores this time (MDBList did not answer)'); break; }
+}
 fs.mkdirSync(store, { recursive: true });
-fs.writeFileSync(path.join(store, 'soon.json'), JSON.stringify({ updated: new Date().toISOString(), items }));
-console.log(`Coming up: ${items.length} cinema films`);
+fs.writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), items }));
+console.log(`Coming up: ${items.length} cinema films, ${items.filter(x => x.rt != null || x.mc != null).length} with scores`);

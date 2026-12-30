@@ -41,6 +41,7 @@ jobs:
         run: node soon.mjs store
         env:
           TMDB_KEY: ${{ secrets.TMDB_KEY }}
+          MDBLIST_KEY: ${{ secrets.MDBLIST_KEY }}
       - name: Collect PS5 games
         continue-on-error: true
         run: |
