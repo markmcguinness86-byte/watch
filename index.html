@@ -140,6 +140,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 .finfo{text-align:center;margin-top:10px}.finfo .open::after{content:none}.finfo .t{text-align:center}.finfo .sl{justify-content:center}
 .fbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.fbtns button{background:var(--card);border-radius:11px;padding:8px 2px;font-size:12px;font-weight:700;min-height:56px}.fbtns i{display:block;font-style:normal;font-size:19px;line-height:22px}.fbtns [data-fl=seen] i,.fbtns [data-fl=want] i{color:var(--green)}.fbtns [data-fl=no] i{color:var(--or)}
 .fupto{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}.fupto label{font-size:13px;color:var(--soft)}.fupto select{display:block;margin-top:4px}.frate .link{margin-top:6px}
+.frate .btn:disabled{opacity:.45}
 .frate{text-align:center}.frate>.po{width:130px;margin:0 auto 10px;display:grid}
 /* the Letterboxd-style look: dark slate, posters, quiet headings */
 h1,h2,.t{font-stretch:100%;font-weight:750}h1{font-size:28px;margin-bottom:6px}
@@ -224,7 +225,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 27, 30 December 2026';
+const VERSION='Version 28, 30 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -764,7 +765,7 @@ function upd(x){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forE
 Object.assign(window,{stars,act,fiveStars});
 
 /* Quick sort: flick through titles you haven't said anything about. Right for the watchlist, up for seen, left for not for me, down to skip */
-let fType='all',fRate=null,fAsk=null,fAt=null,fLog=[],fDone=0,fPop={},fDrag=null;
+let fType='all',fRate=null,fAsk=null,fAt=null,fPick=0,fLog=[],fDone=0,fPop={},fDrag=null;
 const FDIR={want:['Watchlist','translate(130%,0) rotate(14deg)'],seen:['Watched','translate(0,-120%)'],no:['Not for me','translate(-130%,0) rotate(-14deg)'],skip:['Skip','translate(0,120%)']};
 const skips=()=>new Set(U.skip||[]);
 const untouched=k=>{const l=L[k];return!l||!(l.s||l.i||l.r||ticked(l)||seasonsRated(l).length)};
@@ -785,7 +786,7 @@ function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</
   if(fDrag)return;
   const chips=`<div class="chips fchips">${[['all','All'],['m','Films'],['t','TV'],['g','Games']].map(([v,n])=>`<button data-ft="${v}" aria-pressed="${fType===v}">${n}</button>`).join('')}</div>`;
   const under=`<p class="sub fsub">${fDone?`${fDone} sorted. <button class="link" data-fundo>Undo</button>`:'Flick the poster: right for watchlist, up if you’ve seen or played it, left if it’s not for you, down to skip.'}</p>`;
-  if(fRate){const i=fInfo(fRate);box.innerHTML=`${chips}<div class="frate">${fPic(fRate)}<div class="t">${E(i.name)}</div><p class="m">How was it?</p>${fiveStars(0,'fr')}<button class="btn wide" data-fr="0">No rating</button></div>${under}`;return}
+  if(fRate){const i=fInfo(fRate);box.innerHTML=`${chips}<div class="frate">${fPic(fRate)}<div class="t">${E(i.name)}</div><p class="m">How was it?</p>${fiveStars(fPick,'fr').replace(/<p class="sub">.*<\/p>/,'')}<p class="sub">${fPick?`Your rating: <b>${fPick/2} out of 5 stars</b>`:'Tap a star, half stars allowed'}</p><button class="btn pri wide" data-fok ${fPick?'':'disabled'}>${fPick?'Confirm rating':'Pick a rating to confirm'}</button><button class="btn wide" data-fr="0">No rating</button></div>${under}`;return}
   if(fAsk){box.innerHTML=chips+fHow(fAsk)+under;return}
   const[c,behind]=fDeck();fCard=c||null;
   if(!c){box.innerHTML=chips+`<p class="note">${fType==='g'&&window.Play?.status()||'You’ve been through everything here.'}</p>`+under;return}
@@ -802,7 +803,7 @@ function fHow(c){const x=c.x,l=aired(x),loading=!x.d&&!x.err;
     how=`<p class="sub">Or only up to here</p><div class="fupto">${pick('fs','Season',l.map(q=>q[0]),s)}${pick('fe','Episode',ns,e)}</div><button class="btn wide" data-fh="upto">I’ve watched up to here</button>`}
   return`<div class="frate">${fPic(c)}<div class="t">${E(x.title)}</div><p class="m">How much have you watched?</p><button class="btn pri wide" data-fh="all">All of it</button>${how}<button class="link" data-fh="cancel">Cancel</button></div>`}
 function fHave(how){const c=fAsk;if(!c)return;fAsk=null;
-  if(how!=='cancel'){fMark(c,'seen',how==='upto'?fAt:null);fDone++;fRate=c}
+  if(how!=='cancel'){fMark(c,'seen',how==='upto'?fAt:null);fDone++;fRate=c;fPick=0}
   fAt=null;alerts();refresh()}
 document.addEventListener('change',e=>{const id=e.target.id;if(id!=='fs'&&id!=='fe'||!fAsk)return;
   fAt=id==='fs'?{s:+e.target.value}:{...fAt,e:+e.target.value};refresh()});
@@ -819,7 +820,8 @@ function fMark(c,a,upto){const now=Date.now();
   L[c.k]=n;U.tp=null;saveL();fLog.push({c,a,was})}
 function fAct(a){const c=fCard;if(!c||fRate||fAsk)return;const card=$('#fc');if(!card||card.dataset.gone)return;card.dataset.gone=1;
   $('#fstamp').textContent=FDIR[a][0];$('#fstamp').style.opacity=1;card.style.transition='transform .22s ease-in,opacity .22s';card.style.transform=FDIR[a][1];card.style.opacity=0;
-  setTimeout(()=>{if(a==='seen'&&c.x?.type==='t'){fAsk=c;fAt=null}else{fMark(c,a);fDone++;if(a==='seen')fRate=c}alerts();if(here().id==='flick')refresh()},200)}
+  setTimeout(()=>{if(a==='seen'&&c.x?.type==='t'){fAsk=c;fAt=null}else{fMark(c,a);fDone++;if(a==='seen'){fRate=c;fPick=0}}alerts();if(here().id==='flick')refresh()},200)}
+function fStar(v){fPick=fPick===v?0:v;refresh()}
 function fRating(v){const c=fRate;if(!c)return;fRate=null;
   if(v){if(c.g)window.Play.rate(c.g.id,v);else{const l=L[c.k];l.r=v;l.m=Date.now();saveL()}}refresh()}
 function fUndo(){const q=fLog.pop();if(!q)return;fRate=null;fAsk=null;fDone=Math.max(0,fDone-1);const{c,a,was,undo}=q;
@@ -866,7 +868,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
  if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...(u.was||{s:'',t:L[u.k].t,x:L[u.k].x}),m:Date.now()};
     // and today's picks go back to how they were
     U.tp=u.tp;saveU();saveL();list();const b=byKey[u.k]||soonBy[u.k];if(b)upd(b)}
-  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)fRating(+d.fr);else if('fundo'in d)fUndo();
+  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)+d.fr?fStar(+d.fr):fRating(0);else if('fok'in d)fPick&&fRating(fPick);else if('fundo'in d)fUndo();
   else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}  else if(t.id==='uall'){umax+=20;refresh()}
   else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}
   else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
