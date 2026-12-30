@@ -224,7 +224,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 26, 30 December 2026';
+const VERSION='Version 27, 30 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -371,7 +371,9 @@ function listPage(arg,box){const[id,sub]=String(arg).split(':'),P=window.Play;$(
   const has=f=>Object.keys(L).filter(k=>known(k)&&f(k,L[k]));
   const films={watchlist:(k,l)=>l.s==='want',watching:(k,l)=>l.s==='watching',films:(k,l)=>k[0]==='m'&&hasSeen(k,l),series:(k,l)=>k[0]==='t'&&hasSeen(k,l),hidden:(k,l)=>l.i===-1}[id];
   let head='',keys=films?has(films):[],games=[];
-  if(id==='watchlist'){const on=sub||'films';head=chipRow('watchlist',[['films','Films and TV'],['games','Games']],on);if(on==='games'){keys=[];games=P?.list('want')||[]}}
+  if(id==='watchlist'){const on=sub==='tv'||sub==='games'?sub:'films',n={films:keys.filter(k=>k[0]==='m').length,tv:keys.filter(k=>k[0]==='t').length,games:(P?.list('want')||[]).length};
+    head=chipRow('watchlist',[['films','Films'],['tv','TV'],['games','Games']].map(([v,t])=>[v,n[v]?t+' '+n[v]:t]),on);
+    keys=on==='games'?[]:keys.filter(k=>k[0]===(on==='tv'?'t':'m'));if(on==='games')games=P?.list('want')||[]}
   if(id==='games'){const on=sub||'playing';head=chipRow('games',[['playing','Playing'],['finished','Played']],on);games=P?.list(on)||[]}
   if(id==='watching')games=P?.list('playing')||[];
   if(id==='series'){const on=sub||'seen';head=chipRow('series',[['seen','Watched'],['now','Watching']],on);if(on==='now')keys=has((k,l)=>k[0]==='t'&&l.s==='watching')}
@@ -380,7 +382,7 @@ function listPage(arg,box){const[id,sub]=String(arg).split(':'),P=window.Play;$(
   const late=keys.filter(k=>k[0]==='t').map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err);if(late.length)Promise.all(late.map(det)).then(refresh);
   const line=k=>{const x=kept(k);return row(x,L[k].s==='watching'?nextLine(x):id==='series'?seenLine(x,L[k]):id==='hidden'?sayBtns(k):'')};
   if(games.length>1)games=sorted(games,U.ls,x=>({at:P.at(x),mine:P.mine(x),critic:P.score(x),name:x.n,date:x.d}));
-  const n=keys.length+games.length,EMPTY={watchlist:'Open any title and add it to your watchlist.',watching:'Open a series or game and choose Watching or Playing.',films:'Open a film and choose Watched.',series:'Open a series and choose Watched or Watching.',games:'Open a game and choose Playing or Played.',hidden:'Nothing here.'};
+  const n=keys.length+games.length,EMPTY={watchlist:`No ${sub==='tv'?'series':sub==='games'?'games':'films'} on your watchlist yet. Open one and add it.`,watching:'Open a series or game and choose Watching or Playing.',films:'Open a film and choose Watched.',series:'Open a series and choose Watched or Watching.',games:'Open a game and choose Playing or Played.',hidden:'Nothing here.'};
   box.innerHTML=head+(n>1?sortPick('lsort',U.ls||'recent'):'')+(n?`<div class="rows">${keys.map(line).join('')}${gameRows(games,id==='hidden'?x=>P.say(x.id):null)}</div>`:`<p class="note">${EMPTY[id]}</p>`)}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(GEN);
