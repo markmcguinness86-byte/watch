@@ -226,7 +226,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 32, 31 December 2026';
+const VERSION='Version 33, 31 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -267,8 +267,8 @@ function meta(x){const a=[];if(x.type==='t'){a.push('Series');if(x.sn>1)a.push('
 const poster=(x,w)=>x.p?`<img class="po" loading="lazy" src="https://image.tmdb.org/t/p/${w}${E(x.p)}" alt="">`:`<span class="po">No poster</span>`;
 const svg=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
 const tom=x=>svg(x.rt==null?'blank':cert(x)?'cert':x.rt>=60?'fresh':'rotten'),sq=x=>svg('mcl')+(x.mc??'–');
-// Your ratings are kept out of ten and shown as five stars with halves
-const stars=v=>{const n=Math.round(v);return'★'.repeat(n>>1)+(n%2?'½':'')};
+// Your ratings, out of ten
+const stars=v=>`${Math.round(v)}/10`;
 const few=(x,s)=>s==='rt'?x.rt!=null&&x.rtn>0&&x.rtn<10:x.mc!=null&&x.mcn>0&&x.mcn<7;
 const stub=(x,s)=>{const v=x[s],n=s==='rt'?'Rotten Tomatoes':'Metacritic',h=(s==='rt'?tom(x)+(v==null?'–':v+'%'):sq(x))+(few(x,s)?`<small>only ${x[s+'n']} review${x[s+'n']===1?'':'s'}</small>`:'');
  return v==null?`<span class="no" role="img" aria-label="No ${n} score">${h}</span>`:`<a target="_blank" rel="noopener" href="${E(page(x,s))}" aria-label="${n} ${v}${s==='rt'?'%':' out of 100'}, ${s==='rt'?rtWord(x):mcWord(x)}. Open its page">${h}</a>`};
@@ -597,12 +597,12 @@ function ratedAll(){const seen=Object.keys(L).filter(k=>hasSeen(k,L[k])&&(byKey[
 const picOf=a=>a.g?window.Play.cover(a.g).replace('po gpo','po'):poster(a.x,'w185');
 const scoresOf=a=>a.g?window.Play.scoreLine(a.g):scoreLine(a.x);
 const best_=l=>[...l].sort((a,b)=>b.r-a.r||(b.c??0)-(a.c??0));
-// Four camps: whether you loved it (4 stars or more) against whether the critics did (80 or more)
+// Four camps: whether you loved it (8 out of 10 or more) against whether the critics did (80 or more)
 const CAMPS=[['finds','Your own finds','You loved, critics less so','#2fbf7126',a=>a.r>=8&&a.c<80],['agree','Everyone agrees','Loved by both','#46586a55',a=>a.r>=8&&a.c>=80],['shrug','Both shrugged','Neither was keen','#ffffff0d',a=>a.r<8&&a.c<80],['notyou','Not for you','Critics loved, you less so','#ff9d2e26',a=>a.r<8&&a.c>=80]];
 const versus=rated=>rated.filter(a=>a.c!=null).map(a=>({...a,d:Math.round(a.r*10-a.c)}));
 const average=vs=>vs.length?Math.round(vs.reduce((s,a)=>s+a.d,0)/vs.length):0;
 const inCamp=(vs,c)=>vs.filter(c[4]).sort((a,b)=>c[0]==='finds'?b.d-a.d:c[0]==='notyou'?a.d-b.d:b.r-a.r||b.c-a.c);
-const campCards=vs=>vs.length?`<div class="camps">${CAMPS.map(c=>{const l=inCamp(vs,c);return`<button class="camp" style="background:${c[3]}" data-go="camp" data-arg="${c[0]}"><b>${c[1]}</b><small>${c[2]}</small><span class="two">${[0,1].map(i=>l[i]?picOf(l[i]):'<i class="none"></i>').join('')}</span><span class="n">${l.length} <small>title${l.length===1?'':'s'} ›</small></span></button>`}).join('')}</div><p class="sub">“Loved” means 4 stars or more from you, or 80 or more from critics.</p>`:'<p class="note">Rate a film, a season or a game, and you’ll see how you compare with the critics.</p>';
+const campCards=vs=>vs.length?`<div class="camps">${CAMPS.map(c=>{const l=inCamp(vs,c);return`<button class="camp" style="background:${c[3]}" data-go="camp" data-arg="${c[0]}"><b>${c[1]}</b><small>${c[2]}</small><span class="two">${[0,1].map(i=>l[i]?picOf(l[i]):'<i class="none"></i>').join('')}</span><span class="n">${l.length} <small>title${l.length===1?'':'s'} ›</small></span></button>`}).join('')}</div><p class="sub">“Loved” means 8 or more out of 10 from you, or 80 or more from critics.</p>`:'<p class="note">Rate a film, a season or a game, and you’ll see how you compare with the critics.</p>';
 const signed=n=>(n>0?'+':'')+n;
 function favs(box){const l=best_(ratedAll().rated).slice(0,40);
   box.innerHTML=l.length?`<p class="cap">Your highest rated.</p><div class="g3">${l.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}">${picOf(a)}${scoresOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>`:'<p class="note">Rate something and your favourites appear here.</p>'}
@@ -628,7 +628,7 @@ function you(){const box=$('#ybody'),P=window.Play,q=$('#yq').value.trim();
   <div style="margin-top:14px">${line('Quick sort','flick','')}${line('Diary','diary','')}${line('Watchlist','list','watchlist',count((k,l)=>l.s==='want')+(P?.list('want').length||0))}${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Favourites','favs','')}${line('You and the critics','critics','',vs.length?signed(avg):'')}${line('Stats','stats','')}${line('Settings, backup and import','set','')}</div>`}
 const recLine=(a,sub)=>`<div class="rec"><div><button class="open" ${a.open}>${E(a.n)}</button><div class="m">${a.kind}${sub?', '+sub:''}</div>${scoresOf(a)}</div><span class="me">${stars(a.r)}</span></div>`;
 function camp(id,box){const c=CAMPS.find(q=>q[0]===id),l=inCamp(versus(ratedAll().rated),c);$('#ptitle').textContent=c[1];
-  box.innerHTML=`<p class="cap">${c[2]}. Your stars, then the critics’ scores.</p>${l.map(a=>recLine(a,`${a.d>0?'+':''}${a.d} points against the critics`)).join('')||'<p class="note">Nothing here yet.</p>'}`}
+  box.innerHTML=`<p class="cap">${c[2]}. Your rating, then the critics’ scores.</p>${l.map(a=>recLine(a,`${a.d>0?'+':''}${a.d} points against the critics`)).join('')||'<p class="note">Nothing here yet.</p>'}`}
 // What you watched and played, newest first. The date is when you told Couch
 function diary(box){const P=window.Play,l=[];
   for(const k in L){const v=L[k],x=byKey[k]||v.x;if(!x)continue;const a={x:{...x,k},open:`data-k="${k}"`};
@@ -647,12 +647,12 @@ function record(){if(!D)return;const P=window.Play,{seen,rated}=ratedAll();
   const spread=[1,2,3,4,5,6,7,8,9,10].map(n=>[n,rated.filter(a=>Math.round(a.r)===n).length]),most=Math.max(1,...spread.map(q=>q[1]));
   $('#rbody').innerHTML=`${totals}<h2>Your top rated</h2><div class="g3">${top.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}, ${a.r} out of 10">${picOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>
   <h2>Furthest from the critics</h2>${vs.length?`<p class="cap">${vs.length<3?'Rate a few more to see how you compare overall.':Math.abs(avg)<3?'On average you agree closely with the critics.':`On average you score ${Math.abs(avg)} points out of 100 ${avg>0?'above':'below'} the critics.`}</p>`:''}${apart.map(a=>recLine(a,`${a.d>0?'you liked it more':'you liked it less'} (${a.d>0?'+':''}${a.d})`)).join('')||'<p class="cap">Nothing where you and the critics are far apart.</p>'}
-  <h2>How you rate</h2><div class="hist">${spread.map(([n,c])=>`<div title="${stars(n)}">${c||''}<u style="height:${c/most*60}px"></u></div>`).join('')}</div><div class="ends"><span>½</span><span>★★★★★</span></div>${charts}`}
+  <h2>How you rate</h2><div class="hist">${spread.map(([n,c])=>`<div title="${stars(n)}">${c||''}<u style="height:${c/most*60}px"></u></div>`).join('')}</div><div class="ends"><span>1</span><span>10</span></div>${charts}`}
 // Charts of what you have watched and played. One colour, with every value written beside its mark
 function shape(seen,rated){const P=window.Play,lib=P?.library?.()||[];
   const genres=(t,l,unit)=>{const m={};for(const a of l)for(const g of new Set(a.g)){const q=m[g]||={n:0,r:[]};q.n++;if(a.r)q.r.push(a.r)}
     const top=Object.entries(m).sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0])).slice(0,8);if(!top.length)return'';
-    return`<h2>${t}</h2><p class="cap">${unit}${top.some(q=>q[1].r.length)?', with your average rating':''}. One title can count in several.</p><div class="hb">${top.map(([g,q])=>`<span>${E(g)}</span><i><u style="width:${q.n/top[0][1].n*100}%"></u></i><span>${q.n}${q.r.length?` <small>★ ${Math.round(q.r.reduce((a,b)=>a+b,0)/q.r.length*5)/10}</small>`:''}</span>`).join('')}</div>`};
+    return`<h2>${t}</h2><p class="cap">${unit}${top.some(q=>q[1].r.length)?', with your average rating':''}. One title can count in several.</p><div class="hb">${top.map(([g,q])=>`<span>${E(g)}</span><i><u style="width:${q.n/top[0][1].n*100}%"></u></i><span>${q.n}${q.r.length?` <small>${Math.round(q.r.reduce((a,b)=>a+b,0)/q.r.length*10)/10}/10</small>`:''}</span>`).join('')}</div>`};
   const films=genres('What you watch',seen.map(a=>({g:(a.x.g||[]).map(g=>D.genres[g]).filter(Boolean),r:rating(a.l)})),'Films and series watched by genre');
   const years={};for(const a of seen){const y=+(a.x.rel||'').slice(0,4);if(y){const d=Math.floor(y/10)*10;years[d]=(years[d]||0)+1}}
   const ds=Object.keys(years).map(Number).sort((a,b)=>a-b),all=ds.length?Array.from({length:(ds.at(-1)-ds[0])/10+1},(_,i)=>ds[0]+i*10):[],most=Math.max(1,...Object.values(years));
@@ -755,7 +755,7 @@ const said=l=>{if(!l)return'';const t=[l.s==='seen'?'Watched':l.s==='watching'?'
 const ICON={seen:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',watching:'<path d="M7 4v16l13-8z"/>',want:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',no:'<circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/>',own:'<path d="M4 7h16v13H4zM8 7V4h8v3"/>'};
 const act=(icon,label,on,attr)=>`<button ${attr} aria-pressed="${!!on}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>${label}</button>`;
 // Ratings are tapped as numbers: every half step is its own button. Stored 1 to 10, shown as 0.5 to 5
-const fiveStars=(r,attr)=>`<div class="nums" role="group" aria-label="Your rating out of 5">${range(1,10).map(v=>`<button data-${attr}="${v}" aria-pressed="${r===v}">${v/2}</button>`).join('')}</div><p class="sub">${r?`Your rating: <b>${r/2} out of 5</b>. Tap it again to clear.`:'Your rating out of 5'}</p>`;
+const fiveStars=(r,attr)=>`<div class="nums" role="group" aria-label="Your rating out of 10">${range(1,10).map(v=>`<button data-${attr}="${v}" aria-pressed="${r===v}">${v}</button>`).join('')}</div><p class="sub">${r?`Your rating: <b>${r} out of 10</b>. Tap it again to clear.`:'Your rating out of 10'}</p>`;
 function sheet(x){const l=L[x.k];
   $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
