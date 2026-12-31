@@ -3,7 +3,7 @@
 const $=s=>document.querySelector(s);
 let G=null,by={},GU={tab:'playing',show:'all',...load('w_gu',{})};
 let undo=null,shown=40,cur=null,loading=false;
-const saveFlickSkips=()=>save('w_u',U),saveU=()=>save('w_gu',GU),saveL=()=>{later();if(!save('w_games',GL))alert('This device refused to save your games. Check that Safari is not in Private Browsing.')};
+const saveU=()=>save('w_gu',GU),saveL=()=>{later();if(!save('w_games',GL))alert('This device refused to save your games. Check that Safari is not in Private Browsing.')};
 
 // ---- what you have said about a game. s: playing, want or finished; own; i: -1 not for me; r: rating
 const entry=id=>GL[id]||{};
@@ -89,9 +89,9 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
   page:(view,box)=>{GU.view=view||GU.view||'new';draw_(box)},
   // For Quick sort: the best-known games you have said nothing about
   key:x=>gk(x.id),
-  deck:(skip,n)=>{if(!G)return[];const l=[];if(!deck_||deck_.of!==G)deck_={of:G,l:G.items.filter(x=>x.c&&x.d&&x.d<=today()).sort((a,b)=>b.pop-a.pop)};
-    for(const x of deck_.l){const e=entry(x.id);if(!e.s&&!e.i&&!e.r&&!skip.has(gk(x.id))){l.push(x);if(l.length===n)break}}return l},
-  flick:(x,a)=>{if(a==='skip'){U.skip=[...(U.skip||[]),gk(x.id)].slice(-3000);saveFlickSkips();return()=>{U.skip=U.skip.filter(k=>k!==gk(x.id));saveFlickSkips()}}
+  deck:()=>{if(!G)return[];if(!deck_||deck_.of!==G)deck_={of:G,l:G.items.filter(x=>x.c&&x.d&&x.d<=today()).sort((a,b)=>b.pop-a.pop)};
+    return deck_.l.filter(x=>{const e=entry(x.id);return!e.s&&!e.i&&!e.r&&!e.sk})},
+  flick:(x,a)=>{if(a==='skip'){change(x.id,l=>{l.sk=1});return()=>change(x.id,l=>{l.sk=0})}
     const was=GL[x.id];change(x.id,l=>{if(a==='no')l.i=-1;else{l.s=a==='seen'?'finished':'want';l.i=0;if(a==='seen')l.q=1}});GU.tp=null;saveU();
     return()=>{change(x.id,l=>{Object.assign(l,{s:'',i:0,r:0,q:0},was&&{s:was.s,i:was.i,r:was.r,q:was.q})});GU.tp=null;saveU()}},
   rate:(id,v)=>change(id,l=>{l.r=v}),

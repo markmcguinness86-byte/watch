@@ -226,7 +226,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 29, 30 December 2026';
+const VERSION='Version 30, 30 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -687,7 +687,7 @@ async function sync(){if(!tok)return;if(busy){again=true;return}busy=true;let ok
    if(r.ok){const j=await r.json();sha=j.sha;there=JSON.parse(dec(j.content))}
    else if(r.status===404){const q=await gh('');if(!q.ok)throw`The token cannot open ${REPO}. Check that the repository exists and that the token includes it.`}
    else throw`GitHub answered with an error (${r.status}).`;
-   const old=Date.now()-180*864e5,out={},here=everything();for(const k of new Set([...Object.keys(there),...Object.keys(here)])){if(!/^[mt]\d+$/.test(k))continue;const v=stamp(there[k])>stamp(here[k])?there[k]:here[k]||there[k];if(v&&(v.s||v.i||v.own||v.r||ticked(v)||v.sr&&Object.keys(v.sr).length||stamp(v)>old))out[k]=v}
+   const old=Date.now()-180*864e5,out={},here=everything();for(const k of new Set([...Object.keys(there),...Object.keys(here)])){if(!/^[mt]\d+$/.test(k))continue;const v=stamp(there[k])>stamp(here[k])?there[k]:here[k]||there[k];if(v&&(v.s||v.i||v.own||v.r||v.sk||ticked(v)||v.sr&&Object.keys(v.sr).length||stamp(v)>old))out[k]=v}
    if(norm(out)!==norm(here)){if(keepAll(out)&&D){list();browse();if(cur&&$('#td').open)draw(cur)}}
    if(sha&&norm(out)===norm(there)){ok=true;break}
    const w=await gh('/contents/list.json',{method:'PUT',body:JSON.stringify({message:'Update list',content:enc(JSON.stringify(out)),...(sha?{sha}:{})})});
@@ -768,16 +768,21 @@ Object.assign(window,{stars,act,fiveStars});
 /* Quick sort: flick through titles you haven't said anything about. Right for the watchlist, up for seen, left for not for me, down to skip */
 let fType='all',fRate=null,fAsk=null,fAt=null,fPick=0,fLog=[],fDone=0,fPop={},fDrag=null;
 const FDIR={want:['Watchlist','translate(130%,0) rotate(14deg)'],seen:['Watched','translate(0,-120%)'],no:['Not for me','translate(-130%,0) rotate(-14deg)'],skip:['Skip','translate(0,120%)']};
-const skips=()=>new Set(U.skip||[]);
-const untouched=k=>{const l=L[k];return!l||!(l.s||l.i||l.r||ticked(l)||seasonsRated(l).length)};
-function fDeck(){const skip=skips(),P=window.Play,day=today();
-  if(fPop.of!==items){fPop={of:items,l:[...items].filter(x=>x.p&&scored(x)&&x.rel<=day).sort((a,b)=>b.pop-a.pop)}}
-  const next=(t,n)=>{const l=[];for(const x of fPop.l){if(x.type===t&&!skip.has(x.k)&&untouched(x.k)){l.push({k:x.k,x});if(l.length===n)break}}return l};
-  const games=n=>(P?.deck(skip,n)||[]).map(g=>({k:P.key(g),g}));
-  if(fType==='m'||fType==='t')return next(fType,2);if(fType==='g')return games(2);
-  // Mixed: two films, a series, a game, and round again
-  const m=next('m',2),t=next('t',2),g=games(2),order=['m','m','t','g'],by={m,t,g},at={m:0,t:0,g:0},l=[];
-  for(let i=fDone;l.length<2&&i<fDone+12;i++){const q=order[i%4],c=by[q][at[q]++];if(c)l.push(c)}return l}
+// A skip is kept with the list itself, so it is backed up and holds on every device
+function oldSkips(){if(!U.skip?.length)return;
+  // Stamped as old as can be, so that any real answer given elsewhere wins
+  for(const k of U.skip){const g=GK.exec(k),o=g?GL:L,id=g?gid(g[1]):k;o[id]={s:'',t:1,m:1,...o[id],sk:1}}
+  delete U.skip;saveU();save('w_games',GL);saveL()}
+// Each title gets a random place in the queue, leaning towards the well known. l comes most popular first
+const fKey=new Map(),fPlace=(l,key)=>(l.forEach((x,i)=>{const k=key(x);if(!fKey.has(k))fKey.set(k,-Math.log(1-Math.random())*(i+60)**2)}),l.sort((a,b)=>fKey.get(key(a))-fKey.get(key(b))));
+const untouched=k=>{const l=L[k];return!l||!(l.s||l.i||l.r||l.sk||ticked(l)||seasonsRated(l).length)};
+function fDeck(){oldSkips();const P=window.Play,day=today();
+  if(fPop.of!==items){const l=items.filter(x=>x.p&&scored(x)&&x.rel<=day).sort((a,b)=>b.pop-a.pop),of=t=>fPlace(l.filter(x=>x.type===t),x=>x.k);fPop={of:items,m:of('m'),t:of('t')}}
+  const next=t=>{const l=[];for(const x of fPop[t]){if(untouched(x.k)){l.push({k:x.k,x});if(l.length===2)break}}return l};
+  const games=()=>fPlace(P?.deck()||[],g=>P.key(g)).slice(0,2).map(g=>({k:P.key(g),g}));
+  if(fType==='m'||fType==='t')return next(fType);if(fType==='g')return games();
+  // Mixed: whichever of the three comes first in its own queue, so there is no set pattern
+  return[...next('m'),...next('t'),...games()].sort((a,b)=>fKey.get(a.k)-fKey.get(b.k)).slice(0,2)}
 const fPic=c=>c.g?window.Play.cover(c.g).replace('po gpo','po'):poster(c.x,'w500');
 const fInfo=c=>c.g?{name:c.g.n,line:['Game',(c.g.d||'').slice(0,4),(c.g.g||[]).slice(0,2).join(', ')],score:window.Play.scoreLine(c.g)}
   :{name:c.x.title,line:[c.x.type==='t'?'Series':'Film',(c.x.rel||'').slice(0,4),c.x.g.map(g=>D.genres[g]).filter(Boolean).slice(0,2).join(', ')],score:scoreLine(c.x)};
@@ -814,8 +819,9 @@ document.addEventListener('change',e=>{const id=e.target.id;if(id!=='fs'&&id!=='
 // Writes one answer, and remembers how to take it back
 function fMark(c,a,upto){const now=Date.now();
   if(c.g){fLog.push({c,a,undo:window.Play.flick(c.g,a)});return}
-  if(a==='skip'){U.skip=[...(U.skip||[]),c.k].slice(-3000);saveU();fLog.push({c,a});return}
-  const was=L[c.k],{k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=c.x;
+  const was=L[c.k];
+  if(a==='skip'){L[c.k]={s:'',...was,sk:1,t:was?.t||now,m:now};saveL();fLog.push({c,a,was});return}
+  const {k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=c.x;
   // q marks something flicked through: it was seen at some time, not today, so it stays out of the diary
   const n={s:'',...was,t:was?.t||now,m:now,x:was?.x||keep};
   if(a==='no')n.i=-1;else{n.s=a;delete n.i;if(a==='seen')n.q=1;else n.a=base(c.x)}
@@ -829,7 +835,7 @@ function fStar(v){fPick=fPick===v?0:v;refresh()}
 function fRating(v){const c=fRate;if(!c)return;fRate=null;
   if(v){if(c.g)window.Play.rate(c.g.id,v);else{const l=L[c.k];l.r=v;l.m=Date.now();saveL()}}refresh()}
 function fUndo(){const q=fLog.pop();if(!q)return;fRate=null;fAsk=null;fDone=Math.max(0,fDone-1);const{c,a,was,undo}=q;
-  if(undo)undo();else if(a==='skip'){U.skip=(U.skip||[]).filter(k=>k!==c.k);saveU()}
+  if(undo)undo();
   // An emptied entry is kept, so that syncing does not bring the answer back
   else{L[c.k]=was?{...was,m:Date.now()}:{s:'',t:Date.now(),m:Date.now(),x:L[c.k].x};U.tp=null;saveL()}
   alerts();refresh()}
@@ -931,4 +937,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=26"></script></body></html>
+<script src="games.js?v=30"></script></body></html>
