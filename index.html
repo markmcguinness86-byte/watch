@@ -256,7 +256,7 @@ nav{border-top:1px solid var(--line)}nav .badge{color:#fff}
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 39, 31 December 2026';
+const VERSION='Version 40, 31 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -909,8 +909,8 @@ function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</
   if(!c){box.innerHTML=chips+`<p class="note">${fType==='g'&&window.Play?.status()||'You’ve been through everything here.'}</p>`+under;return}
   const i=fInfo(c);
   box.innerHTML=`${chips}<div class="deck">${behind?`<div class="fc back" aria-hidden="true">${fPic(behind)}</div>`:''}<div class="fc" id="fc">${fPic(c)}<b class="stamp" id="fstamp"></b></div></div>
-  <div class="finfo"><button class="open t" ${c.g?`data-gk="${c.g.id}"`:`data-k="${c.k}"`}>${E(i.name)}</button><div class="m">${E(i.line.filter(Boolean).join(' · '))}</div>${i.score}</div><button class="fsyn" id="fsyn" data-fsyn hidden></button>
-  <div class="fbtns ${c.g||c.x.type==='t'?'five':''}">${[['no','✕','Not for me'],['skip','↓','Skip'],...(c.g||c.x.type==='t'?[['stop','■','Stopped']]:[]),['seen','✓',c.g?'Played':'Watched'],['want','＋',c.g?'Playlist':'Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div>${under}`;fSyn(c,behind)}
+  <div class="finfo"><button class="open t" ${c.g?`data-gk="${c.g.id}"`:`data-k="${c.k}"`}>${E(i.name)}</button><div class="m">${E(i.line.filter(Boolean).join(' · '))}</div>${i.score}</div>
+  <div class="fbtns ${c.g||c.x.type==='t'?'five':''}">${[['no','✕','Not for me'],['skip','↓','Skip'],...(c.g||c.x.type==='t'?[['stop','■','Stopped']]:[]),['seen','✓',c.g?'Played':'Watched'],['want','＋',c.g?'Playlist':'Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div><button class="fsyn" id="fsyn" data-fsyn hidden></button>${under}`;fSyn(c,behind)}
 // The text arrives after the card, so fill it in place rather than redraw under a swipe
 function fSyn(c,next){const put=()=>{const el=$('#fsyn'),t=c.g?c.g.sum:c.x.d?.[0];if(el&&fCard===c&&t){el.textContent=t;el.hidden=false}};
   put();if(!c.g&&!c.x.d)det(c.x).then(put);if(next&&!next.g&&!next.x.d)det(next.x)}
@@ -1050,4 +1050,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=39"></script></body></html>
+<script src="games.js?v=40"></script></body></html>
