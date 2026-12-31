@@ -173,7 +173,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 #sd{height:fit-content;max-height:92dvh;background:#232b33}#sd .db{padding:18px 16px calc(18px + env(safe-area-inset-bottom));text-align:center}
 .acts{display:flex;justify-content:space-around;margin:16px 0 8px}.acts button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;min-width:66px;color:var(--ink)}.acts svg{width:34px;height:34px;fill:none;stroke:var(--soft);stroke-width:1.7}
 .acts button[aria-pressed=true]{color:var(--green)}.acts button[aria-pressed=true] svg{stroke:var(--green)}
-.five{display:flex;justify-content:center;border-top:1px solid var(--line);padding-top:8px}.five>span{position:relative;font-size:46px;line-height:54px;width:54px;color:#55636f}.five i{position:absolute;left:0;right:0;top:0;bottom:0;font-style:normal;color:var(--green);clip-path:inset(0 var(--c) 0 0)}.five button{position:absolute;top:0;bottom:0;width:50%;padding:0;z-index:1}.five button+button{left:50%}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;border-top:1px solid var(--line);padding-top:12px}.nums button{height:58px;border-radius:12px;background:var(--card);font-size:20px;font-weight:700;touch-action:manipulation}.nums button[aria-pressed=true]{background:var(--green);color:var(--on)}.nums+.sub{text-align:center}
 .wide{width:100%;margin-top:14px}
 /* you and the critics: four camps */
 .camps{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camp{display:block;text-align:left;border-radius:11px;padding:10px;min-width:0}.camp b{display:block;font-size:14px;line-height:1.25}.camp>small{display:block;font-size:11.5px;color:#c3ccd6;margin-bottom:8px}
@@ -226,7 +226,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 30, 30 December 2026';
+const VERSION='Version 31, 31 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -754,7 +754,8 @@ function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.titl
 const said=l=>{if(!l)return'';const t=[l.s==='seen'?'Watched':l.s==='watching'?'Watching':l.s==='want'?'On your watchlist':'',l.r&&l.s?stars(l.r):'',l.i===-1?'Not for me':''].filter(Boolean).join(' · ');return t?'✓ '+t:''};
 const ICON={seen:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',watching:'<path d="M7 4v16l13-8z"/>',want:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',no:'<circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/>',own:'<path d="M4 7h16v13H4zM8 7V4h8v3"/>'};
 const act=(icon,label,on,attr)=>`<button ${attr} aria-pressed="${!!on}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>${label}</button>`;
-const fiveStars=(r,attr)=>`<div class="five">${[0,1,2,3,4].map(i=>{const v=Math.max(0,Math.min(2,r-i*2));return`<span>★<i style="--c:${100-v*50}%">★</i>${[1,2].map(h=>`<button data-${attr}="${i*2+h}" aria-label="${i*2+h} out of 10"></button>`).join('')}</span>`}).join('')}</div><p class="sub">${r?`Your rating: ${r} out of 10. Tap it again to clear.`:'Your rating, half stars allowed'}</p>`;
+// Ratings are tapped as numbers: every half step is its own button. Stored 1 to 10, shown as 0.5 to 5
+const fiveStars=(r,attr)=>`<div class="nums" role="group" aria-label="Your rating out of 5">${range(1,10).map(v=>`<button data-${attr}="${v}" aria-pressed="${r===v}">${v/2}</button>`).join('')}</div><p class="sub">${r?`Your rating: <b>${r/2} out of 5</b>. Tap it again to clear.`:'Your rating out of 5'}</p>`;
 function sheet(x){const l=L[x.k];
   $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
@@ -792,7 +793,7 @@ function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</
   if(fDrag)return;
   const chips=`<div class="chips fchips">${[['all','All'],['m','Films'],['t','TV'],['g','Games']].map(([v,n])=>`<button data-ft="${v}" aria-pressed="${fType===v}">${n}</button>`).join('')}</div>`;
   const under=`<p class="sub fsub">${fDone?`${fDone} sorted. <button class="link" data-fundo>Undo</button>`:'Flick the poster: right for watchlist, up if you’ve seen or played it, left if it’s not for you, down to skip.'}</p>`;
-  if(fRate){const i=fInfo(fRate);box.innerHTML=`${chips}<div class="frate">${fPic(fRate)}<div class="t">${E(i.name)}</div><p class="m">How was it?</p>${fiveStars(fPick,'fr').replace(/<p class="sub">.*<\/p>/,'')}<p class="sub">${fPick?`Your rating: <b>${fPick/2} out of 5 stars</b>`:'Tap a star, half stars allowed'}</p><button class="btn pri wide" data-fok ${fPick?'':'disabled'}>${fPick?'Confirm rating':'Pick a rating to confirm'}</button><button class="btn wide" data-fr="0">No rating</button></div>${under}`;return}
+  if(fRate){const i=fInfo(fRate);box.innerHTML=`${chips}<div class="frate">${fPic(fRate)}<div class="t">${E(i.name)}</div><p class="m">How was it?</p>${fiveStars(fPick,'fr')}<button class="btn pri wide" data-fok ${fPick?'':'disabled'}>${fPick?'Confirm rating':'Pick a rating to confirm'}</button><button class="btn wide" data-fnone>No rating</button></div>${under}`;return}
   if(fAsk){box.innerHTML=chips+fHow(fAsk)+under;return}
   const[c,behind]=fDeck();fCard=c||null;
   if(!c){box.innerHTML=chips+`<p class="note">${fType==='g'&&window.Play?.status()||'You’ve been through everything here.'}</p>`+under;return}
@@ -878,7 +879,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
  if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...(u.was||{s:'',t:L[u.k].t,x:L[u.k].x}),m:Date.now()};
     // and today's picks go back to how they were
     U.tp=u.tp;saveU();saveL();list();const b=byKey[u.k]||soonBy[u.k];if(b)upd(b)}
-  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)+d.fr?fStar(+d.fr):fRating(0);else if('fsyn'in d)t.classList.toggle('all');else if('fok'in d)fPick&&fRating(fPick);else if('fundo'in d)fUndo();
+  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)fStar(+d.fr);else if('fnone'in d)fRating(0);else if('fsyn'in d)t.classList.toggle('all');else if('fok'in d)fPick&&fRating(fPick);else if('fundo'in d)fUndo();
   else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}  else if(t.id==='uall'){umax+=20;refresh()}
   else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}
   else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
