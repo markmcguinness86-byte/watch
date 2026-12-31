@@ -830,8 +830,10 @@ function fMark(c,a,upto){const now=Date.now();
   // Part of the way through a series: tick those episodes and follow it from here
   if(upto){if(a==='seen')n.s='watching';delete n.q;n.a=base(c.x);n.p=Object.fromEntries(aired(c.x).filter(([s])=>s<=upto.s).map(([s,ns])=>[s,s<upto.s?[...ns]:ns.filter(v=>v<=upto.e)]))}
   L[c.k]=n;U.tp=null;saveL();fLog.push({c,a,was})}
+// The word stamped on a card as you flick it
+const fWord=a=>a==='seen'&&fCard?.g?'Played':FDIR[a][0];
 function fAct(a){const c=fCard;if(!c||fRate||fAsk)return;const card=$('#fc');if(!card||card.dataset.gone)return;card.dataset.gone=1;
-  $('#fstamp').textContent=FDIR[a][0];$('#fstamp').style.opacity=1;card.style.transition='transform .22s ease-in,opacity .22s';card.style.transform=FDIR[a][1];card.style.opacity=0;
+  $('#fstamp').textContent=fWord(a);$('#fstamp').style.opacity=1;card.style.transition='transform .22s ease-in,opacity .22s';card.style.transform=FDIR[a][1];card.style.opacity=0;
   setTimeout(()=>{if((a==='seen'||a==='stop')&&c.x?.type==='t'){fAsk=c;fAt=null;fStop=a==='stop'}else{fMark(c,a);fDone++;if(a==='seen'||a==='stop'){fRate=c;fPick=0}}alerts();if(here().id==='flick')refresh()},200)}
 function fStar(v){fPick=fPick===v?0:v;refresh()}
 function fRating(v){const c=fRate;if(!c)return;fRate=null;
@@ -844,7 +846,7 @@ function fUndo(){const q=fLog.pop();if(!q)return;fRate=null;fAsk=null;fDone=Math
 addEventListener('pointerdown',e=>{const c=e.target.closest?.('#fc');if(!c||c.dataset.gone)return;fDrag={c,x:e.clientX,y:e.clientY,id:e.pointerId};c.setPointerCapture(e.pointerId);c.style.transition='none'});
 const fWhich=(dx,dy)=>Math.max(Math.abs(dx),Math.abs(dy))<70?'':Math.abs(dx)>Math.abs(dy)?dx>0?'want':'no':dy<0?'seen':'skip';
 addEventListener('pointermove',e=>{if(!fDrag||e.pointerId!==fDrag.id)return;const dx=e.clientX-fDrag.x,dy=e.clientY-fDrag.y,a=fWhich(dx,dy),s=$('#fstamp');
-  fDrag.c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;s.textContent=a?FDIR[a][0]:'';s.style.opacity=a?1:0;s.dataset.a=a});
+  fDrag.c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;s.textContent=a?fWord(a):'';s.style.opacity=a?1:0;s.dataset.a=a});
 const fEnd=e=>{if(!fDrag||e.pointerId!==fDrag.id)return;const{c,x,y}=fDrag,a=e.type==='pointerup'?fWhich(e.clientX-x,e.clientY-y):'';fDrag=null;
   if(a)fAct(a);else{c.style.transition='transform .18s';c.style.transform='';$('#fstamp').style.opacity=0}};
 addEventListener('pointerup',fEnd);addEventListener('pointercancel',fEnd);
