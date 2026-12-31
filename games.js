@@ -26,9 +26,9 @@ const meta=x=>[x.d?(x.d>today()?'Due '+long(x.d):long(x.d)):x.plus?'':'Date to b
 // What a Premium membership includes
 const PLUS={extra:'Game Catalogue',classics:'Classics Catalogue',ubisoft:'Ubisoft+ Classics',monthly:'Monthly game'};
 const plusLine=x=>x.plus?`<div class="m"><b>PS Plus: ${PLUS[x.plus]}</b></div>`:'';
-const gsayIn=(id,page)=>{const l=entry(id),on=l.s==='want';return`${page||l.s&&!on?'':`<button data-gi="${id}:1" aria-pressed="${on}">${on?'On my list':'Add to my list'}</button>`}<button data-gi="${id}:-1" aria-pressed="${l.i===-1}">Not for me</button>`};
+const gsayIn=(id,page)=>{const l=entry(id),on=l.s==='want';return`${page||l.s&&!on?'':`<button data-gi="${id}:1" aria-pressed="${on}">${on?'On playlist':'Add to playlist'}</button>`}<button data-gi="${id}:-1" aria-pressed="${l.i===-1}">Not for me</button>`};
 const say=(id,page)=>`<div class="say">${gsayIn(id,page)}</div>`;
-const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':l.s==='stopped'?'Stopped playing':'',l.own?(l.pp?'Claimed with PS Plus':'You own it'):'',l.i===-1?'Not for you':''].filter(Boolean).join(', ');
+const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'On your playlist':l.s==='finished'?'Played':l.s==='stopped'?'Stopped playing':'',l.own?(l.pp?'Claimed with PS Plus':'You own it'):'',l.i===-1?'Not for you':''].filter(Boolean).join(', ');
 const stars=id=>entry(id).r?`<div class="mine"><span class="me" aria-label="Your rating ${entry(id).r} out of 10">${window.stars(entry(id).r)}</span></div>`:'';
 function row(x,extra=''){const t=told(entry(x.id));
   return`<div class="row">${cover(x)}<div><button class="open" data-gk="${x.id}"><span class="t">${E(x.n)}</span></button>${stars(x.id)}<div class="m">${E(meta(x))}</div>${plusLine(x)}${x.g.length?`<div class="m">${E(x.g.slice(0,3).join(', '))}</div>`:''}${sq(x)}${t&&!extra.includes('data-gi')?`<div class="m">${E(t)}</div>`:''}${extra}</div></div>`}
@@ -62,7 +62,7 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   // What you can play without buying comes first
   take(plus,5-list.length);take(pool,5-list.length);
   const ks=list.map(x=>x.id);if(GU.tp.ks[key]?.join()!==ks.join()){GU.tp.ks[key]=ks;saveU()}
-  return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your To play list':l.own?(l.pp?'In your PS Plus library':'You own it'):T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
+  return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your playlist':l.own?(l.pp?'In your PS Plus library':'You own it'):T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
 const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n);return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9};
 const scoreLine_=x=>{const v=mini(x);return v?`<span class="sl">${v}</span>`:''};
@@ -87,6 +87,8 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
     return heroCard(wide(x),open,x.n,`<div class="m">${E(line)}</div>${plusLine(x)}${why?`<div class="m"><b>${E(why)}</b></div>`:''}`,gsayIn(x.id))},
   owned:(id,sub)=>id==='import'?importer():mine(sub),
   page:(view,box)=>{GU.view=view||GU.view||'new';draw_(box)},
+  // Recommended: close to what you liked, not yet played, and well reviewed
+  recs:n=>{if(!G)return[];const T=taste();return G.items.filter(x=>{const e=entry(x.id);return T.rec[x.id]>0&&out(x)&&good(x)&&!e.s&&!e.i&&!e.r}).map(x=>[T.appeal(x),x]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(([,x])=>[x,T.because(x.id)])},
   // For Quick sort: the best-known games you have said nothing about
   key:x=>gk(x.id),
   deck:()=>{if(!G)return[];if(!deck_||deck_.of!==G)deck_={of:G,l:G.items.filter(x=>x.c&&x.d&&x.d<=today()).sort((a,b)=>b.pop-a.pop)};
@@ -183,12 +185,12 @@ function draw(){const x=game(cur),l=entry(cur),pic=wide(x),trailer=x.v&&/^[\w-]{
   const said=['playing','stopped','want','finished'].includes(l.s)||l.own||l.i===-1||l.r?'✓ '+[told(l),l.r?window.stars(l.r):''].filter(Boolean).join(' · '):'';
   $('#gdb').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}${trailer?`<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}" aria-label="Watch trailer">▶</a>`:''}<div${!pic&&trailer?' style="padding-top:150px"':''}><div class="who"><div class="t">${E(x.n)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">By <b>${E(x.dev.join(' and '))}</b></p>`:''}${stars(cur)}</div>${cover(x).replace('po gpo','po')}</div></div>
   ${plusLine(x)}${v==null?'<p class="m">No critic score yet</p>':`<div class="big"><a target="_blank" rel="noopener" href="${E(x.ou&&x.ou.startsWith('https://opencritic.com/')?x.ou:'https://opencritic.com/search?q='+encodeURIComponent(x.n))}"><span class="i">${x.os!=null?svg('ocl'):'★'}</span><span><b>${x.os!=null?'OpenCritic':'Critics, via IGDB'}</b><span class="w">${x.os!=null?'Open its reviews':'Search OpenCritic'}</span></span><span class="v">${v}</span></a></div>`}
-  <button class="btn pri yb" id="gsheet">${said||'＋ Rate, played or watchlist'}</button>
+  <button class="btn pri yb" id="gsheet">${said||'＋ Rate, played or playlist'}</button>
   ${x.sum?`<p>${E(x.sum)}</p>`:''}
   <div class="act"><a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/en-gb/search/'+encodeURIComponent(x.n)}">PlayStation Store</a></div>`;
   if($('#sd').open&&$('#gd').open)gsheet()}
 function gsheet(){const x=game(cur),l=entry(cur),a=window.act;
-  $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts six">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('stopped','Stopped',l.s==='stopped','data-gs="stopped"')}${a('want','Watchlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}<button class="btn wide" data-close>Done</button>`;
+  $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts six">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('stopped','Stopped',l.s==='stopped','data-gs="stopped"')}${a('want','Playlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
 const played=l=>{if(l.s==='finished'){l.w=Date.now();delete l.q}};
 
