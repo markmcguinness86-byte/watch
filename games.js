@@ -36,7 +36,7 @@ const rows=(l,f=()=>'')=>`<div class="rows">${l.map(x=>row(x,f(x))).join('')}</d
 const note=t=>`<p class="note">${t}</p>`;
 
 // ---- taste: your answers, spread to similar games and their genres
-const weight=l=>l.i===-1?-1:l.r?(l.r>=7?(l.r-6)/2:l.r<=4?-1:0):l.s==='playing'||l.s==='want'?1:0;
+const weight=l=>l.i===-1?-1:l.r?(l.r>=7?(l.r-6)/2:l.r<=4?-1:0):l.s==='playing'||l.s==='want'?1:l.s==='stopped'?-.5:0;
 function taste(){const rec={},why={},sum={},all={};
   for(const k in GL){const w=weight(GL[k]),x=by[k];if(!w||!x)continue;
     x.g.forEach(g=>{sum[g]=(sum[g]||0)+w;all[g]=(all[g]||0)+Math.abs(w)});
@@ -64,7 +64,7 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   const ks=list.map(x=>x.id);if(GU.tp.ks[key]?.join()!==ks.join()){GU.tp.ks[key]=ks;saveU()}
   return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your playlist':l.own?(l.pp?'In your PS Plus library':'You own it'):T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
-const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n);return n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9};
+const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n),bare=t=>t.replace(/^(the|an?) /,'');return Math.min(...[n,bare(n)].flatMap(n=>[q,bare(q)].map(q=>n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9)))};
 const scoreLine_=x=>{const v=mini(x);return v?`<span class="sl">${v}</span>`:''};
 const tile=(x,cap)=>`<button class="tile" data-gk="${x.id}" aria-label="${E(x.n)}">${cover(x).replace('po gpo','po')}${scoreLine_(x)}${cap?`<small>${cap}</small>`:''}</button>`;
 let deck_=null;
@@ -88,7 +88,7 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
   owned:(id,sub)=>id==='import'?importer():mine(sub),
   page:(view,box)=>{GU.view=view||GU.view||'new';draw_(box)},
   // Recommended: close to what you liked, not yet played, and well reviewed
-  recs:n=>{if(!G)return[];const T=taste();return G.items.filter(x=>{const e=entry(x.id);return T.rec[x.id]>0&&out(x)&&good(x)&&!e.s&&!e.i&&!e.r}).map(x=>[T.appeal(x),x]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(([,x])=>[x,T.because(x.id)])},
+  recs:n=>{if(!G)return[];const T=taste(),all=G.items.filter(x=>{const e=entry(x.id);return T.rec[x.id]>0&&out(x)&&good(x)&&!e.s&&!e.i&&!e.r}).map(x=>[T.appeal(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);return window.vary(all,x=>T.why[x.id]?.[0],n).map(x=>[x,T.because(x.id)])},
   // For Quick sort: the best-known games you have said nothing about
   key:x=>gk(x.id),
   deck:()=>{if(!G)return[];if(!deck_||deck_.of!==G)deck_={of:G,l:G.items.filter(x=>x.c&&x.d&&x.d<=today()).sort((a,b)=>b.pop-a.pop)};
