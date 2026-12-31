@@ -152,7 +152,7 @@ main{max-width:720px}.fld,.btn{border-radius:9px;border-color:transparent}.t{fon
 .rows{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}.row{grid-template-columns:72px 1fr}.po{width:72px;border-radius:6px}.row>.po{border:1px solid #ffffff2a}
 .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ph h1{margin:0;flex:1;min-width:0}.ph .fld{width:auto;font-weight:600;font-size:15px}
 .bk{font-size:32px;line-height:1;width:36px;height:44px;margin-left:-8px}
-.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 10px}
 .tile{display:block;text-align:left;padding:0;min-width:0;width:100%}.tile .po{width:100%;aspect-ratio:2/3;border:1px solid #ffffff2a;display:grid}
 .tile small{display:block;font-size:11.5px;font-weight:600;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .tile .st{color:var(--green);font-size:11px}
@@ -226,7 +226,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 31, 31 December 2026';
+const VERSION='Version 32, 31 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -483,7 +483,7 @@ function search(q){const P=window.Play,n=tidy(q);
 const scoreLine=x=>x.rt==null&&x.mc==null?'':`<span class="sl">${x.rt!=null?`<span aria-label="Rotten Tomatoes ${x.rt}%">${svg(x.rt>=60?'fresh':'rotten')}${x.rt}%</span>`:''}${x.mc!=null?`<span aria-label="Metacritic ${x.mc}">${svg('mcl')}${x.mc}</span>`:''}</span>`;
 const tile=(x,cap,open=`data-k="${x.k}"`)=>`<button class="tile" ${open} aria-label="${E(x.title)}">${poster(x,'w342')}${scoreLine(x)}${cap?`<small>${cap}</small>`:''}</button>`;
 const head2=(t,go,arg='',label='All ›')=>`<h2><span>${t}</span>${go?`<button data-go="${go}" data-arg="${arg}">${label}</button>`:''}</h2>`;
-const rowOf=(t,l,go,arg,empty)=>head2(t,go,arg)+(l.length?`<div class="g4">${l.slice(0,4).join('')}</div>`:`<p class="cap">${empty}</p>`);
+const rowOf=(t,l,go,arg,empty)=>head2(t,go,arg)+(l.length?`<div class="g3">${l.slice(0,3).join('')}</div>`:`<p class="cap">${empty}</p>`);
 const shortDay=d=>dt(d,{day:'numeric',month:'short'});
 
 function home(){const P=window.Play,box=$('#hbody');
@@ -493,11 +493,11 @@ function home(){const P=window.Play,box=$('#hbody');
   const late=watching.filter(x=>!x.d&&!x.err);if(late.length)Promise.all(late.map(det)).then(refresh);
   const carry=[...watching.filter(x=>{const r=upNext(x);return!r||r.length}).map(x=>{const r=upNext(x);return tile(x,r?`S${r[0][0]} · E${r[0][1]}`:'Watching')}),...(P?.playing()||[]).map(x=>P.tile(x,'Playing'))];
   const round=Math.floor(turn/5),films=picks('film',round),series=picks('ep',round),games=P?.picks('any',round)||[];
-  const tonight=[...films.slice(0,2).map(([x])=>tile(x,x.len?mins(x.len):'Film')),...series.slice(0,1).map(([x])=>tile(x,'Series')),...games.slice(0,1).map(([x])=>P.tile(x,'Game'))];
-  if(tonight.length<4&&films[2])tonight.push(tile(films[2][0],films[2][0].len?mins(films[2][0].len):'Film'));
-  const coming=dated().dated.slice(0,4).map(a=>a.x?tile(a.x,shortDay(a.d),a.open):P.tile(a.g,shortDay(a.d)));
+  const tonight=[...films.slice(0,1).map(([x])=>tile(x,x.len?mins(x.len):'Film')),...series.slice(0,1).map(([x])=>tile(x,'Series')),...games.slice(0,1).map(([x])=>P.tile(x,'Game'))];
+  for(const[x]of films.slice(1,3))if(tonight.length<3)tonight.push(tile(x,x.len?mins(x.len):'Film'));
+  const coming=dated().dated.slice(0,3).map(a=>a.x?tile(a.x,shortDay(a.d),a.open):P.tile(a.g,shortDay(a.d)));
   const fresh=items.filter(x=>mineOn(x)&&good(x)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&x.add).sort((a,b)=>b.add.localeCompare(a.add)||b.pop-a.pop);
-  const newest=(fresh.length?fresh:items.filter(x=>mineOn(x)&&good(x)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&x.rel<=today()).sort((a,b)=>b.rel.localeCompare(a.rel))).slice(0,4).map(x=>tile(x,''));
+  const newest=(fresh.length?fresh:items.filter(x=>mineOn(x)&&good(x)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&x.rel<=today()).sort((a,b)=>b.rel.localeCompare(a.rel))).slice(0,3).map(x=>tile(x,''));
   const n=Object.keys(L).filter(k=>news(k)).length;
   box.innerHTML=`${n?`<button class="line" data-tab="you">New for you on your list<span>${n} ›</span></button>`:''}
   ${rowOf('Carry on',carry,'list','watching','Mark a series as Watching or a game as Playing and it appears here.')}
@@ -508,10 +508,10 @@ function home(){const P=window.Play,box=$('#hbody');
 function searchPage(){const q=$('#uq').value.trim(),box=$('#sbrowse');$('#sres').hidden=!q;box.hidden=!!q;
   if(q){search(q);return}
   const line=(n,attr)=>`<button class="line" ${attr}>${n}<span>›</span></button>`;
-  const best=D?items.filter(x=>x.best!=null&&!L[x.k]?.s&&L[x.k]?.i!==-1&&mineOn(x)).sort((a,b)=>b.best-a.best).slice(0,4):[];
+  const best=D?items.filter(x=>x.best!=null&&!L[x.k]?.s&&L[x.k]?.i!==-1&&mineOn(x)).sort((a,b)=>b.best-a.best).slice(0,3):[];
   box.innerHTML=`<div class="chips" style="margin-top:10px"><button data-preset="filters">Filters</button><button data-preset="mine">Your services</button></div>
   ${head2('Browse')}${line('New releases','data-preset="new"')}${line('In cinemas','data-go="cinema"')}${line('Popular','data-preset="pop"')}${line('Critics disagree','data-preset="split"')}${line('Games','data-go="games" data-arg="new"')}${line('Just added to PS Plus','data-go="games" data-arg="added"')}
-  ${best.length?head2('Best on both sites','new','best')+`<div class="g4">${best.map(x=>tile(x,'')).join('')}</div>`:''}`}
+  ${best.length?head2('Best on both sites','new','best')+`<div class="g3">${best.map(x=>tile(x,'')).join('')}</div>`:''}`}
 // Ways into Browse. They are set for this visit only; your own order and filters come back when you leave
 // Kept with your settings, so closing the app on one of these pages does not leave them behind
 function setPreset(n){U.was||={sort:U.sort,split:F.split,scope:U.scope};
@@ -605,7 +605,7 @@ const inCamp=(vs,c)=>vs.filter(c[4]).sort((a,b)=>c[0]==='finds'?b.d-a.d:c[0]==='
 const campCards=vs=>vs.length?`<div class="camps">${CAMPS.map(c=>{const l=inCamp(vs,c);return`<button class="camp" style="background:${c[3]}" data-go="camp" data-arg="${c[0]}"><b>${c[1]}</b><small>${c[2]}</small><span class="two">${[0,1].map(i=>l[i]?picOf(l[i]):'<i class="none"></i>').join('')}</span><span class="n">${l.length} <small>title${l.length===1?'':'s'} ›</small></span></button>`}).join('')}</div><p class="sub">“Loved” means 4 stars or more from you, or 80 or more from critics.</p>`:'<p class="note">Rate a film, a season or a game, and you’ll see how you compare with the critics.</p>';
 const signed=n=>(n>0?'+':'')+n;
 function favs(box){const l=best_(ratedAll().rated).slice(0,40);
-  box.innerHTML=l.length?`<p class="cap">Your highest rated.</p><div class="g4">${l.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}">${picOf(a)}${scoresOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>`:'<p class="note">Rate something and your favourites appear here.</p>'}
+  box.innerHTML=l.length?`<p class="cap">Your highest rated.</p><div class="g3">${l.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}">${picOf(a)}${scoresOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>`:'<p class="note">Rate something and your favourites appear here.</p>'}
 function critics(box){const vs=versus(ratedAll().rated),avg=average(vs);
   box.innerHTML=`${vs.length?`<p class="cap">${signed(avg)} points out of 100 against the critics, on average.</p>`:''}${campCards(vs)}<button class="line" data-go="stats" style="margin-top:14px">Furthest apart, and more in Stats<span>›</span></button>`}
 // Search only what is yours: anything listed, watched, rated, turned down or owned
@@ -623,8 +623,8 @@ function you(){const box=$('#ybody'),P=window.Play,q=$('#yq').value.trim();
   const want=[...Object.keys(L).filter(k=>L[k].s==='want'&&known(k)).map(k=>({at:L[k].t||0,html:()=>tile(kept(k),'')})),...(P?.list('want')||[]).map(x=>({at:P.at(x),html:()=>P.tile(x,'')}))].sort((a,b)=>b.at-a.at);
   const done=[...seen.filter(a=>a.l.s==='seen'&&!a.l.q).map(a=>({at:a.l.w||a.l.t||0,r:a.l.r,html:c=>tile(a.x,c)})),...(P?.diary()||[]).map(a=>({at:a.at||0,r:a.r,html:c=>P.tile(a.g,c)}))].sort((a,b)=>b.at-a.at);
   box.innerHTML=`${D?alertCards():''}
-  ${head2('Watchlist','list','watchlist')}${want.length?`<div class="g4">${want.slice(0,8).map(a=>a.html()).join('')}</div>`:'<p class="cap">Open any title and add it to your watchlist.</p>'}
-  ${done.length?head2('Recently watched and played','diary')+`<div class="g4">${done.slice(0,4).map(a=>a.html(a.r?`<span class="me">${stars(a.r)}</span>`:'')).join('')}</div>`:''}
+  ${head2('Watchlist','list','watchlist')}${want.length?`<div class="g3">${want.slice(0,9).map(a=>a.html()).join('')}</div>`:'<p class="cap">Open any title and add it to your watchlist.</p>'}
+  ${done.length?head2('Recently watched and played','diary')+`<div class="g3">${done.slice(0,3).map(a=>a.html(a.r?`<span class="me">${stars(a.r)}</span>`:'')).join('')}</div>`:''}
   <div style="margin-top:14px">${line('Quick sort','flick','')}${line('Diary','diary','')}${line('Watchlist','list','watchlist',count((k,l)=>l.s==='want')+(P?.list('want').length||0))}${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Favourites','favs','')}${line('You and the critics','critics','',vs.length?signed(avg):'')}${line('Stats','stats','')}${line('Settings, backup and import','set','')}</div>`}
 const recLine=(a,sub)=>`<div class="rec"><div><button class="open" ${a.open}>${E(a.n)}</button><div class="m">${a.kind}${sub?', '+sub:''}</div>${scoresOf(a)}</div><span class="me">${stars(a.r)}</span></div>`;
 function camp(id,box){const c=CAMPS.find(q=>q[0]===id),l=inCamp(versus(ratedAll().rated),c);$('#ptitle').textContent=c[1];
@@ -642,10 +642,10 @@ function record(){if(!D)return;const P=window.Play,{seen,rated}=ratedAll();
   const totals=`<div class="tot">${count(seen.filter(a=>a.k[0]==='m').length,'films watched')}${count(seen.filter(a=>a.k[0]==='t').length,'series watched')}${count(P?.played()||0,'games played')}</div>`;
   const charts=shape(seen,rated);
   if(!rated.length){$('#rbody').innerHTML=totals+'<p class="note">Rate a film, a season or a game, and your favourites and how you compare with the critics appear here.</p>'+charts;return}
-  const top=best_(rated).slice(0,10),vs=versus(rated),avg=average(vs);
+  const top=best_(rated).slice(0,9),vs=versus(rated),avg=average(vs);
   const apart=vs.filter(a=>Math.abs(a.d)>=15).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,8);
   const spread=[1,2,3,4,5,6,7,8,9,10].map(n=>[n,rated.filter(a=>Math.round(a.r)===n).length]),most=Math.max(1,...spread.map(q=>q[1]));
-  $('#rbody').innerHTML=`${totals}<h2>Your top rated</h2><div class="g5">${top.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}, ${a.r} out of 10">${picOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>
+  $('#rbody').innerHTML=`${totals}<h2>Your top rated</h2><div class="g3">${top.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}, ${a.r} out of 10">${picOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>
   <h2>Furthest from the critics</h2>${vs.length?`<p class="cap">${vs.length<3?'Rate a few more to see how you compare overall.':Math.abs(avg)<3?'On average you agree closely with the critics.':`On average you score ${Math.abs(avg)} points out of 100 ${avg>0?'above':'below'} the critics.`}</p>`:''}${apart.map(a=>recLine(a,`${a.d>0?'you liked it more':'you liked it less'} (${a.d>0?'+':''}${a.d})`)).join('')||'<p class="cap">Nothing where you and the critics are far apart.</p>'}
   <h2>How you rate</h2><div class="hist">${spread.map(([n,c])=>`<div title="${stars(n)}">${c||''}<u style="height:${c/most*60}px"></u></div>`).join('')}</div><div class="ends"><span>½</span><span>★★★★★</span></div>${charts}`}
 // Charts of what you have watched and played. One colour, with every value written beside its mark
