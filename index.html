@@ -787,8 +787,10 @@ function progress(x){if(x.type!=='t')return'';if(!x.d)return x.err?'<p class="m"
 function setProgress(change){const x=cur,was=L[x.k];
  if(was?.s!=='watching'){const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(was||{}),s:'watching',t:Date.now(),x:keep,a:base(x)};if(L[k].i===-1)delete L[k].i;U.tp=null}
  const l=L[x.k],p={...(l.p||{})};change(p,aired(x));l.p=p;l.m=Date.now();saveL();draw(x);list();upd(x)}
-function rateSeason(n,v){const x=cur,was=L[x.k],{k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=x,sr={...was?.sr};if(v)sr[n]=v;else delete sr[n];
- L[x.k]={s:'',t:Date.now(),x:keep,...was,sr,m:Date.now()};saveL();draw(x);list();upd(x)}
+function rateSeason(n,v){const x=cur,was=L[x.k],{k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=x,sr={...was?.sr};
+ // Each season keeps the day you scored it, so the diary doesn't move it when something else changes
+ const sd={};for(const q in sr)sd[q]=was.sd?.[q]||was.m||was.t;if(v){sr[n]=v;sd[n]=Date.now()}else{delete sr[n];delete sd[n]}
+ L[x.k]={s:'',t:Date.now(),x:keep,...was,sr,sd,m:Date.now()};saveL();draw(x);list();upd(x)}
 function seasons(x){if(x.type!=='t')return'';let l=(x.d?.[7]||[]).slice();if(!l.length)for(let i=1;i<=(x.sn||0);i++)l.push([i]);if(!l.length)return'';l.sort((a,b)=>b[0]-a[0]);
  const base=(u,site)=>u?page(x,site).replace(/\/+$/,'').replace(/\/(s\d+|season-\d+)$/,''):'',rt=base(x.rtu,'rt'),mc=base(x.mcu,'mc');
  const one=([n,y,e])=>`<div class="sea"><span>Season ${n}${y?`<small>${y}${e?`, ${e} episode${e===1?'':'s'}`:''}</small>`:''}</span>${rt?`<a target="_blank" rel="noopener" href="${E(rt)}/s${String(n).padStart(2,'0')}" aria-label="Season ${n} on Rotten Tomatoes">Rotten Tomatoes</a>`:'<i></i>'}${mc?`<a target="_blank" rel="noopener" href="${E(mc)}/season-${n}/" aria-label="Season ${n} on Metacritic">Metacritic</a>`:'<i></i>'}</div>`;
