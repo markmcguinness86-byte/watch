@@ -5,7 +5,7 @@ let G=null,by={},GU={tab:'playing',show:'all',...load('w_gu',{})};
 let undo=null,shown=40,cur=null,loading=false;
 const saveU=()=>save('w_gu',GU),saveL=()=>{later();if(!save('w_games',GL))alert('This device refused to save your games. Check that Safari is not in Private Browsing.')};
 
-// ---- what you have said about a game. s: playing, want or finished; own; i: -1 not for me; r: rating
+// ---- what you have said about a game. s: playing, stopped, want or finished; own; i: -1 not for me; r: rating
 const entry=id=>GL[id]||{};
 function change(id,f){const x=by[id],l={s:'',own:0,i:0,r:0,...GL[id]};f(l);l.m=Date.now();l.t||=l.m;
   if(x)l.x={n:x.n,c:x.c,d:x.d};
@@ -28,7 +28,7 @@ const PLUS={extra:'Game Catalogue',classics:'Classics Catalogue',ubisoft:'Ubisof
 const plusLine=x=>x.plus?`<div class="m"><b>PS Plus: ${PLUS[x.plus]}</b></div>`:'';
 const gsayIn=(id,page)=>{const l=entry(id),on=l.s==='want';return`${page||l.s&&!on?'':`<button data-gi="${id}:1" aria-pressed="${on}">${on?'On my list':'Add to my list'}</button>`}<button data-gi="${id}:-1" aria-pressed="${l.i===-1}">Not for me</button>`};
 const say=(id,page)=>`<div class="say">${gsayIn(id,page)}</div>`;
-const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':'',l.own?(l.pp?'Claimed with PS Plus':'You own it'):'',l.i===-1?'Not for you':''].filter(Boolean).join(', ');
+const told=l=>[l.s==='playing'?'Playing':l.s==='want'?'To play':l.s==='finished'?'Played':l.s==='stopped'?'Stopped playing':'',l.own?(l.pp?'Claimed with PS Plus':'You own it'):'',l.i===-1?'Not for you':''].filter(Boolean).join(', ');
 const stars=id=>entry(id).r?`<div class="mine"><span class="me" aria-label="Your rating ${entry(id).r} out of 10">${window.stars(entry(id).r)}</span></div>`:'';
 function row(x,extra=''){const t=told(entry(x.id));
   return`<div class="row">${cover(x)}<div><button class="open" data-gk="${x.id}"><span class="t">${E(x.n)}</span></button>${stars(x.id)}<div class="m">${E(meta(x))}</div>${plusLine(x)}${x.g.length?`<div class="m">${E(x.g.slice(0,3).join(', '))}</div>`:''}${sq(x)}${t&&!extra.includes('data-gi')?`<div class="m">${E(t)}</div>`:''}${extra}</div></div>`}
@@ -52,7 +52,7 @@ const out=x=>x.plus||x.d&&x.d<=today();
 const since=n=>new Date(Date.now()-n*864e5).toISOString().slice(0,10),justAdded=x=>x.pa&&x.pa>=since(30);
 function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   if(GU.tp?.day!==day)GU.tp={day,ks:{}};
-  const free=x=>x&&out(x)&&fits(x,t)&&!['playing','finished'].includes(entry(x.id).s)&&entry(x.id).i!==-1;
+  const free=x=>x&&out(x)&&fits(x,t)&&!['playing','finished','stopped'].includes(entry(x.id).s)&&entry(x.id).i!==-1;
   const mine=x=>{const l=entry(x.id);return l.s==='want'||l.own};
   const list=(GU.tp.ks[key]||[]).map(k=>by[k]).filter(x=>free(x)&&(mine(x)||good(x))).slice(0,5),used=new Set(list.map(x=>x.id));
   const take=(l,n)=>l.filter(x=>!used.has(x.id)).map(x=>[x,Math.pow(luck(day+round+'g'+x.id),1/((1+Math.log10(1+x.pop))**2*T.appeal(x)))]).sort((a,b)=>b[1]-a[1]).slice(0,Math.max(0,n)).forEach(([x])=>{used.add(x.id);list.push(x)});
@@ -77,7 +77,7 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
   played:()=>ids(l=>l.s==='finished').length,
   ownedCount:()=>ids(l=>l.own).length,
   // For the charts in Stats
-  library:()=>ids(l=>l.own||l.s==='playing'||l.s==='finished').map(id=>{const l=entry(id);return{own:!!l.own,pp:!!l.pp,tried:l.s==='playing'||l.s==='finished',g:game(id).g||[]}}),
+  library:()=>ids(l=>l.own||['playing','finished','stopped'].includes(l.s)).map(id=>{const l=entry(id);return{own:!!l.own,pp:!!l.pp,tried:['playing','finished','stopped'].includes(l.s),g:game(id).g||[]}}),
   wanted:()=>ids(l=>l.s==='want').map(game),
   load:()=>fetchGames(),playing:()=>ids(l=>l.s==='playing').map(game),
   picks:(t,round)=>G?picks(t,round):[],
@@ -180,7 +180,7 @@ document.addEventListener('change',async e=>{if(e.target.dataset?.im)counted();
 
 // ---- one game
 function draw(){const x=game(cur),l=entry(cur),pic=wide(x),trailer=x.v&&/^[\w-]{6,20}$/.test(x.v),v=score(x);
-  const said=['playing','want','finished'].includes(l.s)||l.own||l.i===-1||l.r?'✓ '+[told(l),l.r?window.stars(l.r):''].filter(Boolean).join(' · '):'';
+  const said=['playing','stopped','want','finished'].includes(l.s)||l.own||l.i===-1||l.r?'✓ '+[told(l),l.r?window.stars(l.r):''].filter(Boolean).join(' · '):'';
   $('#gdb').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}${trailer?`<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}" aria-label="Watch trailer">▶</a>`:''}<div${!pic&&trailer?' style="padding-top:150px"':''}><div class="who"><div class="t">${E(x.n)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">By <b>${E(x.dev.join(' and '))}</b></p>`:''}${stars(cur)}</div>${cover(x).replace('po gpo','po')}</div></div>
   ${plusLine(x)}${v==null?'<p class="m">No critic score yet</p>':`<div class="big"><a target="_blank" rel="noopener" href="${E(x.ou&&x.ou.startsWith('https://opencritic.com/')?x.ou:'https://opencritic.com/search?q='+encodeURIComponent(x.n))}"><span class="i">${x.os!=null?svg('ocl'):'★'}</span><span><b>${x.os!=null?'OpenCritic':'Critics, via IGDB'}</b><span class="w">${x.os!=null?'Open its reviews':'Search OpenCritic'}</span></span><span class="v">${v}</span></a></div>`}
   <button class="btn pri yb" id="gsheet">${said||'＋ Rate, played or watchlist'}</button>
@@ -188,7 +188,7 @@ function draw(){const x=game(cur),l=entry(cur),pic=wide(x),trailer=x.v&&/^[\w-]{
   <div class="act"><a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/en-gb/search/'+encodeURIComponent(x.n)}">PlayStation Store</a></div>`;
   if($('#sd').open&&$('#gd').open)gsheet()}
 function gsheet(){const x=game(cur),l=entry(cur),a=window.act;
-  $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('want','Watchlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}<button class="btn wide" data-close>Done</button>`;
+  $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts six">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('stopped','Stopped',l.s==='stopped','data-gs="stopped"')}${a('want','Watchlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
 const played=l=>{if(l.s==='finished'){l.w=Date.now();delete l.q}};
 
@@ -202,7 +202,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(d.gs){change(cur,l=>{l.s=l.s===d.gs?'':d.gs;if(l.s&&l.i===-1)l.i=0;played(l)});GU.tp=null;saveU()}
   else if('gown'in d){change(cur,l=>{l.own=l.own?0:1;l.pp=0});GU.tp=null;saveU()}
   // Rating a game you have not marked yet marks it played
-  else if(d.gr)change(cur,l=>{l.r=l.r===+d.gr?0:+d.gr;if(l.r&&l.s!=='playing'&&l.s!=='finished'){l.s='finished';played(l)}});
+  else if(d.gr)change(cur,l=>{l.r=l.r===+d.gr?0:+d.gr;if(l.r&&!['playing','finished','stopped'].includes(l.s)){l.s='finished';played(l)}});
   else if(d.gf){GU.show=d.gf;shown=40;saveU()}
   else if('gall'in d){shown+=40;results();return}
   else if(t.id==='imgo'){review($('#imtext').value);return}

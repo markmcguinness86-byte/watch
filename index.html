@@ -171,7 +171,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 .play{position:absolute;left:50%;top:78px;margin-left:-28px;width:56px;height:56px;border-radius:50%;background:#000a;border:2px solid #fff;display:grid;place-items:center;text-decoration:none;color:#fff;font-size:20px;padding-left:4px;z-index:1}
 .yb{width:100%;margin-top:10px;min-height:48px;font-weight:700}
 #sd{height:fit-content;max-height:92dvh;background:#232b33}#sd .db{padding:18px 16px calc(18px + env(safe-area-inset-bottom));text-align:center}
-.acts{display:flex;justify-content:space-around;margin:16px 0 8px}.acts button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;min-width:66px;color:var(--ink)}.acts svg{width:34px;height:34px;fill:none;stroke:var(--soft);stroke-width:1.7}
+.acts.six{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;row-gap:16px}.acts{display:flex;justify-content:space-around;margin:16px 0 8px}.acts button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:600;min-width:66px;color:var(--ink)}.acts svg{width:34px;height:34px;fill:none;stroke:var(--soft);stroke-width:1.7}
 .acts button[aria-pressed=true]{color:var(--green)}.acts button[aria-pressed=true] svg{stroke:var(--green)}
 .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;border-top:1px solid var(--line);padding-top:12px}.nums button{height:58px;border-radius:12px;background:var(--card);font-size:20px;font-weight:700;touch-action:manipulation}.nums button[aria-pressed=true]{background:var(--green);color:var(--on)}.nums+.sub{text-align:center}
 .wide{width:100%;margin-top:14px}
@@ -226,7 +226,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 33, 31 December 2026';
+const VERSION='Version 34, 31 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -344,7 +344,7 @@ function seenLine(x,l){if(x.type!=='t')return'';
   const t=l.s==='seen'?'the whole series':bits.join(', plus ');
   return t?`<div class="m"><b>Watched ${t}</b></div>`:''}
 // The newest season of a show you have seen some or all of, if it arrived after you did and you haven't seen it
-function newSeason(x,l){if(!x||!l||x.type!=='t'||!x.ep||tracked(l)||l.i===-1||!hasSeen(x.k,l))return 0;
+function newSeason(x,l){if(!x||!l||x.type!=='t'||!x.ep||tracked(l)||l.s==='stopped'||l.i===-1||!hasSeen(x.k,l))return 0;
   const had=Math.max(0,l.gs||0,...Object.entries(l.p||{}).filter(q=>q[1].length).map(q=>+q[0]),...seasonsRated(l).map(q=>+q[0]),l.s==='seen'?l.a?.e?.[0]??l.x?.sn??x.ep[0]:0);
   // x.rel is the day the latest season started
   const since=l.a?.d||new Date(l.t||Date.now()).toISOString().slice(0,10);
@@ -371,18 +371,18 @@ const fmeta=k=>{const x=byKey[k]||L[k].x||{};return{at:L[k].t||0,mine:rating(L[k
 function listPage(arg,box){const[id,sub]=String(arg).split(':'),P=window.Play;$('#ptitle').textContent=LISTS[id]||'';
   if(id==='owned'||id==='import'){box.innerHTML=P?.owned(id,sub)||'';return}
   const has=f=>Object.keys(L).filter(k=>known(k)&&f(k,L[k]));
-  const films={watchlist:(k,l)=>l.s==='want',watching:(k,l)=>l.s==='watching',films:(k,l)=>k[0]==='m'&&hasSeen(k,l),series:(k,l)=>k[0]==='t'&&hasSeen(k,l),hidden:(k,l)=>l.i===-1}[id];
+  const films={watchlist:(k,l)=>l.s==='want',watching:(k,l)=>l.s==='watching',films:(k,l)=>k[0]==='m'&&hasSeen(k,l),series:(k,l)=>k[0]==='t'&&(hasSeen(k,l)||l.s==='stopped'),hidden:(k,l)=>l.i===-1}[id];
   let head='',keys=films?has(films):[],games=[];
   if(id==='watchlist'){const on=sub==='tv'||sub==='games'?sub:'films',n={films:keys.filter(k=>k[0]==='m').length,tv:keys.filter(k=>k[0]==='t').length,games:(P?.list('want')||[]).length};
     head=chipRow('watchlist',[['films','Films'],['tv','TV'],['games','Games']].map(([v,t])=>[v,n[v]?t+' '+n[v]:t]),on);
     keys=on==='games'?[]:keys.filter(k=>k[0]===(on==='tv'?'t':'m'));if(on==='games')games=P?.list('want')||[]}
-  if(id==='games'){const on=sub||'playing';head=chipRow('games',[['playing','Playing'],['finished','Played']],on);games=P?.list(on)||[]}
+  if(id==='games'){const on=sub||'playing';head=chipRow('games',[['playing','Playing'],['finished','Played'],['stopped','Stopped']],on);games=P?.list(on)||[]}
   if(id==='watching')games=P?.list('playing')||[];
-  if(id==='series'){const on=sub||'seen';head=chipRow('series',[['seen','Watched'],['now','Watching']],on);if(on==='now')keys=has((k,l)=>k[0]==='t'&&l.s==='watching')}
+  if(id==='series'){const on=sub||'seen';head=chipRow('series',[['seen','Watched'],['now','Watching'],['stopped','Stopped']],on);if(on==='stopped')keys=has((k,l)=>k[0]==='t'&&l.s==='stopped');if(on==='now')keys=has((k,l)=>k[0]==='t'&&l.s==='watching')}
   if(id==='hidden'){keys=has(films);games=P?.list('hidden')||[]}
   keys=sorted(keys,U.ls,fmeta);
   const late=keys.filter(k=>k[0]==='t').map(k=>byKey[k]).filter(x=>x&&!x.d&&!x.err);if(late.length)Promise.all(late.map(det)).then(refresh);
-  const line=k=>{const x=kept(k);return row(x,L[k].s==='watching'?nextLine(x):id==='series'?seenLine(x,L[k]):id==='hidden'?sayBtns(k):'')};
+  const line=k=>{const x=kept(k);return row(x,L[k].s==='watching'?nextLine(x):L[k].s==='stopped'?'<div class="m"><b>Stopped watching</b></div>'+seenLine(x,L[k]):id==='series'?seenLine(x,L[k]):id==='hidden'?sayBtns(k):'')};
   if(games.length>1)games=sorted(games,U.ls,x=>({at:P.at(x),mine:P.mine(x),critic:P.score(x),name:x.n,date:x.d}));
   const n=keys.length+games.length,EMPTY={watchlist:`No ${sub==='tv'?'series':sub==='games'?'games':'films'} on your watchlist yet. Open one and add it.`,watching:'Open a series or game and choose Watching or Playing.',films:'Open a film and choose Watched.',series:'Open a series and choose Watched or Watching.',games:'Open a game and choose Playing or Played.',hidden:'Nothing here.'};
   box.innerHTML=head+(n>1?sortPick('lsort',U.ls||'recent'):'')+(n?`<div class="rows">${keys.map(line).join('')}${gameRows(games,id==='hidden'?x=>P.say(x.id):null)}</div>`:`<p class="note">${EMPTY[id]}</p>`)}
@@ -441,7 +441,7 @@ function picks(t,round){const day=today(),recent=ago(120),arrived=ago(14),key=[r
   if(U.tp?.day!==day)U.tp={day,ks:{}};
   const draw=(l,n)=>l.map(x=>[x,Math.pow(luck(day+round+x.k),1/((1+Math.log10(1+x.pop))**2*appeal(x)))]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(a=>a[0]);
   // A series you are already watching is under Carry on, not here
-  const free=x=>x&&mineOn(x)&&fits(x,t)&&!['seen','watching'].includes(L[x.k]?.s)&&L[x.k]?.i!==-1;
+  const free=x=>x&&mineOn(x)&&fits(x,t)&&!['seen','watching','stopped'].includes(L[x.k]?.s)&&L[x.k]?.i!==-1;
   const open=x=>good(x)&&x.rel<=day&&!L[x.k]?.s&&!seasonsRated(L[x.k]).length&&!x.g.some(g=>SKIP.includes(g));
   const listed=x=>L[x.k]?.s==='want';
   // Today's picks stay; only the gaps are filled again
@@ -549,7 +549,7 @@ function useSoon(j){soonList=(j.items||[]).map(a=>({...a,type:'m',mask:0,rel:soo
 const getSoon=()=>latest('soon.json',useSoon,soonList.at).catch(()=>{});
 const away_=d=>{const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);return n<=0?'Today':n===1?'Tomorrow':n<60?`In ${n} days`:`In ${Math.round(n/30.4)} months`};
 // Shows you follow or have seen some of
-const followed=()=>Object.keys(L).filter(k=>{const l=L[k];return k[0]==='t'&&byKey[k]&&l.i!==-1&&(tracked(l)||hasSeen(k,l))}).map(k=>byKey[k]);
+const followed=()=>Object.keys(L).filter(k=>{const l=L[k];return k[0]==='t'&&byKey[k]&&l.i!==-1&&l.s!=='stopped'&&(tracked(l)||hasSeen(k,l))}).map(k=>byKey[k]);
 function dated(){const P=window.Play,day=today(),shows=followed(),late=shows.filter(x=>x.eps===undefined||!x.d&&!x.err);
   if(late.length)Promise.all(late.map(det)).then(refresh);
   const dated=[],out=[],open=[];
@@ -722,7 +722,7 @@ function episodes(x,l,s,ns){const tick=n=>`<button data-ep="${s}:${n}" aria-labe
  return`<div class="eplist">${info.filter(e=>ns.includes(e[0])).map(([n,name,date,text])=>`<div class="epi">${tick(n)}<div><b>${E(name||'Episode '+n)}</b><span>${long(date)}</span><p>${E(text||'No summary available.')}</p></div></div>`).join('')}</div>`}
 function progress(x){if(x.type!=='t')return'';if(!x.d)return x.err?'<p class="m">Episodes need a connection.</p>':'';const l=L[x.k],all=aired(x);if(!all.length)return'';
  const r=upNext(x),open=r?.[0]?.[0]??(r?null:all[0][0]);
- return`<h2>Episodes you’ve watched</h2>${nextLine(x)}<div class="act" style="margin:8px 0"><button class="btn" data-caught>I’ve seen everything released</button></div>${all.map(([s,ns])=>{const c=ns.filter(n=>seenEp(l,s,n)).length;
+ return`<h2>Episodes you’ve watched</h2>${l?.s==='stopped'?'':nextLine(x)}<div class="act" style="margin:8px 0"><button class="btn" data-caught>I’ve seen everything released</button></div>${all.map(([s,ns])=>{const c=ns.filter(n=>seenEp(l,s,n)).length;
  return`<details data-s="${s}" ${s===open?'open':''}><summary>Season ${s}: ${c} of ${ns.length} watched</summary><button class="btn" data-season="${s}">${c===ns.length?'Clear this season':'I’ve seen this whole season'}</button>${seasonLinks(x,s)}${episodes(x,l,s,ns)}</details>`}).join('')}<p class="sub">Tapping an episode also ticks the ones before it in that season. Tap a ticked episode to untick just that one.</p>`}
 function setProgress(change){const x=cur,was=L[x.k];
  if(was?.s!=='watching'){const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(was||{}),s:'watching',t:Date.now(),x:keep,a:base(x)};if(L[k].i===-1)delete L[k].i;U.tp=null}
@@ -751,17 +751,17 @@ function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.titl
  for(const[s,o]of was){const e=box.querySelector(`details[data-s="${s}"]`);if(e)e.open=o}if(same)box.scrollTop=at;
  if($('#sd').open&&!$('#gd').open)sheet(x)}
 // What you have already said, on the button
-const said=l=>{if(!l)return'';const t=[l.s==='seen'?'Watched':l.s==='watching'?'Watching':l.s==='want'?'On your watchlist':'',l.r&&l.s?stars(l.r):'',l.i===-1?'Not for me':''].filter(Boolean).join(' · ');return t?'✓ '+t:''};
-const ICON={seen:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',watching:'<path d="M7 4v16l13-8z"/>',want:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',no:'<circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/>',own:'<path d="M4 7h16v13H4zM8 7V4h8v3"/>'};
+const said=l=>{if(!l)return'';const t=[l.s==='seen'?'Watched':l.s==='watching'?'Watching':l.s==='stopped'?'Stopped watching':l.s==='want'?'On your watchlist':'',l.r&&l.s?stars(l.r):'',l.i===-1?'Not for me':''].filter(Boolean).join(' · ');return t?'✓ '+t:''};
+const ICON={seen:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',watching:'<path d="M7 4v16l13-8z"/>',want:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',stopped:'<circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/>',no:'<circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/>',own:'<path d="M4 7h16v13H4zM8 7V4h8v3"/>'};
 const act=(icon,label,on,attr)=>`<button ${attr} aria-pressed="${!!on}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>${label}</button>`;
 // Ratings are tapped as numbers: every half step is its own button. Stored 1 to 10, shown as 0.5 to 5
 const fiveStars=(r,attr)=>`<div class="nums" role="group" aria-label="Your rating out of 10">${range(1,10).map(v=>`<button data-${attr}="${v}" aria-pressed="${r===v}">${v}</button>`).join('')}</div><p class="sub">${r?`Your rating: <b>${r} out of 10</b>. Tap it again to clear.`:'Your rating out of 10'}</p>`;
 function sheet(x){const l=L[x.k];
-  $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}<button class="btn wide" data-close>Done</button>`;
+  $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"')+act('stopped','Stopped',l?.s==='stopped','data-a="stopped"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
 // Rating something you have not marked yet marks it watched
-function rate(v){const x=cur;if(!['seen','watching'].includes(L[x.k]?.s))mark('seen');const l=L[x.k];l.r=l.r===v?0:v;l.m=Date.now();saveL();draw(x);list();upd(x)}
-function mark(a){const x=cur,l=L[x.k];if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr,sd:l.sd}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:l?.x||keep,a:base(x)};delete L[k].q;if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
+function rate(v){const x=cur;if(!['seen','watching','stopped'].includes(L[x.k]?.s))mark('seen');const l=L[x.k];l.r=l.r===v?0:v;l.m=Date.now();saveL();draw(x);list();upd(x)}
+function mark(a){const x=cur,l=L[x.k];if(a==='stopped'&&l?.s===a&&ticked(l))a='watching';if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr,sd:l.sd}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:l?.x||keep,a:base(x)};delete L[k].q;if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
 function upd(x){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
 // The games script uses these too
 Object.assign(window,{stars,act,fiveStars});
@@ -938,4 +938,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=30"></script></body></html>
+<script src="games.js?v=34"></script></body></html>
