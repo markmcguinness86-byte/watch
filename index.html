@@ -141,6 +141,7 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 .fbtns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}.fbtns button{background:var(--card);border-radius:11px;padding:8px 2px;font-size:12px;font-weight:700;min-height:56px}.fbtns i{display:block;font-style:normal;font-size:19px;line-height:22px}.fbtns [data-fl=seen] i,.fbtns [data-fl=want] i{color:var(--green)}.fbtns [data-fl=no] i{color:var(--or)}
 .fupto{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}.fupto label{font-size:13px;color:var(--soft)}.fupto select{display:block;margin-top:4px}.frate .link{margin-top:6px}
 .frate .btn:disabled{opacity:.45}
+.fbtns.five{grid-template-columns:repeat(5,1fr)}
 .fsyn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;width:100%;margin-top:8px;padding:0;font-size:14px;line-height:19px;color:var(--soft);text-align:center}.fsyn[hidden]{display:none}.fsyn.all{-webkit-line-clamp:unset}
 .frate{text-align:center}.frate>.po{width:130px;margin:0 auto 10px;display:grid}
 /* the Letterboxd-style look: dark slate, posters, quiet headings */
@@ -226,7 +227,7 @@ nav button[aria-current=page]{background:none;color:var(--ink)}nav button{positi
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 34, 31 December 2026';
+const VERSION='Version 35, 31 December 2026';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -767,8 +768,8 @@ function upd(x){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forE
 Object.assign(window,{stars,act,fiveStars});
 
 /* Quick sort: flick through titles you haven't said anything about. Right for the watchlist, up for seen, left for not for me, down to skip */
-let fType='all',fRate=null,fAsk=null,fAt=null,fPick=0,fLog=[],fDone=0,fPop={},fDrag=null;
-const FDIR={want:['Watchlist','translate(130%,0) rotate(14deg)'],seen:['Watched','translate(0,-120%)'],no:['Not for me','translate(-130%,0) rotate(-14deg)'],skip:['Skip','translate(0,120%)']};
+let fType='all',fRate=null,fAsk=null,fAt=null,fPick=0,fStop=false,fLog=[],fDone=0,fPop={},fDrag=null;
+const FDIR={want:['Watchlist','translate(130%,0) rotate(14deg)'],seen:['Watched','translate(0,-120%)'],no:['Not for me','translate(-130%,0) rotate(-14deg)'],skip:['Skip','translate(0,120%)'],stop:['Stopped','scale(.6)']};
 // A skip is kept with the list itself, so it is backed up and holds on every device
 function oldSkips(){if(!U.skip?.length)return;
   // Stamped as old as can be, so that any real answer given elsewhere wins
@@ -800,7 +801,7 @@ function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</
   const i=fInfo(c);
   box.innerHTML=`${chips}<div class="deck">${behind?`<div class="fc back" aria-hidden="true">${fPic(behind)}</div>`:''}<div class="fc" id="fc">${fPic(c)}<b class="stamp" id="fstamp"></b></div></div>
   <div class="finfo"><button class="open t" ${c.g?`data-gk="${c.g.id}"`:`data-k="${c.k}"`}>${E(i.name)}</button><div class="m">${E(i.line.filter(Boolean).join(' · '))}</div>${i.score}</div><button class="fsyn" id="fsyn" data-fsyn hidden></button>
-  <div class="fbtns">${[['no','✕','Not for me'],['skip','↓','Skip'],['seen','✓',c.g?'Played':'Watched'],['want','＋','Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div>${under}`;fSyn(c,behind)}
+  <div class="fbtns ${c.g||c.x.type==='t'?'five':''}">${[['no','✕','Not for me'],['skip','↓','Skip'],...(c.g||c.x.type==='t'?[['stop','■','Stopped']]:[]),['seen','✓',c.g?'Played':'Watched'],['want','＋','Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div>${under}`;fSyn(c,behind)}
 // The text arrives after the card, so fill it in place rather than redraw under a swipe
 function fSyn(c,next){const put=()=>{const el=$('#fsyn'),t=c.g?c.g.sum:c.x.d?.[0];if(el&&fCard===c&&t){el.textContent=t;el.hidden=false}};
   put();if(!c.g&&!c.x.d)det(c.x).then(put);if(next&&!next.g&&!next.x.d)det(next.x)}
@@ -810,10 +811,10 @@ function fHow(c){const x=c.x,l=aired(x),loading=!x.d&&!x.err;
   let how=loading?'<p class="note">Loading the seasons</p>':'<p class="note">The seasons need a connection.</p>';
   if(l.length){const[s,ns]=l.find(q=>q[0]===fAt?.s)||l[0],e=ns.includes(fAt?.e)?fAt.e:ns.at(-1);fAt={s,e};
     const pick=(id,label,list,on)=>`<label>${label}<select class="fld" id="${id}">${list.map(v=>`<option ${v===on?'selected':''}>${v}</option>`).join('')}</select></label>`;
-    how=`<p class="sub">Or only up to here</p><div class="fupto">${pick('fs','Season',l.map(q=>q[0]),s)}${pick('fe','Episode',ns,e)}</div><button class="btn wide" data-fh="upto">I’ve watched up to here</button>`}
-  return`<div class="frate">${fPic(c)}<div class="t">${E(x.title)}</div><p class="m">How much have you watched?</p><button class="btn pri wide" data-fh="all">All of it</button>${how}<button class="link" data-fh="cancel">Cancel</button></div>`}
+    how=`${fStop?'':'<p class="sub">Or only up to here</p>'}<div class="fupto">${pick('fs','Season',l.map(q=>q[0]),s)}${pick('fe','Episode',ns,e)}</div><button class="btn wide" data-fh="upto">${fStop?'I stopped here':'I’ve watched up to here'}</button>`}
+  return`<div class="frate">${fPic(c)}<div class="t">${E(x.title)}</div><p class="m">${fStop?'Where did you stop?':'How much have you watched?'}</p>${fStop?`${how}<button class="btn wide" data-fh="all">Not sure, just stopped</button>`:`<button class="btn pri wide" data-fh="all">All of it</button>${how}`}<button class="link" data-fh="cancel">Cancel</button></div>`}
 function fHave(how){const c=fAsk;if(!c)return;fAsk=null;
-  if(how!=='cancel'){fMark(c,'seen',how==='upto'?fAt:null);fDone++;fRate=c;fPick=0}
+  if(how!=='cancel'){fMark(c,fStop?'stop':'seen',how==='upto'?fAt:null);fDone++;fRate=c;fPick=0}
   fAt=null;alerts();refresh()}
 document.addEventListener('change',e=>{const id=e.target.id;if(id!=='fs'&&id!=='fe'||!fAsk)return;
   fAt=id==='fs'?{s:+e.target.value}:{...fAt,e:+e.target.value};refresh()});
@@ -825,13 +826,15 @@ function fMark(c,a,upto){const now=Date.now();
   const {k,d,err,mask,g,buy,nt,no,ep,eps,...keep}=c.x;
   // q marks something flicked through: it was seen at some time, not today, so it stays out of the diary
   const n={s:'',...was,t:was?.t||now,m:now,x:was?.x||keep};
-  if(a==='no')n.i=-1;else{n.s=a;delete n.i;if(a==='seen')n.q=1;else n.a=base(c.x)}
+  if(a==='no')n.i=-1;else{n.s=a==='stop'?'stopped':a;delete n.i;if(a==='seen')n.q=1;else n.a=base(c.x)}
   // Part of the way through a series: tick those episodes and follow it from here
-  if(a==='seen'&&upto){n.s='watching';delete n.q;n.a=base(c.x);n.p=Object.fromEntries(aired(c.x).filter(([s])=>s<=upto.s).map(([s,ns])=>[s,s<upto.s?[...ns]:ns.filter(v=>v<=upto.e)]))}
+  if(upto){if(a==='seen')n.s='watching';delete n.q;n.a=base(c.x);n.p=Object.fromEntries(aired(c.x).filter(([s])=>s<=upto.s).map(([s,ns])=>[s,s<upto.s?[...ns]:ns.filter(v=>v<=upto.e)]))}
   L[c.k]=n;U.tp=null;saveL();fLog.push({c,a,was})}
+// The word stamped on a card as you flick it
+const fWord=a=>a==='seen'&&fCard?.g?'Played':FDIR[a][0];
 function fAct(a){const c=fCard;if(!c||fRate||fAsk)return;const card=$('#fc');if(!card||card.dataset.gone)return;card.dataset.gone=1;
-  $('#fstamp').textContent=FDIR[a][0];$('#fstamp').style.opacity=1;card.style.transition='transform .22s ease-in,opacity .22s';card.style.transform=FDIR[a][1];card.style.opacity=0;
-  setTimeout(()=>{if(a==='seen'&&c.x?.type==='t'){fAsk=c;fAt=null}else{fMark(c,a);fDone++;if(a==='seen'){fRate=c;fPick=0}}alerts();if(here().id==='flick')refresh()},200)}
+  $('#fstamp').textContent=fWord(a);$('#fstamp').style.opacity=1;card.style.transition='transform .22s ease-in,opacity .22s';card.style.transform=FDIR[a][1];card.style.opacity=0;
+  setTimeout(()=>{if((a==='seen'||a==='stop')&&c.x?.type==='t'){fAsk=c;fAt=null;fStop=a==='stop'}else{fMark(c,a);fDone++;if(a==='seen'||a==='stop'){fRate=c;fPick=0}}alerts();if(here().id==='flick')refresh()},200)}
 function fStar(v){fPick=fPick===v?0:v;refresh()}
 function fRating(v){const c=fRate;if(!c)return;fRate=null;
   if(v){if(c.g)window.Play.rate(c.g.id,v);else{const l=L[c.k];l.r=v;l.m=Date.now();saveL()}}refresh()}
@@ -843,7 +846,7 @@ function fUndo(){const q=fLog.pop();if(!q)return;fRate=null;fAsk=null;fDone=Math
 addEventListener('pointerdown',e=>{const c=e.target.closest?.('#fc');if(!c||c.dataset.gone)return;fDrag={c,x:e.clientX,y:e.clientY,id:e.pointerId};c.setPointerCapture(e.pointerId);c.style.transition='none'});
 const fWhich=(dx,dy)=>Math.max(Math.abs(dx),Math.abs(dy))<70?'':Math.abs(dx)>Math.abs(dy)?dx>0?'want':'no':dy<0?'seen':'skip';
 addEventListener('pointermove',e=>{if(!fDrag||e.pointerId!==fDrag.id)return;const dx=e.clientX-fDrag.x,dy=e.clientY-fDrag.y,a=fWhich(dx,dy),s=$('#fstamp');
-  fDrag.c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;s.textContent=a?FDIR[a][0]:'';s.style.opacity=a?1:0;s.dataset.a=a});
+  fDrag.c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;s.textContent=a?fWord(a):'';s.style.opacity=a?1:0;s.dataset.a=a});
 const fEnd=e=>{if(!fDrag||e.pointerId!==fDrag.id)return;const{c,x,y}=fDrag,a=e.type==='pointerup'?fWhich(e.clientX-x,e.clientY-y):'';fDrag=null;
   if(a)fAct(a);else{c.style.transition='transform .18s';c.style.transform='';$('#fstamp').style.opacity=0}};
 addEventListener('pointerup',fEnd);addEventListener('pointercancel',fEnd);
@@ -938,4 +941,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=34"></script></body></html>
+<script src="games.js?v=35"></script></body></html>

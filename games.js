@@ -92,7 +92,7 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
   deck:()=>{if(!G)return[];if(!deck_||deck_.of!==G)deck_={of:G,l:G.items.filter(x=>x.c&&x.d&&x.d<=today()).sort((a,b)=>b.pop-a.pop)};
     return deck_.l.filter(x=>{const e=entry(x.id);return!e.s&&!e.i&&!e.r&&!e.sk})},
   flick:(x,a)=>{if(a==='skip'){change(x.id,l=>{l.sk=1});return()=>change(x.id,l=>{l.sk=0})}
-    const was=GL[x.id];change(x.id,l=>{if(a==='no')l.i=-1;else{l.s=a==='seen'?'finished':'want';l.i=0;if(a==='seen')l.q=1}});GU.tp=null;saveU();
+    const was=GL[x.id];change(x.id,l=>{if(a==='no')l.i=-1;else{l.s=a==='seen'?'finished':a==='stop'?'stopped':'want';l.i=0;if(a==='seen')l.q=1}});GU.tp=null;saveU();
     return()=>{change(x.id,l=>{Object.assign(l,{s:'',i:0,r:0,q:0},was&&{s:was.s,i:was.i,r:was.r,q:was.q})});GU.tp=null;saveU()}},
   rate:(id,v)=>change(id,l=>{l.r=v}),
   undo:()=>undo?`<p class="note">Hidden: ${E(undo.n)}. <button class="link" data-gundo>Undo</button></p>`:'',
