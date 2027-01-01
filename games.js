@@ -64,15 +64,18 @@ function picks(t,round){const day=today(),key=[round,t].join(),T=taste();
   const ks=list.map(x=>x.id);if(GU.tp.ks[key]?.join()!==ks.join()){GU.tp.ks[key]=ks;saveU()}
   return list.map(x=>{const l=entry(x.id);return[x,l.s==='want'?'On your playlist':l.own?(l.pp?'In your PS Plus library':'You own it'):T.because(x.id)||(justAdded(x)?'New on PS Plus':'')]})}
 const status=()=>G?'':loading===404?'PS5 games appear here once the game keys are added in your GitHub repository and the update has run.':loading==='bad'?'The games could not load. Check your connection, then tap Up Next again.':'Loading games';
-const rank=(x,q)=>{q=tidy(q);const n=tidy(x.n),bare=t=>t.replace(/^(the|an?) /,'');return Math.min(...[n,bare(n)].flatMap(n=>[q,bare(q)].map(q=>n===q?0:n.startsWith(q+' ')?1:n.startsWith(q)?2:(' '+n+' ').includes(' '+q+' ')?3:n.includes(q)?4:9)))};
+const rank=(x,q)=>titleMatch(tidy(x.n),tidy(q));
+const guess=q=>!G.items.some(x=>rank(x,q)<9);
 const scoreLine_=x=>{const v=mini(x);return v?`<span class="sl">${v}</span>`:''};
 const tile=(x,cap)=>`<button class="tile" data-gk="${x.id}" aria-label="${E(x.n)}">${cover(x).replace('po gpo','po')}${scoreLine_(x)}${cap?`<small>${cap}</small>`:''}</button>`;
 let deck_=null;
 window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
-  listed:q=>{const n=tidy(q);return ids(l=>l.s||l.own||l.i||l.r).map(game).filter(x=>tidy(x.n).includes(n)).sort((a,b)=>rank(a,q)-rank(b,q))},
-  search:q=>G&&tidy(q)?G.items.filter(x=>rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop):[],
+  listed:q=>{const n=tidy(q);return ids(l=>l.s||l.own||l.i||l.r).map(game).filter(x=>rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q))},
+  guessed:q=>!!G&&!!tidy(q)&&guess(q),
+  search:q=>{if(!G||!tidy(q))return[];const f=guess(q)?loose(tidy(q)):null;return G.items.filter(x=>f?f(tidy(x.n)):rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop)},
   rated:()=>ids(l=>l.r).map(id=>{const x=game(id);return{n:x.n,g:x,kind:'Game',open:`data-gk="${id}"`,r:entry(id).r,c:score(x)??null}}),
-  diary:()=>ids(l=>l.s==='finished'&&!l.q).map(id=>{const l=entry(id),x=game(id);return{g:x,open:`data-gk="${id}"`,at:l.w||l.m,n:x.n,r:l.r}}),
+  diary:()=>ids(l=>l.s==='finished'||l.rw).flatMap(id=>{const l=entry(id),x=game(id),a={g:x,open:`data-gk="${id}"`,n:x.n,r:l.r,note:l.note};return[...(l.s==='finished'&&!l.q?[{...a,at:l.w||l.m}]:[]),...(l.rw||[]).map(at=>({...a,at,again:true}))]}),
+  edit:editGame,wide,owns:id=>!!entry(id).own,
   list:s=>ids(s==='hidden'?l=>l.i===-1:l=>l.s===s).map(game),at:x=>entry(x.id).m||0,mine:x=>entry(x.id).r||0,
   played:()=>ids(l=>l.s==='finished').length,
   ownedCount:()=>ids(l=>l.own).length,
@@ -104,7 +107,7 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
 const SHOW=[['all','All'],['good','Well reviewed'],['plus','On PS Plus'],['soon','Coming soon']];
 const tidy=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function found(){const q=tidy($('#gq')?.value||'');
-  if(q){const rank=x=>{const n=tidy(x.n);return n===q?0:n.startsWith(q)?1:n.includes(q)?2:9};return G.items.filter(x=>rank(x)<9).sort((a,b)=>rank(a)-rank(b)||b.pop-a.pop)}
+  if(q){const f=guess(q)?loose(q):null;return G.items.filter(x=>f?f(tidy(x.n)):rank(x,q)<9).sort((a,b)=>rank(a,q)-rank(b,q)||b.pop-a.pop)}
   if(GU.show==='soon')return G.items.filter(x=>x.d>today()).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.pop-a.pop);
   if(GU.show==='plus')return G.items.filter(x=>x.plus).sort((a,b)=>(b.pa||'').localeCompare(a.pa||'')||(score(b)??-1)-(score(a)??-1)||b.pop-a.pop);
   return G.items.filter(x=>x.d&&x.d<=today()&&!x.ps4&&(GU.show!=='good'||good(x))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:b.pop-a.pop)}
@@ -183,17 +186,19 @@ document.addEventListener('change',async e=>{if(e.target.dataset?.im)counted();
 // ---- one game
 function draw(){const x=game(cur),l=entry(cur),pic=wide(x),trailer=x.v&&/^[\w-]{6,20}$/.test(x.v),v=score(x);
   const said=['playing','stopped','want','finished'].includes(l.s)||l.own||l.i===-1||l.r?'✓ '+[told(l),l.r?window.stars(l.r):''].filter(Boolean).join(' · '):'';
+  $('#gd .dh h2').textContent=x.n;if($('#gdb').dataset.g!==String(x.id)){$('#gdb').dataset.g=x.id;$('#gd').classList.remove('scrolled')}
   $('#gdb').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}${trailer?`<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${x.v}" aria-label="Watch trailer">▶</a>`:''}<div${!pic&&trailer?' style="padding-top:150px"':''}><div class="who"><div class="t">${E(x.n)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.join(', '))}</p>`:''}${x.dev?.length?`<p class="m">By <b>${E(x.dev.join(' and '))}</b></p>`:''}${stars(cur)}</div>${cover(x).replace('po gpo','po')}</div></div>
   ${plusLine(x)}${v==null?'<p class="m">No critic score yet</p>':`<div class="big"><a target="_blank" rel="noopener" href="${E(x.ou&&x.ou.startsWith('https://opencritic.com/')?x.ou:'https://opencritic.com/search?q='+encodeURIComponent(x.n))}"><span class="i">${x.os!=null?svg('ocl'):'★'}</span><span><b>${x.os!=null?'OpenCritic':'Critics, via IGDB'}</b><span class="w">${x.os!=null?'Open its reviews':'Search OpenCritic'}</span></span><span class="v">${v}</span></a></div>`}
-  <button class="btn pri yb" id="gsheet">${said||'＋ Rate, played or playlist'}</button>
+  <button class="btn pri yb" id="gsheet">${said||'＋ Rate, played or playlist'}</button>${l.note?`<p class="unote">${E(l.note)}</p>`:''}
   ${['want','playing'].includes(l.s)?'<button class="btn wide" data-gs="stopped">Drop this game</button>':''}
   ${x.sum?`<p>${E(x.sum)}</p>`:''}
   <div class="act"><a class="btn" target="_blank" rel="noopener" href="${x.pu&&x.pu.startsWith('https://store.playstation.com/')?E(x.pu):'https://store.playstation.com/en-gb/search/'+encodeURIComponent(x.n)}">PlayStation Store</a></div>`;
-  if($('#sd').open&&$('#gd').open)gsheet()}
+  if($('#sd').open&&$('#gd').open&&!window.noting)gsheet()}
 function gsheet(){const x=game(cur),l=entry(cur),a=window.act;
-  $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts six">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('stopped','Stopped',l.s==='stopped','data-gs="stopped"')}${a('want','Playlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}<button class="btn wide" data-close>Done</button>`;
+  $('#sbody').innerHTML=`<div class="t">${E(x.n)}</div>${scoreLine_(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts six">${a('seen','Played',l.s==='finished','data-gs="finished"')}${a('watching','Playing',l.s==='playing','data-gs="playing"')}${a('stopped','Stopped',l.s==='stopped','data-gs="stopped"')}${a('want','Playlist',l.s==='want','data-gs="want"')}${a('own',l.own&&l.pp?'PS Plus':'I own it',l.own,'data-gown')}${a('no','Not for me',l.i===-1,`data-gi="${x.id}:-1"`)}</div>${window.fiveStars(l.r||0,'gr')}${window.whenBox(l,l.s==='finished',true)}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
 const played=l=>{if(l.s==='finished'){l.w=Date.now();delete l.q}};
+function editGame(f){change(cur,f);GU.tp=null;saveU();draw();window.refresh?.()}
 
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,dlg=$('#gd');
   if(d.gk){cur=d.gk;draw();dlg.showModal();$('#gdb').scrollTop=0;return}
