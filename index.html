@@ -248,7 +248,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
 <section id="vyou" hidden><h1>You</h1><input class="fld" id="yq" type="search" placeholder="Search your things" aria-label="Search your lists, ratings and games" autocomplete="off"><div id="ybody"></div></section>
 <section id="vton" hidden><div class="ph"><button class="bk" data-back aria-label="Back">‹</button><h1>Tonight</h1><select class="fld" id="ulen" aria-label="How long have you got?"></select></div>
  <div class="chips" id="utype" role="group" aria-label="What to show"></div><div id="ubody"></div></section>
-<section id="vpg" hidden><div class="ph"><button class="bk" data-back aria-label="Back">‹</button><h1 id="ptitle"></h1></div><div id="pbody"></div></section>
+<section id="vpg" hidden><div class="ph"><button class="bk" data-back aria-label="Back">‹</button><h1 id="ptitle"></h1><button class="btn" id="fprev" data-fundo hidden>↶ Previous</button></div><div id="pbody"></div></section>
 <section id="vnew" hidden><div class="ph"><button class="bk" data-back aria-label="Back">‹</button><h1>Browse</h1></div>
  <div id="mark"></div><div id="newbar"></div><div id="tools">
  <div class="top1"><input class="fld" id="q" type="search" placeholder="Search titles" aria-label="Search titles" autocomplete="off"><button class="btn" id="fbtn">Filters</button></div>
@@ -275,7 +275,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 45, 1 January 2027';
+const VERSION='Version 46, 1 January 2027';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -1014,7 +1014,7 @@ Object.assign(window,{stars,act,fiveStars});
 for(const[d,b]of[['#td','tbody'],['#gd','gdb']])document.addEventListener('scroll',e=>{if(e.target.id===b)$(d).classList.toggle('scrolled',e.target.scrollTop>200)},true);
 
 /* Quick sort: flick through titles you haven't said anything about. Right for the watchlist, up for seen, left for not for me, down to skip */
-let fType='all',fRate=null,fAsk=null,fAt=null,fPick=0,fStop=false,fLog=[],fDone=0,fPop={},fDrag=null;
+let fType='all',fRate=null,fAsk=null,fAt=null,fPick=0,fStop=false,fLog=[],fBack=null,fDone=0,fPop={},fDrag=null;
 const FDIR={want:['Watchlist','translate(130%,0) rotate(14deg)'],seen:['Watched','translate(0,-120%)'],no:['Not for me','translate(-130%,0) rotate(-14deg)'],skip:['Skip','translate(0,120%)'],stop:['Stopped','scale(.6)']};
 // A skip is kept with the list itself, so it is backed up and holds on every device
 function oldSkips(){if(!U.skip?.length)return;
@@ -1039,10 +1039,13 @@ function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</
   // Data arriving in the background must not pull the card out from under your finger
   if(fDrag)return;
   const chips=`<div class="chips fchips">${[['all','All'],['m','Films'],['t','TV'],['g','Games']].map(([v,n])=>`<button data-ft="${v}" aria-pressed="${fType===v}">${n}</button>`).join('')}</div>`;
-  const under=`<p class="sub fsub">${fDone?`${fDone} sorted. <button class="link" data-fundo>Undo</button>`:'Flick the poster: right for your watchlist or playlist, up if you’ve seen or played it, left if it’s not for you, down to skip.'}</p>`;
+  const under=`<p class="sub fsub">${fDone?`${fDone} sorted. Tap Previous at the top to change the last one.`:'Flick the poster: right for your watchlist or playlist, up if you’ve seen or played it, left if it’s not for you, down to skip.'}</p>`;
   if(fRate){const i=fInfo(fRate);box.innerHTML=`${chips}<div class="frate">${fPic(fRate)}<div class="t">${E(i.name)}</div><p class="m">How was it?</p>${fiveStars(fPick,'fr')}<button class="btn pri wide" data-fok ${fPick?'':'disabled'}>${fPick?'Confirm rating':'Pick a rating to confirm'}</button><button class="btn wide" data-fnone>No rating</button></div>${under}`;return}
   if(fAsk){box.innerHTML=chips+fHow(fAsk)+under;return}
-  const[c,behind]=fDeck();fCard=c||null;
+  let[c,behind]=fDeck();
+  // The one you went back to is shown first, whatever tab or order you are in now
+  if(fBack){if(fBack.k!==c?.k)behind=c;c=fBack}
+  fCard=c||null;
   if(!c){box.innerHTML=chips+`<p class="note">${fType==='g'&&window.Play?.status()||'You’ve been through everything here.'}</p>`+under;return}
   const i=fInfo(c);
   box.innerHTML=`${chips}<div class="deck">${behind?`<div class="fc back" aria-hidden="true">${fPic(behind)}</div>`:''}<div class="fc" id="fc">${fPic(c)}<b class="stamp" id="fstamp"></b></div></div>
@@ -1079,13 +1082,16 @@ function fMark(c,a,upto){const now=Date.now();
   L[c.k]=n;U.tp=null;saveL();fLog.push({c,a,was})}
 // The word stamped on a card as you flick it
 const fWord=a=>fCard?.g&&(a==='seen'?'Played':a==='want'&&'Playlist')||FDIR[a][0];
-function fAct(a){const c=fCard;if(!c||fRate||fAsk)return;const card=$('#fc');if(!card||card.dataset.gone)return;card.dataset.gone=1;
+function fAct(a){const c=fCard;if(!c||fRate||fAsk)return;const card=$('#fc');if(!card||card.dataset.gone)return;card.dataset.gone=1;fBack=null;
   $('#fstamp').textContent=fWord(a);$('#fstamp').style.opacity=1;card.style.transition='transform .22s ease-in,opacity .22s';card.style.transform=FDIR[a][1];card.style.opacity=0;
   setTimeout(()=>{if((a==='seen'||a==='stop')&&c.x?.type==='t'){fAsk=c;fAt=null;fStop=a==='stop'}else{fMark(c,a);fDone++;if(a==='seen'||a==='stop'){fRate=c;fPick=0}}alerts();if(here().id==='flick')refresh()},200)}
 function fStar(v){fPick=fPick===v?0:v;refresh()}
 function fRating(v){const c=fRate;if(!c)return;fRate=null;
   if(v){if(c.g)window.Play.rate(c.g.id,v);else{const l=L[c.k];l.r=v;l.m=Date.now();saveL()}}refresh()}
-function fUndo(){const q=fLog.pop();if(!q)return;fRate=null;fAsk=null;fDone=Math.max(0,fDone-1);const{c,a,was,undo}=q;
+function fUndo(){
+  // Still being asked how much you watched: nothing is saved yet, so just return to that card
+  if(fAsk){fBack=fAsk;fAsk=null;fAt=null;refresh();return}
+  const q=fLog.pop();if(!q)return;fRate=null;fDone=Math.max(0,fDone-1);const{c,a,was,undo}=q;fBack=c;
   if(undo)undo();
   // An emptied entry is kept, so that syncing does not bring the answer back
   else{L[c.k]=was?{...was,m:Date.now()}:{s:'',t:Date.now(),m:Date.now(),x:L[c.k].x};U.tp=null;saveL()}
@@ -1109,8 +1115,9 @@ function show(){const p=here(),sec=SEC[p.id]||'vpg';document.querySelectorAll('m
   document.querySelectorAll('[data-tab]').forEach(b=>b.parentNode.id==='tabs'&&(b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')));
   if(sec==='vpg'){$('#ptitle').textContent=TITLE[p.id]||'';if(show.last!==p)$('#pbody').innerHTML=''}show.last=p;refresh()}
 function refresh(){const p=here(),box=$('#pbody'),P=window.Play;
-  ({home,search:searchPage,you,tonight:upnext,stats:record,soon:()=>coming(box),cinema:()=>cinema(box),diary:()=>diary(box),recs:()=>recs(box),flick:()=>flick(box),favs:()=>favs(box),critics:()=>critics(box),list:()=>listPage(p.arg,box),games:()=>P?.page(p.arg,box),new:()=>{if(D&&isNew()&&newData()!==newFrom)browse()}})[p.id]?.()}
-function enter(){const p=here();if(p.id==='new'){setPreset(p.arg);$('#q').value='';segs();if(D)browse();if(p.arg==='new'){getSoon();window.Play?.load()}}else{unPreset();if(p.id==='games'||p.id==='list'||p.id==='flick'||p.id==='recs')window.Play?.load();if(p.id==='flick'){fRate=null;fAsk=null;fDrag=null}}show();scrollTo(0,p.y||0)}
+  ({home,search:searchPage,you,tonight:upnext,stats:record,soon:()=>coming(box),cinema:()=>cinema(box),diary:()=>diary(box),recs:()=>recs(box),flick:()=>flick(box),favs:()=>favs(box),critics:()=>critics(box),list:()=>listPage(p.arg,box),games:()=>P?.page(p.arg,box),new:()=>{if(D&&isNew()&&newData()!==newFrom)browse()}})[p.id]?.()
+  $('#fprev').hidden=!(p.id==='flick'&&(fAsk||fLog.length))}
+function enter(){const p=here();if(p.id==='new'){setPreset(p.arg);$('#q').value='';segs();if(D)browse();if(p.arg==='new'){getSoon();window.Play?.load()}}else{unPreset();if(p.id==='games'||p.id==='list'||p.id==='flick'||p.id==='recs')window.Play?.load();if(p.id==='flick'){fRate=null;fAsk=null;fBack=null;fDrag=null}}show();scrollTo(0,p.y||0)}
 function go(id,arg){const p=here();
   // A switch within a list replaces it, so that Back leaves the list
   if(p.id===id&&id==='list'&&String(arg).split(':')[0]===String(p.arg).split(':')[0]){p.arg=arg;refresh();return}
@@ -1129,7 +1136,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t){
  if(d.say){const[k,v]=d.say.split(':');say(k,+v)}else if(t.id==='undo'){const u=undo;undo=null;L[u.k]={...(u.was||{s:'',t:L[u.k].t,x:L[u.k].x}),m:Date.now()};
     // and today's picks go back to how they were
     U.tp=u.tp;saveU();saveL();list();const b=byKey[u.k]||soonBy[u.k];if(b)upd(b)}
-  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.fseason){fAt={s:+d.fseason};refresh()}else if(d.ft){fType=d.ft;fRate=null;fAsk=null;refresh()}else if(d.fr)fStar(+d.fr);else if('fnone'in d)fRating(0);else if('fsyn'in d)t.classList.toggle('all');else if('fok'in d)fPick&&fRating(fPick);else if('fundo'in d)fUndo();
+  else if(d.ics){calendar(d.ics)}else if(d.st){soonTab=d.st;soonMax=8;refresh()}else if(t.id==='soonmore'){soonMax+=12;refresh()}else if(t.id==='sheet'){sheet(cur)}else if(d.star){rate(+d.star)}else if(d.preset)preset(d.preset);else if(d.fl)fAct(d.fl);else if(d.fh)fHave(d.fh);else if(d.fseason){fAt={s:+d.fseason};refresh()}else if(d.ft){fType=d.ft;fRate=null;fAsk=null;fBack=null;refresh()}else if(d.fr)fStar(+d.fr);else if('fnone'in d)fRating(0);else if('fsyn'in d)t.classList.toggle('all');else if('fok'in d)fPick&&fRating(fPick);else if('fundo'in d)fUndo();
   else if(d.ut){undo=null;U.ut=d.ut;turn=0;saveU();upnext()}  else if(t.id==='uall'){umax+=20;refresh()}
   else if(t.id==='umore'){undo=null;turn+=!U.ut||U.ut==='all'?1:5;upnext();scrollTo(0,0)}
   else if(d.k)detail(d.k);else if(d.blank){U.blank=+d.blank;saveU();browse()}
