@@ -264,7 +264,7 @@ nav{border-top:1px solid var(--line)}nav button[aria-current=page]{color:var(--g
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 42, 31 December 2026';
+const VERSION='Version 43, 1 January 2027';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -562,9 +562,6 @@ function home(){const P=window.Play,box=$('#hbody');
   const watching=Object.keys(L).filter(k=>L[k].s==='watching'&&byKey[k]).sort((a,b)=>stamp(L[b])-stamp(L[a])).map(k=>byKey[k]);
   const late=watching.filter(x=>!x.d&&!x.err);if(late.length)Promise.all(late.map(det)).then(refresh);
   const carry=[...watching.filter(x=>{const r=upNext(x);return!r||r.length}).map(x=>{const r=upNext(x);return tile(x,r?`S${r[0][0]} · E${r[0][1]}`:'Watching')}),...(P?.playing()||[]).map(x=>P.tile(x,'Playing'))];
-  const round=Math.floor(turn/5),films=picks('film',round),series=picks('ep',round),games=P?.picks('any',round)||[];
-  const tonight=[...films.slice(0,1).map(([x])=>tile(x,x.len?mins(x.len):'Film')),...series.slice(0,1).map(([x])=>tile(x,'Series')),...games.slice(0,1).map(([x])=>P.tile(x,'Game'))];
-  for(const[x]of films.slice(1))if(tonight.length<per())tonight.push(tile(x,x.len?mins(x.len):'Film'));
   const coming=dated().dated.slice(0,per()).map(a=>a.x?tile(a.x,shortDay(a.d),a.open):P.tile(a.g,shortDay(a.d)));
   const fresh=items.filter(x=>mineOn(x)&&good(x)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&x.add).sort((a,b)=>b.add.localeCompare(a.add)||b.pop-a.pop);
   const newest=(fresh.length?fresh:items.filter(x=>mineOn(x)&&good(x)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&x.rel<=today()).sort((a,b)=>b.rel.localeCompare(a.rel))).slice(0,per()).map(x=>tile(x,''));
@@ -575,7 +572,6 @@ function home(){const P=window.Play,box=$('#hbody');
   box.innerHTML=`${n?`<button class="line" data-tab="you">New for you on your list<span>${n} ›</span></button>`:''}
   ${rowOf('Carry on',carry,'list','watching','Mark a series as Watching or a game as Playing and it appears here.')}
   ${rowOf('Recommended for you',forYou.map(a=>a[2]),forYou.length?'recs':'','',NOREC)}
-  ${rowOf('Tonight',tonight,'tonight','','Nothing fits just now.')}
   ${rowOf('Coming up',coming,'soon','','New episodes, game releases and cinema films you follow appear here with their dates.')}
   ${rowOf('New on your services',newest,'new','added','Nothing new just now.')}`}
 
@@ -1063,4 +1059,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=42"></script></body></html>
+<script src="games.js?v=43"></script></body></html>
