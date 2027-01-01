@@ -85,6 +85,38 @@ for (let n = 0; MK && n < items.length; n += 100) {
     await sleep(700);
   } catch { console.log('::warning::No cinema scores this time (MDBList did not answer)'); break; }
 }
+// Series with a new season, or a first one, starting in the next four months
+let tv = [];
+try {
+  const shows = new Set();
+  for (let page = 1; page <= 15; page++) {
+    const j = await tmdb('/discover/tv', { language: 'en-GB', 'air_date.gte': shift(1), 'air_date.lte': shift(120), with_original_language: 'en|it', without_genres: '10763,10764,10766,10767', include_adult: 'false', sort_by: 'popularity.desc', page });
+    for (const x of j?.results || []) shows.add(x.id);
+    if (page >= (j?.total_pages || 1)) break;
+  }
+  const list = [...shows]; let n = 0, missed = 0;
+  await Promise.all(Array.from({ length: 10 }, async () => {
+    while (n < list.length) {
+      const id = list[n++];
+      try {
+        const x = await tmdb('/tv/' + id, { language: 'en-GB', append_to_response: 'credits,videos', include_video_language: 'en,null' });
+        const e = x?.next_episode_to_air;
+        // Only the start of a season is a release; weekly episodes of shows you watch are on Coming up
+        if (!x?.poster_path || !e || e.episode_number !== 1 || !e.season_number || !(e.air_date > today)) continue;
+        const video = (x.videos?.results || []).filter(v => v.site === 'YouTube' && /^(Trailer|Teaser)$/.test(v.type) && /^[\w-]{6,20}$/.test(v.key))[0]?.key || '';
+        const orig = x.original_name !== x.name ? x.original_name : '';
+        tv.push({ k: 't' + id, title: x.name, orig, p: x.poster_path, g: (x.genres || []).map(g => g.id), pop: Math.round((x.popularity || 0) * 10) / 10, date: e.air_date, season: e.season_number, net: x.networks?.[0]?.name || '',
+          d: [x.overview || '', (x.created_by || []).map(c => c.name).slice(0, 2), (x.credits?.cast || []).slice(0, 5).map(c => c.name), orig, '', video, [], [], x.backdrop_path || ''] });
+      } catch { missed++; }
+    }
+  }));
+  if (missed > list.length * .2) throw 0;
+  tv.sort((a, b) => a.date.localeCompare(b.date) || b.pop - a.pop);
+} catch {
+  console.log('::warning::Coming series could not be collected, so the last list is kept.');
+  try { tv = JSON.parse(fs.readFileSync(file)).tv || []; } catch { tv = []; }
+}
+
 fs.mkdirSync(store, { recursive: true });
-fs.writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), items }));
-console.log(`Coming up: ${items.length} cinema films, ${items.filter(x => x.rt != null || x.mc != null).length} with scores`);
+fs.writeFileSync(file, JSON.stringify({ updated: new Date().toISOString(), items, tv }));
+console.log(`Coming up: ${items.length} cinema films, ${items.filter(x => x.rt != null || x.mc != null).length} with scores, ${tv.length} coming series`);
