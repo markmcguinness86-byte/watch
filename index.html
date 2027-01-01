@@ -250,7 +250,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
  <div class="chips" id="utype" role="group" aria-label="What to show"></div><div id="ubody"></div></section>
 <section id="vpg" hidden><div class="ph"><button class="bk" data-back aria-label="Back">‹</button><h1 id="ptitle"></h1></div><div id="pbody"></div></section>
 <section id="vnew" hidden><div class="ph"><button class="bk" data-back aria-label="Back">‹</button><h1>Browse</h1></div>
- <div id="mark"></div><div id="tools">
+ <div id="mark"></div><div id="newbar"></div><div id="tools">
  <div class="top1"><input class="fld" id="q" type="search" placeholder="Search titles" aria-label="Search titles" autocomplete="off"><button class="btn" id="fbtn">Filters</button></div>
  <div class="bar"><div class="seg" data-seg="type"></div><div class="seg" data-seg="ngood"></div></div>
  <div class="bar"><select class="fld half" id="genre" aria-label="Genre"></select><select class="fld half" id="sort" aria-label="Sort by"></select></div>
@@ -275,7 +275,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 44, 1 January 2027';
+const VERSION='Version 45, 1 January 2027';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -323,7 +323,7 @@ const stub=(x,s)=>{const v=x[s],n=s==='rt'?'Rotten Tomatoes':'Metacritic',h=(s==
  return v==null?`<span class="no" role="img" aria-label="No ${n} score">${h}</span>`:`<a target="_blank" rel="noopener" href="${E(page(x,s))}" aria-label="${n} ${v}${s==='rt'?'%':' out of 100'}, ${s==='rt'?rtWord(x):mcWord(x)}. Open its page">${h}</a>`};
 const ticket=x=>x.rt==null&&x.mc==null?'<div class="m">No critic scores</div>':`<div class="sc">${stub(x,'rt')}${stub(x,'mc')}</div>`;
 const big=x=>`<div class="big">${['rt','mc'].map(s=>{const v=x[s],n=x[s+'n'];return `<a target="_blank" rel="noopener" href="${E(page(x,s))}"><span class="i">${s==='rt'?tom(x):svg('mcl')}</span><span><b>${s==='rt'?'Rotten Tomatoes':'Metacritic'}</b><span class="w">${v==null?'No score. Search the site':(s==='rt'?rtWord(x):mcWord(x))+(n?`, ${n} review${n===1?'':'s'}`:'')}</span></span><span class="v">${v==null?'–':s==='rt'?v+'%':v}</span></a>`}).join('')}</div>`;
-function where(x){if(x.cin&&!x.mask&&!x.buy)return`<b>${E(cinLine(x.cin))}</b>`;const s=onSvc(x),a=s.filter(v=>!v.other).map(v=>v.name).join(', '),b=s.filter(v=>v.other).map(v=>v.name).join(', ');
+function where(x){if(x.when&&!x.mask&&!x.buy)return x.net?E(x.net):'Service not announced yet';if(x.cin&&!x.mask&&!x.buy)return`<b>${E(cinLine(x.cin))}</b>`;const s=onSvc(x),a=s.filter(v=>!v.other).map(v=>v.name).join(', '),b=s.filter(v=>v.other).map(v=>v.name).join(', ');
  return a?`<b>${E(a)}</b>${b&&U.scope!=='mine'?', also '+E(b):''}`:[b?`${E(b)} (not one of yours)`:'',E(rent(x))].filter(Boolean).join('<br>')||'Not on any listed service now'}
 const seasonsRated=l=>Object.entries(l?.sr||{}).sort((a,b)=>a[0]-b[0]);
 const yours=l=>{const r=l?.s&&l.r,s=seasonsRated(l);return r||s.length?`<div class="mine">${r?`<span class="me" aria-label="Your rating ${l.r} out of 10">${stars(l.r)}</span>`:''}${s.length?`${s.map(([n,v])=>`<span class="me s">S${n} ${stars(v)}</span>`).join('')}`:''}</div>`:''};
@@ -363,7 +363,8 @@ function filt(){const q=$('#q').value.trim().toLowerCase(),y=today();const nq=ti
  let m=0;const hire=U.scope==='rent';D.services.forEach((s,i)=>{if(F.svc.length?F.svc.includes(s.k):U.scope!=='mine'||!s.other)m|=1<<i});
  const rtOn=F.rtT||F.rt,mcOn=F.mcT||F.mc,rp=x=>F.rtT?RT[F.rtT][1](x):x.rt>=F.rt,mp=x=>F.mcT?MC[F.mcT][1](x):x.mc>=F.mc,rev=x=>rtOn&&mcOn?(F.any?rp(x)||mp(x):rp(x)&&mp(x)):rtOn?rp(x):mcOn?mp(x):true;
  const from=F.year?String(new Date().getFullYear()-F.year+1):'';
- let r=items.filter(x=>(U.type==='all'||x.type===U.type)&&(hire?near(x)&&!mineOn(x):U.scope==='every'&&!F.svc.length||x.mask&m)&&(!nq||hit(x))&&(!F.split||split(x))&&rev(x)&&(!F.g.length||F.g.some(g=>GEN[g]?.some(n=>x.g.includes(n))))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
+ const type=isNew()?NT:U.type;
+ let r=items.filter(x=>(type==='all'||x.type===type)&&(hire?near(x)&&!mineOn(x):U.scope==='every'&&!F.svc.length||x.mask&m)&&(!nq||hit(x))&&(!F.split||split(x))&&rev(x)&&(!F.g.length||F.g.some(g=>GEN[g]?.some(n=>x.g.includes(n))))&&(!F.len||x.type==='t'||(x.len&&x.len<=F.len))&&(!from||x.rel>=from)&&(!F.eng||x.lang==='en')&&(!F.hide||L[x.k]?.s!=='seen'));
  const s=U.sort,num=k=>(a,b)=>(b[k]??-1)-(a[k]??-1)||(b[k+'n']||0)-(a[k+'n']||0)||b.pop-a.pop,str=k=>(a,b)=>a[k]<b[k]?1:a[k]>b[k]?-1:b.pop-a.pop;
  if(s==='date')r=r.filter(x=>x.rel<=y);if(s==='best')r=r.filter(x=>x.best!=null);if(s==='add')r=r.filter(added);
  hid=0;if(!U.blank&&!nq){const n=r.length;r=r.filter(scored);hid=n-r.length}
@@ -376,15 +377,43 @@ const nF=()=>(F.svc.length?1:0)+(U.scope!=='every'?1:0)+(quick()?0:(F.rtT||F.rt?
 function ui(){const k=quick();document.querySelectorAll('[data-seg=ngood] button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sv===k));
  const have=new Set();items.forEach(x=>{if(U.type==='all'||x.type===U.type)x.g.forEach(g=>have.add(g))});
  $('#genre').innerHTML='<option value="">All genres</option>'+(F.g.length>1?'<option value="*">Several genres</option>':'')+Object.entries(GEN).filter(([g,v])=>F.g.includes(g)||v.some(n=>have.has(n))).map(([g,v])=>`<option value="${g}">${v[0]}</option>`).join('');$('#genre').value=F.g.length>1?'*':F.g[0]||'';$('#sort').value=U.sort}
+// New releases and coming soon: films, series and games on one page
+let NW='out',NT='all',NG='all';
+const isNew=()=>{const p=here();return p.id==='new'&&p.arg==='new'};
+// What the list was drawn from, so that it is drawn again only when games or coming titles arrive
+let newFrom='';
+const newData=()=>`${soonList.at}|${window.Play?.released('all').length}`;
+function newBar(){const on=isNew(),games=NT==='g',soon=NW==='soon',plain=on&&(games||soon),chip=(k,l,v)=>l.map(([a,n])=>`<button data-${k}="${a}" aria-pressed="${v===a}">${n}</button>`).join('');
+  $('#vnew h1').textContent=on?'New and coming':'Browse';
+  $('#newbar').innerHTML=on?`<div class="seg" style="margin-bottom:8px">${chip('nw',[['out','Out now'],['soon','Coming soon']],NW)}</div><div class="chips" style="margin-bottom:10px">${chip('nt',[['all','All'],['m','Films'],['t','TV'],['g','Games']],NT)}</div>${games&&!soon?`<div class="chips" style="margin-bottom:10px">${chip('ng',[['all','Every game'],['good','Well reviewed'],['plus','On PS Plus']],NG)}</div>`:''}`:'';
+  for(const e of [$('#fbtn'),$('[data-seg=ngood]'),$('#genre').parentNode])e.style.display=plain?'none':'';
+  $('[data-seg=type]').style.display=on?'none':'';
+  $('[data-seg=ngood]').parentNode.style.display=on&&plain?'none':''}
+function newList(films){const P=window.Play,day=today(),q=tidy($('#q').value),hit=x=>!q||rank(x,q)<9,want=t=>NT==='all'||NT===t,game=g=>({game:g,rel:g.d});
+  if(NW==='soon'){hid=0;
+    const m=want('m')?soonList.filter(x=>x.rel>day&&!byKey[x.k]?.mask&&L[x.k]?.i!==-1&&hit(x)):[];
+    const t=want('t')?tvSoon.filter(a=>a.date>day&&L[a.k]?.i!==-1).map(a=>({...(byKey[a.k]||a),rel:a.date,when:a.date,season:a.season,net:a.net})).filter(hit):[];
+    const g=want('g')?(P?.upcoming()||[]).filter(x=>!q||P.rank(x,q)<9).map(game):[];
+    return[...m,...t,...g].sort((a,b)=>a.rel.localeCompare(b.rel))}
+  // Films' filters mean nothing to games, so they leave the mixed list once you use one
+  const mixed=NT==='all'&&U.sort==='date'&&!q&&!nF()&&U.scope==='every';
+  if(NT!=='g'&&!mixed)return films;
+  const all=(P?.released(NG)||[]).filter(x=>!q||P.rank(x,q)<9),g=U.blank||q?all:all.filter(x=>P.score(x)!=null);
+  hid=(NT==='g'?0:hid)+(q?0:all.length-g.length);
+  return[...(NT==='g'?[]:films),...g.map(game)].sort((a,b)=>b.rel.localeCompare(a.rel))}
+const oneRow=x=>x.game?window.Play.row(x.game):x.when?row(x,`<div class="m"><b>Season ${x.season} starts ${E(long(x.when))}</b></div>`):row(x,found(x));
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.nw)NW=d.nw;else if(d.nt)NT=d.nt;else if(d.ng)NG=d.ng;else return;browse()});
 // Date headings, so it is clear where the newest titles end
 let lastH='';
 function head(x){if($('#q').value.trim())return'';let h='';const v=U.sort==='add'?added(x):x.rel;
- if(U.sort==='add')h=v===today()?'Added today':'Added '+dt(v,{weekday:'long',day:'numeric',month:'long'});
+ if(isNew()&&NW==='soon')h=x.rel.endsWith('-12-31')?'Some time in '+x.rel.slice(0,4):dt(x.rel,{month:'long',year:'numeric'});
+ else if(U.sort==='add')h=v===today()?'Added today':'Added '+dt(v,{weekday:'long',day:'numeric',month:'long'});
  else if(U.sort==='date'){const days=(Date.parse(today())-Date.parse(v))/864e5,y=+v.slice(0,4);h=days<7?'Last 7 days':new Date().getFullYear()-y<2?dt(v,{month:'long',year:'numeric'}):String(y);if(days>=7&&v.slice(0,7)===today().slice(0,7))h='Earlier in '+dt(v,{month:'long'})}
  if(!h||h===lastH)return'';lastH=h;return`<h2>${h}</h2>`}
 const away=()=>{const q=$('#q').value.trim(),u=encodeURIComponent(q);return`<p class="note">“${E(q)}” isn't in the app. It may only be in cinemas, on a service the app doesn't cover, or listed under another title. Your filters aren't hiding it.</p><div class="act" style="margin:0 0 16px"><a class="btn" target="_blank" rel="noopener" href="https://www.justwatch.com/it/cerca?q=${u}">Check Italy on JustWatch</a><a class="btn" target="_blank" rel="noopener" href="https://www.justwatch.com/uk/search?q=${u}">Check the UK</a></div>`};
-function browse(){ui();lastH='';res=filt();shown=0;$('#blist').innerHTML='';const n=res.length.toLocaleString('en-GB'),asked=$('#q').value.trim(),lost=asked&&!res.length;$('#bcount').textContent=lost?'':res.length?n+(res.length===1?' title':' titles'):U.scope==='rent'&&!D.stores?'Titles to rent or buy will appear after the next nightly update.':U.scope==='rent'&&U.sort==='add'?'Titles to rent or buy have no added date. Choose another order.':U.sort==='add'&&!items.some(added)?'Nothing yet. New additions to your services will appear here after the next nightly updates.':'Nothing matches. Try another genre, lower a minimum score or clear a filter.';$('#bhid').innerHTML=lost?away():(['rt','mc','best'].includes(U.sort)?'<p class="cap" style="margin:0">Titles with only a few reviews rank lower.</p>':'')+(asked?'':hidLine(hid));$('#fbtn').textContent=nF()?`Filters (${nF()})`:'Filters';$('#fshow').textContent=res.length?`Show ${n}`:'No matches';more()}
-function more(){if(!D||shown>=res.length)return;$('#blist').insertAdjacentHTML('beforeend',res.slice(shown,shown+40).map((x,i)=>(shown+i===inn&&$('#q').value.trim()?`<h2>${inn?'Also found, outside your filters':'Found outside your filters'}</h2>`:'')+head(x)+row(x,found(x))).join(''));shown+=40}
+function browse(){ui();newBar();newFrom=newData();lastH='';res=filt();if(isNew())res=newList(res);shown=0;$('#blist').innerHTML='';const n=res.length.toLocaleString('en-GB'),asked=$('#q').value.trim(),lost=asked&&!res.length;$('#bcount').textContent=lost?'':res.length?n+(res.length===1?' title':' titles'):U.scope==='rent'&&!D.stores?'Titles to rent or buy will appear after the next nightly update.':U.scope==='rent'&&U.sort==='add'?'Titles to rent or buy have no added date. Choose another order.':U.sort==='add'&&!items.some(added)?'Nothing yet. New additions to your services will appear here after the next nightly updates.':'Nothing matches. Try another genre, lower a minimum score or clear a filter.';$('#bhid').innerHTML=lost?away():(['rt','mc','best'].includes(U.sort)?'<p class="cap" style="margin:0">Titles with only a few reviews rank lower.</p>':'')+(asked?'':hidLine(hid));$('#fbtn').textContent=nF()?`Filters (${nF()})`:'Filters';$('#fshow').textContent=res.length?`Show ${n}`:'No matches';more()}
+function more(){if(!D||shown>=res.length)return;$('#blist').insertAdjacentHTML('beforeend',res.slice(shown,shown+40).map((x,i)=>(shown+i===inn&&$('#q').value.trim()?`<h2>${inn?'Also found, outside your filters':'Found outside your filters'}</h2>`:'')+head(x)+oneRow(x)).join(''));shown+=40}
 const found=(x,typed=$('#q').value)=>{const q=tidy(typed);return q&&x.no&&x.no.includes(q)&&!x.nt.includes(q)?`<div class="m">Original title: ${E(x.orig)}</div>`:''};
 // Alerts: what has changed since a title was added to the list, or since the last "Got it"
 const offers=x=>[...D.services.filter((s,i)=>!s.other&&x.mask&1<<i).map(s=>s.k),...(D.stores||[]).filter((s,i)=>s.r!=='US'&&x.buy&1<<i).map(s=>'$'+s.k+s.r)];
@@ -573,7 +602,7 @@ function filmPick([x,t],big){const open=`data-k="${x.k}"`;
 // One search across films, TV and games
 let umax=12;
 function search(q){const P=window.Play,n=tidy(q);
-  const films0=D&&n?seek([...items,...soonList.filter(x=>!byKey[x.k])],n):{l:[]},f=films0.l.sort((a,b)=>rank(a,n)-rank(b,n)||b.pop-a.pop),g=P?.search(q)||[];
+  const films0=D&&n?seek([...items,...[...soonList,...tvSoon].filter(x=>!byKey[x.k])],n):{l:[]},f=films0.l.sort((a,b)=>rank(a,n)-rank(b,n)||b.pop-a.pop),g=P?.search(q)||[];
   // Say so when what is shown is a guess at the spelling
   const guess=f.length&&films0.near||g.length&&P.guessed(q)&&(!f.length||films0.near);
   const part=(t,l,draw,wait)=>`<h2>${t}</h2>${wait?`<p class="note">${wait}</p>`:l.length?`<div class="rows">${l.slice(0,umax).map(draw).join('')}</div>`:'<p class="note">Nothing by that name.</p>'}`;
@@ -620,7 +649,7 @@ function searchPage(){const q=$('#uq').value.trim(),box=$('#sbrowse');$('#sres')
   const line=(n,attr)=>`<button class="line" ${attr}>${n}<span>›</span></button>`;
   const best=D?items.filter(x=>x.best!=null&&!L[x.k]?.s&&L[x.k]?.i!==-1&&mineOn(x)).sort((a,b)=>b.best-a.best).slice(0,per()):[];
   box.innerHTML=`<div class="chips" style="margin-top:10px"><button data-preset="filters">Filters</button><button data-preset="mine">Your services</button></div>
-  ${head2('Browse')}${line('New releases','data-preset="new"')}${line('In cinemas','data-go="cinema"')}${line('Popular','data-preset="pop"')}${line('Critics disagree','data-preset="split"')}${line('Games','data-go="games" data-arg="new"')}${line('Just added to PS Plus','data-go="games" data-arg="added"')}
+  ${head2('Browse')}${line('New releases and coming soon','data-preset="new"')}${line('In cinemas','data-go="cinema"')}${line('Popular','data-preset="pop"')}${line('Critics disagree','data-preset="split"')}${line('Just added to PS Plus','data-go="games" data-arg="added"')}
   ${best.length?head2('Best on both sites','new','best')+`<div class="g3">${best.map(x=>tile(x,'')).join('')}</div>`:''}`}
 // Ways into Browse. They are set for this visit only; your own order and filters come back when you leave
 // Kept with your settings, so closing the app on one of these pages does not leave them behind
@@ -651,11 +680,11 @@ function upnext(){if(here().id!=='tonight')return;
   <h2>Something new</h2><p class="cap">Well reviewed and not yet ${ty==='g'?'played':ty==='all'?'watched or played':'watched'}.${ty==='all'&&len==='hour'?' Games do not list session lengths, so these are shorter games.':''}</p>
   ${wait}${now.length?now[0](true):''}<div class="grid">${now.slice(1).map(f=>f()).join('')}</div>${now.length?'<button class="btn" id="umore" style="width:100%">Show me others</button>':wait?'':'<p class="note">Nothing fits just now. Try another choice.</p>'}`}
 /* Coming up: dates for what you follow, and films at the cinema */
-let soonList=[],soonBy={},soonTab='next',soonMax=8,dates={};
+let soonList=[],tvSoon=[],soonBy={},soonTab='next',soonMax=8,dates={};
 const soonDay=c=>c.it||c.gb||c.us;
 function cinLine(c){const d=soonDay(c),where=c.it?'in Italy':c.gb?'in the UK':'in the US';
   return(d>today()?`In cinemas ${where} ${long(d)}`:`In cinemas ${where} since ${long(d)}`)+(c.home>today()?`. To watch at home from ${long(c.home)}`:'')}
-function useSoon(j){soonList=(j.items||[]).map(a=>({...a,type:'m',mask:0,rel:soonDay(a.cin),nt:tidy(a.title),no:tidy(a.orig||'')}));soonBy=Object.fromEntries(soonList.map(x=>[x.k,x]));soonList.at=j.updated;list()}
+function useSoon(j){soonList=(j.items||[]).map(a=>({...a,type:'m',mask:0,rel:soonDay(a.cin),nt:tidy(a.title),no:tidy(a.orig||'')}));tvSoon=(j.tv||[]).map(a=>({...a,type:'t',mask:0,buy:0,sn:a.season,len:0,first:a.season===1?a.date:'',rel:a.date,when:a.date,nt:tidy(a.title),no:tidy(a.orig||'')}));soonBy=Object.fromEntries([...soonList,...tvSoon].map(x=>[x.k,x]));soonList.at=j.updated;list()}
 const getSoon=()=>latest('soon.json',useSoon,soonList.at).catch(()=>{});
 const away_=d=>{const n=Math.round((Date.parse(d)-Date.parse(today()))/864e5);return n<=0?'Today':n===1?'Tomorrow':n<60?`In ${n} days`:`In ${Math.round(n/30.4)} months`};
 // Shows you follow or have seen some of
@@ -675,6 +704,8 @@ function dated(){const P=window.Play,day=today(),shows=followed(),late=shows.fil
     if(!c||x&&(x.mask||x.buy))continue;const f=soonBy[k]||{...l.x,k},d=soonDay(c),a={id:k,x:x||f,name:f.title,pic:poster(f,'w185'),open:`data-k="${k}"`,note:''};
     if(d>=day)dated.push({...a,d,what:`In cinemas ${c.it?'in Italy':c.gb?'in the UK':'in the US'}`});else out.push({...a,what:cinLine(c),note:c.home>day?'':'No date yet for watching at home'});
     if(c.home>=day)dated.push({...a,id:k+'h',d:c.home,what:'To watch at home'})}
+  // A series on your watchlist that has not started yet
+  for(const a of tvSoon)if(L[a.k]?.s==='want'&&!byKey[a.k]&&a.date>=day)dated.push({id:a.k,d:a.date,x:a,name:a.title,what:`Season ${a.season} starts`,note:'',pic:poster(a,'w185'),open:`data-k="${a.k}"`});
   dated.sort((a,b)=>a.d.localeCompare(b.d)||a.name.localeCompare(b.name));dates=Object.fromEntries(dated.map(a=>[a.id,a]));
   return{dated,out,open,late}}
 function coming(box){if(!D){box.innerHTML=`<p class="note">${dataLost?'Films and TV could not load. Check your connection, then reopen the app.':'Loading films and TV'}</p>`;return}
@@ -943,7 +974,7 @@ function toWatch(x,q,tm){const s=onSvc(x),mine=s.filter(v=>!v.other),other=s.fil
  const buy=shop.length?['IT','GB','US'].map(r=>{const l=shop.filter(v=>v.r===r);return l.length?`<div class="m" style="margin-top:10px">Rent or buy in ${LAND[r]}</div><div class="act" style="margin-top:4px">${l.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${SHOP[v.k+v.r](q)}">${E(v.name)}</a>`).join('')}</div>`:''}).join('')+'<p class="sub">This costs extra, even with a subscription. The shop shows the price, and usually needs an account from that country.</p>':'';
  const els=other.length?`<div class="m" style="margin-top:10px">On services you don’t have</div><div class="act" style="margin-top:4px">${other.map(v=>go(v,'',v.r==='US'?' (US)':' (UK)')).join('')}</div>`:'';
  const label=[shop.length?'Rent or buy':'',other.length?`${other.length} service${other.length===1?'':'s'} you don’t have`:''].filter(Boolean).join(', ');
- return`<h2>Where to watch</h2>${mine.length?`<div class="watch">${mine.map((v,i)=>go(v,i?'':'pri')).join('')}</div>`:`<p style="margin-top:0">${shop.length||other.length?'Not on your services.':'Not on any listed service now.'}</p>`}
+ return`<h2>Where to watch</h2>${mine.length?`<div class="watch">${mine.map((v,i)=>go(v,i?'':'pri')).join('')}</div>`:`<p style="margin-top:0">${x.when?`<b>Season ${x.season} starts ${E(long(x.when))}${x.net?' on '+E(x.net):''}.</b>`:shop.length||other.length?'Not on your services.':'Not on any listed service now.'}</p>`}
  <details class="more" data-k2="w"><summary>${label||'Check availability'}</summary>${buy}${els}<p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm}">Check availability on TMDB</a></p></details>`}
 // What you have already said, on the button
 const said=l=>{if(!l)return'';const t=[l.s==='seen'?'Watched':l.s==='watching'?'Watching':l.s==='stopped'?'Stopped watching':l.s==='want'?'On your watchlist':'',l.r&&l.s?stars(l.r):'',l.i===-1?'Not for me':''].filter(Boolean).join(' · ');return t?'✓ '+t:''};
@@ -1078,8 +1109,8 @@ function show(){const p=here(),sec=SEC[p.id]||'vpg';document.querySelectorAll('m
   document.querySelectorAll('[data-tab]').forEach(b=>b.parentNode.id==='tabs'&&(b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')));
   if(sec==='vpg'){$('#ptitle').textContent=TITLE[p.id]||'';if(show.last!==p)$('#pbody').innerHTML=''}show.last=p;refresh()}
 function refresh(){const p=here(),box=$('#pbody'),P=window.Play;
-  ({home,search:searchPage,you,tonight:upnext,stats:record,soon:()=>coming(box),cinema:()=>cinema(box),diary:()=>diary(box),recs:()=>recs(box),flick:()=>flick(box),favs:()=>favs(box),critics:()=>critics(box),list:()=>listPage(p.arg,box),games:()=>P?.page(p.arg,box)})[p.id]?.()}
-function enter(){const p=here();if(p.id==='new'){setPreset(p.arg);$('#q').value='';segs();if(D)browse()}else{unPreset();if(p.id==='games'||p.id==='list'||p.id==='flick'||p.id==='recs')window.Play?.load();if(p.id==='flick'){fRate=null;fAsk=null;fDrag=null}}show();scrollTo(0,p.y||0)}
+  ({home,search:searchPage,you,tonight:upnext,stats:record,soon:()=>coming(box),cinema:()=>cinema(box),diary:()=>diary(box),recs:()=>recs(box),flick:()=>flick(box),favs:()=>favs(box),critics:()=>critics(box),list:()=>listPage(p.arg,box),games:()=>P?.page(p.arg,box),new:()=>{if(D&&isNew()&&newData()!==newFrom)browse()}})[p.id]?.()}
+function enter(){const p=here();if(p.id==='new'){setPreset(p.arg);$('#q').value='';segs();if(D)browse();if(p.arg==='new'){getSoon();window.Play?.load()}}else{unPreset();if(p.id==='games'||p.id==='list'||p.id==='flick'||p.id==='recs')window.Play?.load();if(p.id==='flick'){fRate=null;fAsk=null;fDrag=null}}show();scrollTo(0,p.y||0)}
 function go(id,arg){const p=here();
   // A switch within a list replaces it, so that Back leaves the list
   if(p.id===id&&id==='list'&&String(arg).split(':')[0]===String(p.arg).split(':')[0]){p.arg=arg;refresh();return}
@@ -1157,4 +1188,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=44"></script></body></html>
+<script src="games.js?v=45"></script></body></html>
