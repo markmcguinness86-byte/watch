@@ -219,6 +219,17 @@ nav{border-top:1px solid var(--line)}nav button[aria-current=page]{color:var(--g
 .banner.pic>div{padding-top:196px}}
 .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.swatches button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:64px;padding:6px 0;font-size:12px;font-weight:700;color:var(--soft);border-radius:11px}
 .swatches i{width:30px;height:30px;border-radius:50%;border:3px solid transparent;background-clip:padding-box}.swatches button[aria-pressed=true]{color:var(--ink);background:var(--card)}.swatches button[aria-pressed=true] i{border-color:var(--ink)}
+.watch{display:grid;gap:8px}.watch a{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}.watch a.pri{color:var(--on);min-height:54px;font-size:17px}
+details.more>summary{font-weight:600;min-height:44px}
+details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align-items:center;padding:0;color:var(--ink);margin:-6px 0}details.scard>summary.shead::-webkit-details-marker{display:none}details.scard>summary.shead span::after{content:' ›'}details.scard[open]>summary.shead{margin-bottom:8px}.shead em{font-style:normal;font-weight:700;color:var(--green)}
+.sheet.scrolled .dh{left:0;justify-content:space-between;gap:10px;background:var(--bg);border-bottom:1px solid var(--line);border-radius:18px 18px 0 0}.sheet.scrolled .dh h2{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sheet.scrolled .dh .btn{background:var(--card);color:var(--ink);border-color:var(--line)}
+.wlab{display:block;margin:14px 0 6px;font-size:14px;color:var(--soft)}.wdate{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;font-size:15px}.wdate input{min-height:44px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:0 10px}textarea.fld{width:100%;font:inherit;padding:10px 12px;resize:vertical;margin-bottom:8px}
+.unote{background:var(--card);border-radius:11px;padding:10px 14px;white-space:pre-wrap}.dnote{display:block;color:var(--soft);font-size:13px}
+.prog{display:block;height:4px;border-radius:2px;background:var(--line);margin:2px 0 4px}.prog u{display:block;height:100%;border-radius:2px;background:var(--green)}
+.lead{position:relative;display:block;width:100%;min-height:220px;border-radius:16px;overflow:hidden;background:#000;color:#fff;text-align:left;margin-bottom:6px;padding:0}.lead img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 20%;opacity:.8}.lead>span{position:absolute;inset:auto 0 0 0;display:grid;gap:2px;padding:40px 16px 14px;background:linear-gradient(transparent,#000e)}.lead b{font-size:42px;line-height:1.05}.lead b small{font-size:17px}.lead strong{font-size:19px}.lead>span>span{font-size:14px;opacity:.85}
+.ygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ytile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;min-height:92px;padding:12px 10px;border:1px solid var(--line);background:var(--card);border-radius:14px;text-align:left;position:relative}.ytile svg{width:24px;height:24px;fill:none;stroke:var(--green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}.ytile b{position:absolute;top:10px;right:12px;font-size:20px}.ytile span{font-size:13.5px;font-weight:600;line-height:1.25}
+@media (min-width:760px){.ygrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:900px){#td{width:min(1040px,94vw)}.tcols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 28px;align-items:start}#td .banner>img{height:300px}#td .banner.pic>div{padding-top:240px}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <g id="leaf"><path d="M20 11c-2-3-6-4-9-2 3 0 4 2 5 4-2 0-4 1-5 3 3-1 6-1 9-3 3 2 6 2 9 3-1-2-3-3-5-3 1-2 2-4 5-4-3-2-7-1-9 2z" fill="#2E8B45"/><path d="M19 12c0-3 .6-5 2.6-7l2 1.300c-1.700 1.700-2.300 3.300-2.300 5.700z" fill="#1F6B33"/></g>
@@ -264,7 +275,7 @@ nav{border-top:1px solid var(--line)}nav button[aria-current=page]{color:var(--g
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 43, 1 January 2027';
+const VERSION='Version 44, 1 January 2027';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -331,8 +342,24 @@ const tidy=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’‘]/g
 let inn=0;
 // How well a title matches what was typed: the whole name first, then the start of it, a whole word, any part
 const bare=t=>t.replace(/^(the|an?) /,'');
-const rank=(x,q)=>Math.min(...[x.nt,x.no].filter(Boolean).flatMap(t=>[t,bare(t)]).flatMap(t=>[q,bare(q)].map(q=>t===q?0:t.startsWith(q+' ')?1:t.startsWith(q)?2:(' '+t+' ').includes(' '+q+' ')?3:t.includes(q)?4:9)),9);
-function filt(){const q=$('#q').value.trim().toLowerCase(),y=today();const nq=tidy(q),hit=x=>x.nt.includes(nq)||!!x.no&&x.no.includes(nq);
+// 0 the whole name, up to 4.5 part of it, 9 no match. Hyphens and spaces are forgiven, and initials count (GTA)
+function titleMatch(t,q){if(!t||!q)return 9;let best=9;
+ for(const a of[t,bare(t)])for(const b of[q,bare(q)])best=Math.min(best,a===b?0:a.startsWith(b+' ')?1:a.startsWith(b)?2:(' '+a+' ').includes(' '+b+' ')?3:a.includes(b)?4:9);
+ const cq=q.replace(/ /g,'');
+ if(best>3&&/^[a-z]{3,5}$/.test(q)){const i=t.split(' ').map(w=>w[0]).join('');if(i.startsWith(q)&&i.length<=q.length+1)best=3.5}
+ if(best>.5&&cq.length>3)for(const a of[t,bare(t)]){const c=a.replace(/ /g,''),i=c.indexOf(cq);if(i>=0)best=Math.min(best,c===cq?.5:i===0?2.5:4.5)}
+ return best}
+// For when nothing matches as typed: every word that matters, each allowed a slip or two
+function near1(a,b,max){if(Math.abs(a.length-b.length)>max)return false;let prev=null,row=Array.from({length:b.length+1},(_,j)=>j);
+ for(let i=1;i<=a.length;i++){const next=[i];let low=i;for(let j=1;j<=b.length;j++){let v=Math.min(row[j]+1,next[j-1]+1,row[j-1]+(a[i-1]===b[j-1]?0:1));if(prev&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,prev[j-2]+1);next[j]=v;low=Math.min(low,v)}if(low>max)return false;prev=row;row=next}
+ return row[b.length]<=max}
+const SMALL=new Set(['the','a','an','of','and','in','on','to']);
+function loose(q){const all=q.split(' '),words=all.filter(w=>!SMALL.has(w)),need=words.length?words:all;
+ return t=>{if(!t||q.length<4)return false;const has=t.split(' ');return need.every(w=>has.some(h=>h===w||w.length>2&&h.startsWith(w)||w.length>3&&near1(w,h,w.length>7?2:1)))}}
+const rank=(x,q)=>Math.min(titleMatch(x.nt,q),titleMatch(x.no,q),9);
+// Titles that match as typed, or failing that the nearest ones
+function seek(l,q){const hit=l.filter(x=>rank(x,q)<9);if(hit.length)return{l:hit,near:false};const f=loose(q);return{l:l.filter(x=>f(x.nt)||f(x.no)),near:true}}
+function filt(){const q=$('#q').value.trim().toLowerCase(),y=today();const nq=tidy(q),typed=nq&&items.some(x=>rank(x,nq)<9),slip=nq&&!typed?loose(nq):null,hit=x=>slip?slip(x.nt)||slip(x.no):rank(x,nq)<9;
  let m=0;const hire=U.scope==='rent';D.services.forEach((s,i)=>{if(F.svc.length?F.svc.includes(s.k):U.scope!=='mine'||!s.other)m|=1<<i});
  const rtOn=F.rtT||F.rt,mcOn=F.mcT||F.mc,rp=x=>F.rtT?RT[F.rtT][1](x):x.rt>=F.rt,mp=x=>F.mcT?MC[F.mcT][1](x):x.mc>=F.mc,rev=x=>rtOn&&mcOn?(F.any?rp(x)||mp(x):rp(x)&&mp(x)):rtOn?rp(x):mcOn?mp(x):true;
  const from=F.year?String(new Date().getFullYear()-F.year+1):'';
@@ -410,7 +437,8 @@ const gameRows=(l,extra)=>l.map(x=>window.Play.row(x,extra?extra(x):'')).join(''
 const chipRow=(key,l,on)=>`<div class="chips" style="margin-bottom:10px">${l.map(([v,n])=>`<button data-go="list" data-arg="${key}:${v}" aria-pressed="${v===on}">${n}</button>`).join('')}</div>`;
 const LISTS={watchlist:'Watchlist',playlist:'Playlist',watching:'Carry on',films:'Films',series:'Series',games:'Games',owned:'Owned and PS Plus',hidden:'Not for me',import:'Import games'};
 const fmeta=k=>{const x=byKey[k]||L[k].x||{};return{at:L[k].t||0,len:x.len,mine:rating(L[k]),critic:critic(x),name:x.title||'',date:x.rel}};
-let lgenre='',lgFor='',lsvc=false;
+let lgenre='',lgFor='',lsvc=false,pool=[],picked='';
+document.addEventListener('click',e=>{if(!e.target.closest('[data-pick]'))return;const l=pool.length>1?pool.filter(k=>k!==picked):pool;if(l.length)detail(picked=l[Math.floor(Math.random()*l.length)])});
 function listPage(arg,box){const[id,sub]=String(arg).split(':'),P=window.Play;$('#ptitle').textContent=LISTS[id]||'';
   if(id==='owned'||id==='import'){box.innerHTML=P?.owned(id,sub)||'';return}
   const has=f=>Object.keys(L).filter(k=>known(k)&&f(k,L[k]));
@@ -438,7 +466,11 @@ function listPage(arg,box){const[id,sub]=String(arg).split(':'),P=window.Play;$(
   const line=k=>{const x=kept(k);return row(x,L[k].s==='watching'?nextLine(x):L[k].s==='stopped'?'<div class="m"><b>Stopped watching</b></div>'+seenLine(x,L[k]):id==='series'?seenLine(x,L[k]):id==='hidden'?sayBtns(k):'')};
   if(games.length>1)games=sorted(games,U.ls,x=>({at:P.at(x),len:x.h*60,mine:P.mine(x),critic:P.score(x),name:x.n,date:x.d}));
   const n=keys.length+games.length,EMPTY={watchlist:`No ${sub==='tv'?'series':'films'} on your watchlist yet. Open one and add it.`,playlist:'No games on your playlist yet. Open one and add it.',watching:'Open a series or game and choose Watching or Playing.',films:'Open a film and choose Watched.',series:'Open a series and choose Watched or Watching.',games:'Open a game and choose Playing or Played.',hidden:'Nothing here.'};
-  box.innerHTML=head+pick+(n>1?sortPick('lsort',U.ls||'recent',id==='watchlist'||id==='playlist'):'')+(n?`<div class="rows">${keys.map(line).join('')}${gameRows(games,id==='hidden'?x=>P.say(x.id):null)}</div>`:`<p class="note">${id==='watchlist'&&lsvc&&listed?'Nothing on this list is on your services right now.':EMPTY[id]}</p>`)}
+  let sum='';
+  if(id==='watchlist'&&keys.length){const on=keys.filter(k=>byKey[k]&&mineOn(byKey[k])),m=keys.reduce((a,k)=>a+(k[0]==='m'&&kept(k).len||0),0),film=keys[0][0]==='m';
+    pool=on.length?on:keys;
+    sum=`<div class="note"><b>${keys.length} ${film?'film'+(keys.length>1?'s':''):'series'}${m?`, ${mins(m)}`:''}.</b><br><span class="m">${on.length?`${on.length} on your services.`:'None on your services right now.'}</span></div>${keys.length>1?'<button class="btn pri wide" data-pick style="margin-bottom:10px">Pick one for me</button>':''}`}
+  box.innerHTML=head+pick+(n>1?sortPick('lsort',U.ls||'recent',id==='watchlist'||id==='playlist'):'')+sum+(n?`<div class="rows">${keys.map(line).join('')}${gameRows(games,id==='hidden'?x=>P.say(x.id):null)}</div>`:`<p class="note">${id==='watchlist'&&lsvc&&listed?'Nothing on this list is on your services right now.':EMPTY[id]}</p>`)}
 function filters(){const tog=(k,v,n,p)=>`<button data-f="${k}" data-val="${v}" aria-pressed="${!!p}">${k==='rtT'&&v?svg(v==='cert'?'cert':'fresh'):k==='mcT'&&v?'<i class="mini"></i>':''}${E(n)}</button>`,rg=(k,n,max,st,suf)=>`<label class="rg"><span>${n}</span><input type="range" data-r="${k}" min="0" max="${max}" step="${st}" value="${F[k]}"><output>${F[k]?F[k]+suf:'Any'}</output></label>`;
  const gs=Object.entries(GEN);
  $('#fbody').innerHTML=`<fieldset><legend>Show titles on</legend><div class="seg two" data-seg="scope"></div><p class="sub">Everything includes rentals and services you don't have. Rent or buy shows only titles that cost extra on Prime Video or Apple TV in Italy or the UK, and aren't included with your services.</p></fieldset>
@@ -484,14 +516,20 @@ const unsaid=k=>{const l=L[k];return!l||!(l.s||l.i||l.r||ticked(l)||seasonsRated
 // No more than two picks from any one thing you liked, unless there is nothing else to show
 function vary(l,from,n){const seen={},first=[],rest=[];for(const x of l){const f=from(x)??x;seen[f]=(seen[f]||0)+1;(seen[f]>2?rest:first).push(x);if(first.length===n)break}return[...first,...rest].slice(0,n)}
 window.vary=vary;
-function recommended(type,n){const day=today(),score=x=>appeal(x)*(1+(x.rt??x.mc??0)/200);
-  const all=items.filter(x=>x.type===type&&taste.rec[x.k]>0&&mineOn(x)&&good(x)&&x.rel<=day&&unsaid(x.k)&&!x.g.some(g=>SKIP.includes(g))).map(x=>[score(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
+function recommended(type,n,{anywhere,short}={}){const day=today(),score=x=>appeal(x)*(1+(x.rt??x.mc??0)/200);
+  const all=items.filter(x=>x.type===type&&taste.rec[x.k]>0&&(anywhere||mineOn(x))&&(!short||x.len>=60&&x.len<=120)&&good(x)&&x.rel<=day&&unsaid(x.k)&&!x.g.some(g=>SKIP.includes(g))).map(x=>[score(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);
   return vary(all,x=>taste.why[x.k]?.[0],n)}
 const NOREC='Rate a few things, or add some to your watchlist or playlist, and recommendations appear here. Quick sort is the quickest way.';
+const REC={type:'all',mine:true,short:false};
 function recs(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</p>';return}
   const wait=learn();if(wait){wait.then(refresh);return}
-  const P=window.Play,part=(t,l)=>l.length?`<h2>${t}</h2><div class="rows">${l.join('')}</div>`:'',of=type=>recommended(type,10).map(x=>row(x,why(because(x.k))+sayBtns(x.k)));
-  box.innerHTML=part('Films',of('m'))+part('Series',of('t'))+part('Games',(P?.recs(10)||[]).map(([g,w])=>P.row(g,why(w)+P.say(g.id))))||`<p class="note">${NOREC}</p>`}
+  const P=window.Play,part=(t,l)=>l.length?`<h2>${t}</h2><div class="rows">${l.join('')}</div>`:'',show=t=>(REC.type==='all'||REC.type===t)&&(!REC.short||t==='m');
+  const of=type=>show(type)?recommended(type,10,{anywhere:!REC.mine,short:REC.short}).map(x=>row(x,why(because(x.k))+sayBtns(x.k))):[];
+  const games=show('g')?(P?.recs(10)||[]).filter(([g])=>!REC.mine||g.plus||P.owns(g.id)).map(([g,w])=>P.row(g,why(w)+P.say(g.id))):[];
+  const found_=part('Films',of('m'))+part('Series',of('t'))+part('Games',games);
+  box.innerHTML=`<div class="chips" style="margin-bottom:8px">${[['all','All'],['m','Films'],['t','TV'],['g','Games']].map(([v,n])=>`<button data-rty="${v}" aria-pressed="${REC.type===v}">${n}</button>`).join('')}</div><div class="chips"><button data-rmine aria-pressed="${REC.mine}">On my services</button><button data-rshort aria-pressed="${REC.short}">Films under 2 hours</button></div>`+(found_||`<p class="note">${REC.type!=='all'||REC.mine||REC.short?'Nothing matches those filters yet.':NOREC}</p>`)}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.rty){REC.type=d.rty;if(d.rty!=='all'&&d.rty!=='m')REC.short=false}else if('rmine'in d)REC.mine=!REC.mine;else if('rshort'in d){REC.short=!REC.short;if(REC.short&&REC.type!=='m')REC.type='all'}else if(d.year)statYear=+d.year;else return;refresh()});
 /* Up Next: films, TV and games on one screen. The picks stay the same all day, until you ask for others */
 const UT=[['all','Everything'],['m','Films'],['t','TV'],['g','Games']];
 const LEN={all:[['any','Anything'],['hour','About an hour'],['two','Up to 2 hours']],m:[['any','Any length'],['short','Up to 1h 45m']],t:[],g:[['any','Anything'],['short','Short'],['mid','Medium'],['long','Long']]};
@@ -535,15 +573,17 @@ function filmPick([x,t],big){const open=`data-k="${x.k}"`;
 // One search across films, TV and games
 let umax=12;
 function search(q){const P=window.Play,n=tidy(q);
-  const f=D&&n?[...items,...soonList.filter(x=>!byKey[x.k])].filter(x=>x.nt.includes(n)||x.no&&x.no.includes(n)).sort((a,b)=>rank(a,n)-rank(b,n)||b.pop-a.pop):[],g=P?.search(q)||[];
+  const films0=D&&n?seek([...items,...soonList.filter(x=>!byKey[x.k])],n):{l:[]},f=films0.l.sort((a,b)=>rank(a,n)-rank(b,n)||b.pop-a.pop),g=P?.search(q)||[];
+  // Say so when what is shown is a guess at the spelling
+  const guess=f.length&&films0.near||g.length&&P.guessed(q)&&(!f.length||films0.near);
   const part=(t,l,draw,wait)=>`<h2>${t}</h2>${wait?`<p class="note">${wait}</p>`:l.length?`<div class="rows">${l.slice(0,umax).map(draw).join('')}</div>`:'<p class="note">Nothing by that name.</p>'}`;
   // Games go first when the name matches one of them better
   const state=k=>{const t=said(L[k]);return t?`<div class="m"><b>${t}</b></div>`:''};
   const films=part('Films and TV',f,x=>row(x,found(x,q)+state(x.k)),D?'':'Loading films and TV'),games=part('Games',g,x=>P.row(x),P?.status());
   const first=g.length&&(!f.length||P.rank(g[0],q)<rank(f[0],n));
   // Also what you have on your own lists, even if it has left the services
-  const mine=Object.keys(L).filter(k=>!byKey[k]&&!soonBy[k]&&L[k].x&&tidy(L[k].x.title||'').includes(n));
-  $('#sres').innerHTML=(first?games+films:films+games)+(mine.length?`<h2>Also on your lists</h2><div class="rows">${mine.map(k=>row(kept(k),state(k))).join('')}</div>`:'')+(Math.max(f.length,g.length)>umax?'<button class="btn wide" id="uall">Show more</button>':'')}
+  const mine=Object.keys(L).filter(k=>!byKey[k]&&!soonBy[k]&&L[k].x&&titleMatch(tidy(L[k].x.title||''),n)<9);
+  $('#sres').innerHTML=(guess?'<p class="cap" style="margin-top:10px">Nothing spelled quite like that. Showing the closest.</p>':'')+(first?games+films:films+games)+(mine.length?`<h2>Also on your lists</h2><div class="rows">${mine.map(k=>row(kept(k),state(k))).join('')}</div>`:'')+(Math.max(f.length,g.length)>umax?'<button class="btn wide" id="uall">Show more</button>':'')}
 
 /* Posters in rows */
 const scoreLine=x=>x.rt==null&&x.mc==null?'':`<span class="sl">${x.rt!=null?`<span aria-label="Rotten Tomatoes ${x.rt}%">${svg(x.rt>=60?'fresh':'rotten')}${x.rt}%</span>`:''}${x.mc!=null?`<span aria-label="Metacritic ${x.mc}">${svg('mcl')}${x.mc}</span>`:''}</span>`;
@@ -561,8 +601,8 @@ function home(){const P=window.Play,box=$('#hbody');
   const wait=learn();if(wait){wait.then(refresh);return}
   const watching=Object.keys(L).filter(k=>L[k].s==='watching'&&byKey[k]).sort((a,b)=>stamp(L[b])-stamp(L[a])).map(k=>byKey[k]);
   const late=watching.filter(x=>!x.d&&!x.err);if(late.length)Promise.all(late.map(det)).then(refresh);
-  const carry=[...watching.filter(x=>{const r=upNext(x);return!r||r.length}).map(x=>{const r=upNext(x);return tile(x,r?`S${r[0][0]} · E${r[0][1]}`:'Watching')}),...(P?.playing()||[]).map(x=>P.tile(x,'Playing'))];
-  const coming=dated().dated.slice(0,per()).map(a=>a.x?tile(a.x,shortDay(a.d),a.open):P.tile(a.g,shortDay(a.d)));
+  const carry=[...watching.filter(x=>{const r=upNext(x);return!r||r.length}).map(x=>{const r=upNext(x);const all=r?aired(x).reduce((a,q)=>a+q[1].length,0):0;return tile(x,r?`<span class="prog"><u style="width:${Math.max(4,(all-r.length)/all*100)}%"></u></span>Next S${r[0][0]} E${r[0][1]} · ${r.length} left`:'Watching')}),...(P?.playing()||[]).map(x=>P.tile(x,'Playing'))];
+  const coming=dated().dated.filter(a=>!a.behind).slice(0,per()).map(a=>a.x?tile(a.x,shortDay(a.d),a.open):P.tile(a.g,shortDay(a.d)));
   const fresh=items.filter(x=>mineOn(x)&&good(x)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&x.add).sort((a,b)=>b.add.localeCompare(a.add)||b.pop-a.pop);
   const newest=(fresh.length?fresh:items.filter(x=>mineOn(x)&&good(x)&&!L[x.k]?.s&&L[x.k]?.i!==-1&&x.rel<=today()).sort((a,b)=>b.rel.localeCompare(a.rel))).slice(0,per()).map(x=>tile(x,''));
   const n=Object.keys(L).filter(k=>news(k)).length;
@@ -584,9 +624,9 @@ function searchPage(){const q=$('#uq').value.trim(),box=$('#sbrowse');$('#sres')
   ${best.length?head2('Best on both sites','new','best')+`<div class="g3">${best.map(x=>tile(x,'')).join('')}</div>`:''}`}
 // Ways into Browse. They are set for this visit only; your own order and filters come back when you leave
 // Kept with your settings, so closing the app on one of these pages does not leave them behind
-function setPreset(n){U.was||={sort:U.sort,split:F.split,scope:U.scope};
-  if(n==='pop')U.sort='pop';if(n==='split')F.split=1;if(n==='added'){U.scope='mine';U.sort='add'}if(n==='mine')U.scope='mine';if(n==='best')U.sort='best';if(n==='new')U.sort='date'}
-function unPreset(){const w=U.was;if(!w)return;U.sort=w.sort;F.split=w.split;U.scope=w.scope;delete U.was;saveU();saveF()}
+function setPreset(n){U.was||={sort:U.sort,split:F.split,scope:U.scope,blank:U.blank};
+  if(n==='pop')U.sort='pop';if(n==='split')F.split=1;if(n==='added'){U.scope='mine';U.sort='add'}if(n==='mine')U.scope='mine';if(n==='best')U.sort='best';if(n==='new'){U.sort='date';U.blank=0}}
+function unPreset(){const w=U.was;if(!w)return;U.sort=w.sort;F.split=w.split;U.scope=w.scope;U.blank=w.blank;delete U.was;saveU();saveF()}
 function preset(n){go('new',n);if(n==='filters'){filters();$('#fd').showModal()}}
 
 function upnext(){if(here().id!=='tonight')return;
@@ -626,7 +666,8 @@ function dated(){const P=window.Play,day=today(),shows=followed(),late=shows.fil
   for(const x of shows){const eps=Object.entries(x.eps||{}).flatMap(([s,l])=>l.filter(e=>e[2]>=day).map(e=>[+s,e[0],e[2]])).filter(e=>e[0]>0).sort((a,b)=>a[2].localeCompare(b[2])||a[0]-b[0]||a[1]-b[1]);
     if(!eps.length)continue;const[s,n,d]=eps[0],same=eps.filter(e=>e[2]===d).length,more=eps.filter(e=>e[0]===s).length-same;
     const what=same>1?`season ${s}, ${same} episodes`:n===1?`season ${s} starts`:`season ${s}, episode ${n}`;
-    dated.push({id:x.k,d,x,name:x.title,what:what[0].toUpperCase()+what.slice(1),note:more>0?`${more} more to follow`:'',pic:poster(x,'w185'),open:`data-k="${x.k}"`})}
+    const u=upNext(x),l_=L[x.k],todo=u?u.length:!ticked(l_)&&l_.s==='want'?aired(x).reduce((a,q)=>a+q[1].length,0):0;
+    dated.push({id:x.k,d,x,behind:todo>2?todo:0,name:x.title,what:what[0].toUpperCase()+what.slice(1),note:more>0?`${more} more to follow`:'',pic:poster(x,'w185'),open:`data-k="${x.k}"`})}
   for(const g of P?.wanted?.()||[]){const a={id:'g'+g.id,d:g.d,g,name:g.n,what:'Game release',note:'',pic:P.cover(g),open:`data-gk="${g.id}"`};
     if(!g.d&&!g.plus)open.push({...a,what:'Game, no date announced yet'});else if(g.d>day&&g.d.endsWith('-12-31'))open.push({...a,d:'',what:`Game, due some time in ${g.d.slice(0,4)}`});else if(g.d>=day)dated.push(a)}
   for(const k of Object.keys(L)){const l=L[k];if(k[0]!=='m'||l.s!=='want')continue;const x=byKey[k],c=soonBy[k]?.cin||l.x?.cin;
@@ -640,7 +681,13 @@ function coming(box){if(!D){box.innerHTML=`<p class="note">${dataLost?'Films and
   const{dated:l,out,open,late}=dated();
   const line=a=>`<div class="row due">${a.pic}<div>${a.d?`<div class="when">${E(away_(a.d))}<small>${E(long(a.d))}</small></div>`:''}<button class="open" ${a.open}><span class="t">${E(a.name)}</span></button><div class="m">${E(a.what)}</div>${a.note?`<div class="m">${E(a.note)}</div>`:''}${a.x&&scored(a.x)?ticket(a.x):''}${a.d?`<div class="say"><button data-ics="${a.id}">Add to calendar</button></div>`:''}</div></div>`;
   const part=(t,l,cap='')=>l.length?`<h2>${t}</h2>${cap?`<p class="cap">${cap}</p>`:''}<div class="rows">${l.map(line).join('')}</div>`:'';
-  box.innerHTML=`${part('Your dates',l)||`<h2>Your dates</h2><p class="note">${late.length?'Checking your shows':'Nothing dated yet. New episodes of shows you watch, games on your playlist and cinema films you add will appear here.'}</p>`}
+  const front=l.filter(a=>!a.behind),later=l.filter(a=>a.behind).map(a=>({...a,note:`You have ${a.behind} episodes to watch first`}));
+  const f=front.find(a=>a.d),wide_=f&&(f.g?window.Play.wide(f.g):f.x?.d?.[8]?'https://image.tmdb.org/t/p/w780'+f.x.d[8]:f.x?.p?'https://image.tmdb.org/t/p/w500'+f.x.p:'');
+  if(f?.x&&!f.x.d&&!f.x.err)det(f.x).then(refresh);
+  const n=f?Math.round((Date.parse(f.d)-Date.parse(today()))/864e5):0;
+  const headline=f?`<button class="lead" ${f.open}>${wide_?`<img src="${E(wide_)}" alt="">`:''}<span><b>${n<=0?'Today':n===1?'Tomorrow':`${n} <small>days</small>`}</b><strong>${E(f.name)}</strong><span>${E(f.what)} · ${E(long(f.d))}</span></span></button>`:'';
+  box.innerHTML=`${headline}${part('Your dates',front)||`<h2>Your dates</h2><p class="note">${late.length?'Checking your shows':later.length?'Nothing coming for the shows you’re up to date with.':'Nothing dated yet. New episodes of shows you watch, games on your playlist and cinema films you add will appear here.'}</p>`}
+  ${part('Shows you’re behind on',later,'New episodes are coming, but you have some to catch up on first.')}
   ${l.length>1?'<button class="btn wide" data-ics="all">Add all to calendar</button>':''}
   ${part('In cinemas now, on your list',out)}${part('No date yet',open)}
   <button class="line" data-go="cinema">Films at the cinema<span>›</span></button>`}
@@ -696,15 +743,16 @@ addEventListener('touchstart',e=>{bx=e.target.closest?.('#bout')?[e.touches[0].c
 addEventListener('touchend',e=>{if(!bx)return;const dx=e.changedTouches[0].clientX-bx[0],dy=e.changedTouches[0].clientY-bx[1];bx=null;if(Math.abs(dx)>50&&Math.abs(dx)>1.5*Math.abs(dy))bStep(dx<0?1:-1)},{passive:true});
 // Search only what is yours: anything listed, watched, rated, turned down or owned
 function mySearch(q){const P=window.Play,n=tidy(q);
-  const films=Object.keys(L).filter(k=>{const l=L[k],x=known(k);return x&&(l.s||l.i||l.r||ticked(l)||seasonsRated(l).length)&&(tidy(x.title||'').includes(n)||byKey[k]?.no?.includes(n))}).sort((a,b)=>stamp(L[b])-stamp(L[a]));
+  const films=Object.keys(L).filter(k=>{const l=L[k],x=known(k);return x&&(l.s||l.i||l.r||ticked(l)||seasonsRated(l).length)&&rank({nt:tidy(x.title||''),no:byKey[k]?.no},n)<9}).sort((a,b)=>stamp(L[b])-stamp(L[a]));
   const games=P?.listed(q)||[],state=k=>{const t=said(L[k]);return t?`<div class="m"><b>${t}</b></div>`:''};
   const part=(t,l,draw)=>l.length?`<h2>${t}</h2><div class="rows">${l.slice(0,30).map(draw).join('')}</div>${l.length>30?'<p class="cap">Keep typing to narrow these down.</p>':''}`:'';
   return part('Films and TV',films,k=>row(kept(k),state(k)))+part('Games',games,x=>P.row(x))||'<p class="note">Nothing of yours by that name. The Search tab looks through everything.</p>'}
+const YI={films:'<path d="M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4"/>',series:'<path d="M3 7h18v12H3zM8 3l4 4 4-4"/>',games:'<path d="M7 8h10a5 5 0 0 1 4 8c-1 2-3 2-4 0l-1-1H8l-1 1c-1 2-3 2-4 0a5 5 0 0 1 4-8zM8 10v4M6 12h4M15 11h.01M18 13h.01"/>',owned:'<path d="M4 7h16v13H4zM8 7V4h8v3"/>',diary:'<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>',stats:'<path d="M5 20V11M12 20V4M19 20v-6M3 20h18"/>',flick:'<path d="M8 4h10v14H8zM5 7 3 8l4 12 9-2"/>',favs:'<path d="m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z"/>',critics:'<path d="M12 4v16M6 20h12M4 7h16M4 7l-2.5 6h5zM20 7l-2.5 6h5z"/>',hidden:'<circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/>',set:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
 function you(){const box=$('#ybody'),P=window.Play,q=$('#yq').value.trim();
   if(q){box.innerHTML=mySearch(q);return}
-  const{seen,rated}=ratedAll(),vs=versus(rated),avg=average(vs);
+  const{seen}=ratedAll();
   const count=f=>Object.keys(L).filter(k=>known(k)&&f(k,L[k])).length;
-  const line=(n,go,arg,num='')=>`<button class="line" data-go="${go}" data-arg="${arg}">${n}<span>${num} ›</span></button>`;
+  const line=(n,go,arg,num='')=>`<button class="ytile" data-go="${go}" data-arg="${arg}"><svg viewBox="0 0 24 24" aria-hidden="true">${YI[go==='list'?arg:go]}</svg>${num!==''?`<b>${num}</b>`:''}<span>${n}</span></button>`;
   // Your lists come first: what is waiting on your watchlist, then what you finished last
   const want=Object.keys(L).filter(k=>L[k].s==='want'&&known(k)).map(k=>({at:L[k].t||0,html:()=>tile(kept(k),'')})).sort((a,b)=>b.at-a.at),play=(P?.list('want')||[]).map(x=>({at:P.at(x),html:()=>P.tile(x,'')})).sort((a,b)=>b.at-a.at);
   const done=[...seen.filter(a=>a.l.s==='seen'&&!a.l.q).map(a=>({at:a.l.w||a.l.t||0,r:a.l.r,html:c=>tile(a.x,c)})),...(P?.diary()||[]).map(a=>({at:a.at||0,r:a.r,html:c=>P.tile(a.g,c)}))].sort((a,b)=>b.at-a.at);
@@ -712,25 +760,41 @@ function you(){const box=$('#ybody'),P=window.Play,q=$('#yq').value.trim();
   ${head2('Watchlist','list','watchlist')}${want.length?`<div class="g3">${want.slice(0,Math.max(6,per())).map(a=>a.html()).join('')}</div>`:'<p class="cap">Open any film or series and add it to your watchlist.</p>'}
   ${play.length?head2('Playlist','list','playlist')+`<div class="g3">${play.slice(0,per()).map(a=>a.html()).join('')}</div>`:''}
   ${done.length?head2('Recently watched and played','diary')+`<div class="g3">${done.slice(0,per()).map(a=>a.html(a.r?`<span class="me">${stars(a.r)}</span>`:'')).join('')}</div>`:''}
-  <div style="margin-top:14px">${line('Quick sort','flick','')}${line('Diary','diary','')}${line('Watchlist','list','watchlist',count((k,l)=>l.s==='want'))}${line('Playlist','list','playlist',P?.list('want').length||0)}${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Favourites','favs','')}${line('You against the critics','critics','',!vs.length?'':Math.abs(avg)<3?'About level':avg>0?'You score higher':'You score lower')}${line('Stats','stats','')}${line('Settings, backup and import','set','')}</div>`}
+  <h2>Your library</h2><div class="ygrid">${line('Films','list','films',count((k,l)=>k[0]==='m'&&hasSeen(k,l)))}${line('Series','list','series',count((k,l)=>k[0]==='t'&&hasSeen(k,l)))}${line('Games','list','games',(P?.list('playing').length||0)+(P?.played()||0))}${line('Owned and PS Plus','list','owned',P?.ownedCount()||0)}${line('Diary','diary','')}${line('Stats','stats','')}</div>
+  <h2>More</h2><div class="ygrid">${line('Quick sort','flick','')}${line('Favourites','favs','')}${line('You against the critics','critics','')}${line('Not for me','list','hidden',count((k,l)=>l.i===-1)+(P?.list('hidden').length||0))}${line('Settings and backup','set','')}</div>`}
 const recLine=(a,sub)=>`<div class="rec"><div><button class="open" ${a.open}>${E(a.n)}</button><div class="m">${a.kind}${sub?', '+sub:''}</div>${scoresOf(a)}</div><span class="me">${stars(a.r)}</span></div>`;
 // What you watched and played, newest first. The date is when you told Couch
-function diary(box){const P=window.Play,l=[];
-  for(const k in L){const v=L[k],x=byKey[k]||v.x;if(!x)continue;const a={x:{...x,k},open:`data-k="${k}"`};
+function diaryList(){const P=window.Play,l=[];
+  for(const k in L){const v=L[k],x=byKey[k]||v.x;if(!x)continue;const a={x:{...x,k},open:`data-k="${k}"`,note:v.note,len:k[0]==='m'?x.len:0};
     if(v.s==='seen'&&!v.q)l.push({...a,at:v.w||v.t,n:x.title,r:v.r||0});
-    for(const[n,r]of seasonsRated(v))l.push({...a,at:v.sd?.[n]||v.m||v.t,n:`${x.title}, season ${n}`,r})}
-  l.push(...(P?.diary()||[]));l.sort((a,b)=>(b.at||0)-(a.at||0));
-  let month='';box.innerHTML=l.length?`<p class="cap">Dated by when you told Couch.</p>${l.slice(0,300).map(a=>{const d=new Date(a.at||0),m=d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}),h=m===month?'':`<h2>${month=m}</h2>`;
-    return`${h}<button class="d" ${a.open}><span class="n">${d.getDate()}</span>${picOf(a)}<span><b>${E(a.n)}</b>${a.r?`<span class="me">${stars(a.r)}</span>`:''}${scoresOf(a)}</span></button>`}).join('')}`:'<p class="note">Films, seasons and games you finish appear here.</p>'}
+    for(const t of v.rw||[])l.push({...a,at:t,n:x.title,r:v.r||0,again:true});
+    for(const[n,r]of seasonsRated(v))l.push({...a,at:v.sd?.[n]||v.m||v.t,n:`${x.title}, season ${n}`,r,len:0})}
+  l.push(...(P?.diary()||[]));return l.sort((a,b)=>(b.at||0)-(a.at||0))}
+// What you watched and played, newest first
+function diary(box){const l=diaryList();
+  let month='';box.innerHTML=l.length?`<p class="cap">Dated by when you told Couch, unless you set the date. Open a title to change it.</p>${l.slice(0,300).map(a=>{const d=new Date(a.at||0),m=d.toLocaleDateString('en-GB',{month:'long',year:'numeric'}),h=m===month?'':`<h2>${month=m}</h2>`;
+    return`${h}<button class="d" ${a.open}><span class="n">${d.getDate()}</span>${picOf(a)}<span><b>${E(a.n)}</b>${a.r?`<span class="me">${stars(a.r)}</span>`:''}${a.again?'<small class="dnote">Watched again</small>':''}${a.note&&!a.again?`<small class="dnote">${E(a.note)}</small>`:''}${scoresOf(a)}</span></button>`}).join('')}`:'<p class="note">Films, seasons and games you finish appear here.</p>'}
+// A year at a time: how much, when, and the best of it
+let statYear=0;
+function yearPart(){const l=diaryList().filter(a=>a.at>864e5);if(!l.length)return'';
+  const years=[...new Set(l.map(a=>new Date(a.at).getFullYear()))].sort((a,b)=>b-a),y=years.includes(statYear)?statYear:years[0],mine=l.filter(a=>new Date(a.at).getFullYear()===y);
+  const months=Array.from({length:12},(_,i)=>mine.filter(a=>new Date(a.at).getMonth()===i).length),most=Math.max(1,...months),mins_=mine.reduce((s,a)=>s+(a.len||0),0);
+  const best=[],had=new Set();for(const a of [...mine].filter(a=>a.r).sort((a,b)=>b.r-a.r||b.at-a.at))if(!had.has(a.n)&&best.length<per()){had.add(a.n);best.push(a)}
+  return`<h2>Your year</h2>${years.length>1?`<div class="chips" style="margin-bottom:10px">${years.map(v=>`<button data-year="${v}" aria-pressed="${v===y}">${v}</button>`).join('')}</div>`:''}<p class="cap">${mine.length} in your ${y} diary${mins_>=60?`, including about ${Math.round(mins_/60)} hours of films`:''}.</p>
+  <div class="cols">${months.map((n,i)=>`<div>${n||''}<u style="height:${n/most*105}px"></u><span>${'JFMAMJJASOND'[i]}</span></div>`).join('')}</div>${best.length?`<p class="cap" style="margin-top:14px">Your best of ${y}</p><div class="g3">${best.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}, ${a.r} out of 10">${picOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>`:''}`}
+// Genres in order of how highly you score them
+function taste_(seen){const m={};for(const a of seen){const r=rating(a.l);if(r)for(const g of new Set((a.x.g||[]).map(g=>D.genres[g]).filter(Boolean)))(m[g]||=[]).push(r)}
+  const l=Object.entries(m).filter(q=>q[1].length>2).map(([g,r])=>[g,r.reduce((a,b)=>a+b,0)/r.length,r.length]).sort((a,b)=>b[1]-a[1]);
+  return l.length>1?`<h2>What you score highest</h2><p class="cap">Your average rating by genre, for genres with three or more rated.</p><div class="hb">${l.slice(0,8).map(([g,a,n])=>`<span>${E(g)}</span><i><u style="width:${a*10}%"></u></i><span>${Math.round(a*10)/10} <small>(${n})</small></span>`).join('')}</div>`:''}
 function record(){if(!D)return;const P=window.Play,{seen,rated}=ratedAll();
   const count=(n,t)=>`<div><b>${n}</b><span>${t}</span></div>`;
   const totals=`<div class="tot">${count(seen.filter(a=>a.k[0]==='m').length,'films watched')}${count(seen.filter(a=>a.k[0]==='t').length,'series watched')}${count(P?.played()||0,'games played')}</div>`;
-  const charts=shape(seen,rated);
-  if(!rated.length){$('#rbody').innerHTML=totals+'<p class="note">Rate a film, a season or a game, and your favourites and how you compare with the critics appear here.</p>'+charts;return}
+  const charts=taste_(seen)+shape(seen,rated),yr=yearPart();
+  if(!rated.length){$('#rbody').innerHTML=totals+yr+'<p class="note">Rate a film, a season or a game, and your favourites and how you compare with the critics appear here.</p>'+charts;return}
   const top=best_(rated).slice(0,per()>3?per()*2:9),vs=versus(rated),avg=average(vs);
   const apart=vs.filter(a=>Math.abs(a.d)>=15).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,8);
   const spread=[1,2,3,4,5,6,7,8,9,10].map(n=>[n,rated.filter(a=>Math.round(a.r)===n).length]),most=Math.max(1,...spread.map(q=>q[1]));
-  $('#rbody').innerHTML=`${totals}<h2>Your top rated</h2><div class="g3">${top.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}, ${a.r} out of 10">${picOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>
+  $('#rbody').innerHTML=`${totals}${yr}<h2>Your top rated</h2><div class="g3">${top.map(a=>`<button class="tile" ${a.open} aria-label="${E(a.n)}, ${a.r} out of 10">${picOf(a)}<small class="st">${stars(a.r)}</small></button>`).join('')}</div>
   <h2>Furthest from the critics</h2>${vs.length?`<p class="cap">${vs.length<3?'Rate a few more to see how you compare overall.':Math.abs(avg)<3?'On average you agree closely with the critics.':`On average you score ${Math.abs(avg)} points out of 100 ${avg>0?'above':'below'} the critics.`}</p>`:''}${apart.map(a=>recLine(a,`${a.d>0?'you liked it more':'you liked it less'} (${a.d>0?'+':''}${a.d})`)).join('')||'<p class="cap">Nothing where you and the critics are far apart.</p>'}
   <h2>How you rate</h2><div class="hist">${spread.map(([n,c])=>`<div title="${stars(n)}">${c||''}<u style="height:${c/most*60}px"></u></div>`).join('')}</div><div class="ends"><span>1</span><span>10</span></div>${charts}`}
 // Charts of what you have watched and played. One colour, with every value written beside its mark
@@ -798,7 +862,7 @@ function driveBox(){if(document.activeElement?.id==='gurl')return;$('#drivebox')
  :`<p class="note">${gst?E(gst):'Back up your films, TV and games to Google Drive automatically, and keep them the same on your iPhone and Mac.'}</p><details><summary>First-time setup, about 5 minutes on your Mac</summary><ol class="steps"><li><button class="btn" id="gcopy">Copy the script</button></li><li>Open <a style="color:inherit" target="_blank" rel="noopener" href="https://script.google.com/home/projects/create">a new Google script</a>, delete what is there, paste, and save.</li><li>Choose Deploy, then New deployment, then the type Web app. Set Execute as to Me and Who has access to Anyone, then Deploy.</li><li>Allow access when Google asks, then copy the web app address.</li></ol></details><div class="bar"><input class="fld half" style="flex-basis:220px" id="gurl" placeholder="Web app address or connection code" aria-label="Web app address or connection code" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn pri" id="gon">Connect</button></div>`}
 const copy=async(t,b,done)=>{try{await navigator.clipboard.writeText(t);b.textContent=done}catch{prompt('Copy this:',t)}};
 let cur=null;
-async function detail(k){const x=cur=byKey[k]||soonBy[k]||{g:[],...L[k]?.x,k,mask:0};$('#tdk').textContent=x.type==='t'?'Series':'Film';draw(x);if(!$('#td').open)$('#td').showModal();$('#tbody').scrollTop=0;
+async function detail(k){const x=cur=byKey[k]||soonBy[k]||{g:[],...L[k]?.x,k,mask:0};$('#tdk').textContent=x.title||'';$('#td').classList.remove('scrolled');draw(x);if(!$('#td').open)$('#td').showModal();$('#tbody').scrollTop=0;
  if(!x.d||x.type==='t'&&x.eps===undefined)await det(x);if(cur===x)draw(x)}
 function episodes(x,l,s,ns){const tick=n=>`<button data-ep="${s}:${n}" aria-label="Season ${s}, episode ${n} watched" aria-pressed="${seenEp(l,s,n)}">${n}</button>`,info=x.eps?.[s];
  if(!info)return`<div class="rate eps">${ns.map(tick).join('')}</div>`;
@@ -836,12 +900,17 @@ function synopsis(x,n){const ov=x.eps?.[0]?.find(q=>q[0]===n)?.[1],l=(x.eps?.[n]
 let srOpen='';
 function progress(x){if(x.type!=='t')return'';if(!x.d)return x.err?'<p class="m">Episodes need a connection.</p>':'';const l=L[x.k],all=aired(x);if(!all.length)return'';
  seasonScores(x);const r=upNext(x),open=r?.[0]?.[0],year=new Map((x.d[7]||[]).map(([n,y])=>[n,y]));
- return`<h2>Seasons</h2>${l?.s==='stopped'?'':nextLine(x)}<div class="act" style="margin:8px 0"><button class="btn" data-caught>I’ve seen everything released</button></div>${all.map(([s,ns])=>{const c=ns.filter(n=>seenEp(l,s,n)).length,v=l?.sr?.[s],key=x.k+':'+s,seen=l?.s==='seen'||c===ns.length||!!v;
- return`<div class="scard"><div class="shead"><b>Season ${s}</b><span>${[year.get(s),l?.s==='seen'||c===ns.length?'Watched':c?`${c} of ${ns.length} watched`:`${ns.length} episode${ns.length===1?'':'s'}`].filter(Boolean).join(' · ')}</span></div>
+ const cards=all.map(([s,ns])=>{const c=ns.filter(n=>seenEp(l,s,n)).length,v=l?.sr?.[s],key=x.k+':'+s,seen=l?.s==='seen'||c===ns.length||!!v;
+ return`<details class="scard" data-k2="s${s}" ${s===open||srOpen===key?'open':''}><summary class="shead"><b>Season ${s}</b><span>${[year.get(s),l?.s==='seen'||c===ns.length?'Watched':c?`${c} of ${ns.length} watched`:`${ns.length} episode${ns.length===1?'':'s'}`].filter(Boolean).join(' · ')}${v?` · <em>${v}/10</em>`:''}</span></summary>
  ${seasonScore(x,s)}<button class="btn srb" data-srate="${s}" aria-expanded="${srOpen===key}">${v?`Your score: <b>${v}/10</b>`:'Score this season'}</button>
  ${srOpen===key?`<div class="nums">${range(1,10).map(n=>`<button data-srv="${s}:${n}" aria-pressed="${v===n}">${n}</button>`).join('')}</div>${v?'<p class="sub">Tap your score again to clear it.</p>':''}`:''}
  ${seen?synopsis(x,s):''}
- <details data-s="${s}" ${s===open?'open':''}><summary>Episodes</summary><button class="btn" data-season="${s}">${c===ns.length?'Clear this season':'I’ve seen this whole season'}</button>${episodes(x,l,s,ns)}</details></div>`}).join('')}
+ <details data-k2="e${s}" ${s===open?'open':''}><summary>Episodes</summary><button class="btn" data-season="${s}">${c===ns.length?'Clear this season':'I’ve seen this whole season'}</button>${episodes(x,l,s,ns)}</details></details>`});
+ // Four seasons around the one you are on; the rest fold away
+ let shown=cards.join('');
+ if(cards.length>5){const at=all.findIndex(a=>a[0]===open),from=Math.max(0,Math.min(at<0?cards.length-4:at-1,cards.length-4)),fold=(l,k,t)=>l.length?`<details class="more" data-k2="${k}"><summary>Show ${l.length} ${t} season${l.length===1?'':'s'}</summary>${l.join('')}</details>`:'';
+  shown=fold(cards.slice(0,from),'early','earlier')+cards.slice(from,from+4).join('')+fold(cards.slice(from+4),'late','later')}
+ return`<h2>Seasons</h2>${l?.s==='stopped'?'':nextLine(x)}<div class="act" style="margin:8px 0"><button class="btn" data-caught>I’ve seen everything released</button></div><p class="cap">Tap a season for its scores, summary and episodes.</p>${shown}
  <p class="sub">Tapping an episode also ticks the ones before it in that season.${x.wk?.url&&Object.keys(x.wk.s).length?` Season scores are from <a target="_blank" rel="noopener" href="${E(x.wk.url)}">Wikipedia</a>.`:x.wk===null?' Looking for season scores.':x.wk&&!x.wk.off?' No season scores are listed for this series, so tap a name to look it up.':''}</p>`}
 function setProgress(change){const x=cur,was=L[x.k];
  if(was?.s!=='watching'){const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(was||{}),s:'watching',t:Date.now(),x:keep,a:base(x)};if(L[k].i===-1)delete L[k].i;U.tp=null}
@@ -855,19 +924,27 @@ function seasons(x){if(x.type!=='t')return'';let l=(x.d?.[7]||[]).slice();if(!l.
  const one=([n,y,e])=>`<div class="sea"><span>Season ${n}${y?`<small>${y}${e?`, ${e} episode${e===1?'':'s'}`:''}</small>`:''}</span>${rt?`<a target="_blank" rel="noopener" href="${E(rt)}/s${String(n).padStart(2,'0')}" aria-label="Season ${n} on Rotten Tomatoes">Rotten Tomatoes</a>`:'<i></i>'}${mc?`<a target="_blank" rel="noopener" href="${E(mc)}/season-${n}/" aria-label="Season ${n} on Metacritic">Metacritic</a>`:'<i></i>'}</div>`;
  return`<h2>Seasons</h2>${rt||mc?`<p class="sub" style="margin:0 0 6px">Tap for a season's score. To compare them all, open the series page above.</p>${l.slice(0,5).map(one).join('')}${l.length>5?`<details><summary>Earlier seasons</summary>${l.slice(5).map(one).join('')}</details>`:''}`:'<p class="sub" style="margin:0">Neither site has a page we can link to for this series.</p>'}`}
 function draw(x){const l=L[x.k],d=x.d||[],s=onSvc(x),q=encodeURIComponent(x.title),tm=`https://www.themoviedb.org/${x.type==='t'?'tv':'movie'}/${x.k.slice(1)}/watch?locale=`,loc=(s.find(v=>!v.other&&!v.uk)&&'IT')||(s.find(v=>!v.other)&&'GB')||s[0]?.r||shops(x)[0]?.r||'IT';
- const box=$('#tbody'),same=box.dataset.k===x.k&&box.querySelector('[data-s]'),was=same?[...box.querySelectorAll('details[data-s]')].map(e=>[e.dataset.s,e.open]):[],at=box.scrollTop;box.dataset.k=x.k;
+ const box=$('#tbody'),same=box.dataset.k===x.k&&box.querySelector('[data-k2]'),was=same?[...box.querySelectorAll('details[data-k2]')].map(e=>[e.dataset.k2,e.open]):[],at=box.scrollTop;box.dataset.k=x.k;
  const pic=d[8]?'https://image.tmdb.org/t/p/w780'+d[8]:'',trailer=/^[\w-]{6,20}$/.test(d[5]||'');
- $('#tbody').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}${trailer?`<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${d[5]}" aria-label="Watch trailer">▶</a>`:''}<div${!pic&&trailer?' style="padding-top:150px"':''}><div class="who"><div class="t">${E(x.title)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.map(g=>D.genres[g]).filter(Boolean).join(', '))}</p>`:''}${d[1]?.length?`<p class="m">${x.type==='t'?'Created':'Directed'} by <b>${E(d[1].join(' and '))}</b></p>`:''}${yours(l)}${x.cin?`<p class="m"><b>${E(cinLine(x.cin))}</b></p>`:''}</div>${poster(x,'w342')}</div></div>${big(x)}${x.type==='t'&&scored(x)?'<p class="sub">These scores cover the whole series. Each season’s are under Seasons.</p>':''}
+ $('#tbody').innerHTML=`<div class="banner ${pic?'pic':''}">${pic?`<img src="${E(pic)}" alt="">`:''}${trailer?`<a class="play" target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${d[5]}" aria-label="Watch trailer">▶</a>`:''}<div${!pic&&trailer?' style="padding-top:150px"':''}><div class="who"><div class="t">${E(x.title)}</div><p class="m">${E(meta(x))}</p>${x.g.length?`<p class="m">${E(x.g.map(g=>D.genres[g]).filter(Boolean).join(', '))}</p>`:''}${d[1]?.length?`<p class="m">${x.type==='t'?'Created':'Directed'} by <b>${E(d[1].join(' and '))}</b></p>`:''}${yours(l)}${x.cin?`<p class="m"><b>${E(cinLine(x.cin))}</b></p>`:''}</div>${poster(x,'w342')}</div></div>`;
+ const main=`${big(x)}${x.type==='t'&&scored(x)?'<p class="sub">These scores cover the whole series. Each season’s are under Seasons.</p>':''}
  <button class="btn pri yb" id="sheet">${said(l)||'＋ Rate, watched or watchlist'}</button>
- ${x.type==='t'&&tracked(l)?'<button class="btn wide" data-a="stopped">Drop this series</button>':''}
- ${d[0]?`<p>${E(d[0])}</p>`:x.err?'<p>The description needs a connection.</p>':''}${d[3]?`<p class="m">Original title: ${E(d[3])}</p>`:''}
+ ${x.type==='t'&&tracked(l)?'<button class="btn wide" data-a="stopped">Drop this series</button>':''}${l?.note?`<p class="unote">${E(l.note)}</p>`:''}`;
+ const about=`${d[0]?`<p>${E(d[0])}</p>`:x.err?'<p>The description needs a connection.</p>':''}${d[3]?`<p class="m">Original title: ${E(d[3])}</p>`:''}
  ${progress(x)}
- ${x.type==='t'&&x.d&&aired(x).length?'':seasons(x)}
- <h2>Where to watch</h2>${s.length?`<div class="act" style="margin-top:0">${s.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${v.other?` (${v.r==='US'?'US':'UK'}, not yours)`:''}</a>`).join('')}</div>`:`<p style="margin-top:0">${shops(x).length?'Not included with any listed service.':'Not on any listed service now.'}</p>`}${shops(x).length?['IT','GB','US'].map(r=>{const l=shops(x).filter(v=>v.r===r);return l.length?`<div class="m" style="margin-top:10px">Rent or buy in ${LAND[r]}</div><div class="act" style="margin-top:4px">${l.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${SHOP[v.k+v.r](q)}">${E(v.name)}</a>`).join('')}</div>`:''}).join('')+'<p class="sub">This costs extra, even with a subscription. The shop shows the price, and usually needs an account from that country.</p>':''}
- <p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm+loc}">Check availability on TMDB</a></p>
- ${d[2]?.length?`<h2>Cast</h2><p style="margin-top:0">${E(d[2].join(', '))}</p>`:''}`;
- for(const[s,o]of was){const e=box.querySelector(`details[data-s="${s}"]`);if(e)e.open=o}if(same)box.scrollTop=at;
- if($('#sd').open&&!$('#gd').open)sheet(x)}
+ ${x.type==='t'&&x.d&&aired(x).length?'':seasons(x)}`;
+ const cast=d[2]?.length?`<h2>Cast</h2><p style="margin-top:0">${E(d[2].join(', '))}</p>`:'',watch=toWatch(x,q,tm+loc);
+ $('#tbody').innerHTML+=matchMedia('(min-width:900px)').matches?`<div class="tcols"><div>${main}${about}</div><div>${watch}${cast}</div></div>`:main+watch+about+cast;
+ for(const[s,o]of was){const e=box.querySelector(`details[data-k2="${s}"]`);if(e)e.open=o}if(same)box.scrollTop=at;
+ if($('#sd').open&&!$('#gd').open&&!window.noting)sheet(x)}
+// One answer first: the services you have. Everything else is a tap away
+function toWatch(x,q,tm){const s=onSvc(x),mine=s.filter(v=>!v.other),other=s.filter(v=>v.other),shop=shops(x);
+ const go=(v,cls,extra='')=>`<a class="btn ${cls}" target="_blank" rel="noopener" href="${LINK[v.k](q)}">Open ${E(v.name)}${extra}</a>`;
+ const buy=shop.length?['IT','GB','US'].map(r=>{const l=shop.filter(v=>v.r===r);return l.length?`<div class="m" style="margin-top:10px">Rent or buy in ${LAND[r]}</div><div class="act" style="margin-top:4px">${l.map(v=>`<a class="btn" target="_blank" rel="noopener" href="${SHOP[v.k+v.r](q)}">${E(v.name)}</a>`).join('')}</div>`:''}).join('')+'<p class="sub">This costs extra, even with a subscription. The shop shows the price, and usually needs an account from that country.</p>':'';
+ const els=other.length?`<div class="m" style="margin-top:10px">On services you don’t have</div><div class="act" style="margin-top:4px">${other.map(v=>go(v,'',v.r==='US'?' (US)':' (UK)')).join('')}</div>`:'';
+ const label=[shop.length?'Rent or buy':'',other.length?`${other.length} service${other.length===1?'':'s'} you don’t have`:''].filter(Boolean).join(', ');
+ return`<h2>Where to watch</h2>${mine.length?`<div class="watch">${mine.map((v,i)=>go(v,i?'':'pri')).join('')}</div>`:`<p style="margin-top:0">${shop.length||other.length?'Not on your services.':'Not on any listed service now.'}</p>`}
+ <details class="more" data-k2="w"><summary>${label||'Check availability'}</summary>${buy}${els}<p class="m"><a target="_blank" rel="noopener" style="color:inherit" href="${tm}">Check availability on TMDB</a></p></details>`}
 // What you have already said, on the button
 const said=l=>{if(!l)return'';const t=[l.s==='seen'?'Watched':l.s==='watching'?'Watching':l.s==='stopped'?'Stopped watching':l.s==='want'?'On your watchlist':'',l.r&&l.s?stars(l.r):'',l.i===-1?'Not for me':''].filter(Boolean).join(' · ');return t?'✓ '+t:''};
 const ICON={seen:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',watching:'<path d="M7 4v16l13-8z"/>',want:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/>',stopped:'<circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/>',no:'<circle cx="12" cy="12" r="9"/><path d="m6 18 12-12"/>',own:'<path d="M4 7h16v13H4zM8 7V4h8v3"/>'};
@@ -875,14 +952,35 @@ const act=(icon,label,on,attr)=>`<button ${attr} aria-pressed="${!!on}"><svg vie
 // Ratings are tapped as numbers: every half step is its own button. Stored 1 to 10, shown as 0.5 to 5
 const fiveStars=(r,attr)=>`<div class="nums" role="group" aria-label="Your rating out of 10">${range(1,10).map(v=>`<button data-${attr}="${v}" aria-pressed="${r===v}">${v}</button>`).join('')}</div><p class="sub">${r?`Your rating: <b>${r} out of 10</b>. Tap it again to clear.`:'Your rating out of 10'}</p>`;
 function sheet(x){const l=L[x.k];
-  $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"')+act('stopped','Stopped',l?.s==='stopped','data-a="stopped"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}<button class="btn wide" data-close>Done</button>`;
+  $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"')+act('stopped','Stopped',l?.s==='stopped','data-a="stopped"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}${whenBox(l,l?.s==='seen')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
+const iso=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const dayTime=v=>new Date(v+'T12:00:00').getTime();
+// Shared with the games sheet. done: it has been watched or played, so it has a date
+function whenBox(l,done,game){if(!l?.s&&!l?.note)return'';
+ const at=l.q?0:l.w||l.t,now=Date.now(),v=at?iso(at):'',b=(k,n,on)=>`<button data-wd="${k}" aria-pressed="${!!on}">${n}</button>`,again=l.rw||[];
+ return`${done?`<p class="wlab">When did you ${game?'finish':'watch'} it?</p><div class="seg">${b('today','Today',v===iso(now))}${b('yday','Yesterday',v===iso(now-864e5))}${b('none','Not sure',l.q)}</div><label class="wdate">Or pick a date<input type="date" id="wdate" max="${iso(now)}" value="${v}"></label>
+ <button class="link" data-again>＋ ${game?'Played':'Watched'} it again today</button>${again.length?`<p class="sub">Again on ${again.map(t=>long(iso(t))).join(', ')}. <button class="link" data-unagain>Remove the last</button></p>`:''}`:''}
+ <label class="wlab" for="wnote">Your note (only you see it)</label><textarea id="wnote" class="fld" rows="2" maxlength="500">${E(l.note||'')}</textarea>`}
+// Applies a change to whatever the sheet is about, film, series or game
+function edit(f){if($('#gd').open){window.Play.edit(f);return}const x=cur,l=L[x?.k];if(!l)return;f(l);l.m=Date.now();saveL();draw(x);list();upd(x)}
+const setDay=t=>edit(l=>{if(t){l.w=t;delete l.q}else{l.q=1;delete l.w}});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.wd)setDay(d.wd==='today'?Date.now():d.wd==='yday'?Date.now()-864e5:0);
+ else if('again'in d)edit(l=>{const a=l.rw||[];if(!a.some(t=>iso(t)===iso(Date.now())))l.rw=[...a,Date.now()]});
+ else if('unagain'in d)edit(l=>{l.rw=(l.rw||[]).slice(0,-1);if(!l.rw.length)delete l.rw})});
+document.addEventListener('change',e=>{if(e.target.id==='wdate'){if(e.target.value)setDay(dayTime(e.target.value))}
+ // The sheet is left as it is, so that the tap that ended the typing still lands on its button
+ else if(e.target.id==='wnote'){window.noting=true;try{edit(l=>{const v=e.target.value.trim();if(v)l.note=v;else delete l.note})}finally{window.noting=false}}});
+Object.assign(window,{whenBox});
 // Rating something you have not marked yet marks it watched
 function rate(v){const x=cur;if(!['seen','watching','stopped'].includes(L[x.k]?.s))mark('seen');const l=L[x.k];l.r=l.r===v?0:v;l.m=Date.now();saveL();draw(x);list();upd(x)}
-function mark(a){const x=cur,l=L[x.k];if(a==='stopped'&&l?.s===a&&ticked(l))a='watching';if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr,sd:l.sd}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:l?.x||keep,a:base(x)};delete L[k].q;if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
+function mark(a){const x=cur,l=L[x.k];if(a==='stopped'&&l?.s===a&&ticked(l))a='watching';if(l?.s===a)L[x.k]={s:'',t:Date.now(),m:Date.now(),...(l.p?{p:l.p}:{}),...(l.r?{r:l.r}:{}),...(l.sr?{sr:l.sr,sd:l.sd}:{}),...(ticked(l)||l.sr?{x:l.x}:{}),...(l.i?{i:l.i,x:l.x}:{}),...(l.note?{note:l.note,x:l.x}:{}),...(l.rw?{rw:l.rw}:{}),...(l.w?{w:l.w}:{})};else{const{k,d,err,mask,g,buy,nt,ep,eps,...keep}=x;L[k]={...(l||{}),s:a,t:Date.now(),m:Date.now(),x:l?.x||keep,a:base(x)};delete L[k].q;if(a!=='seen'){if(L[k].i===-1)delete L[k].i;U.tp=null}}saveL();draw(x);list();if(F.hide)browse();else upd(x)}
 function upd(x){document.querySelectorAll(`#blist .row[data-row="${x.k}"]`).forEach(e=>e.outerHTML=row(x))}
 // The games script uses these too
 Object.assign(window,{stars,act,fiveStars});
+
+for(const[d,b]of[['#td','tbody'],['#gd','gdb']])document.addEventListener('scroll',e=>{if(e.target.id===b)$(d).classList.toggle('scrolled',e.target.scrollTop>200)},true);
 
 /* Quick sort: flick through titles you haven't said anything about. Right for the watchlist, up for seen, left for not for me, down to skip */
 let fType='all',fRate=null,fAsk=null,fAt=null,fPick=0,fStop=false,fLog=[],fDone=0,fPop={},fDrag=null;
@@ -1059,4 +1157,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=43"></script></body></html>
+<script src="games.js?v=44"></script></body></html>
