@@ -275,7 +275,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 46, 1 January 2027';
+const VERSION='Version 47, 2 January 2027';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -983,7 +983,7 @@ const act=(icon,label,on,attr)=>`<button ${attr} aria-pressed="${!!on}"><svg vie
 // Ratings are tapped as numbers: every half step is its own button. Stored 1 to 10, shown as 0.5 to 5
 const fiveStars=(r,attr)=>`<div class="nums" role="group" aria-label="Your rating out of 10">${range(1,10).map(v=>`<button data-${attr}="${v}" aria-pressed="${r===v}">${v}</button>`).join('')}</div><p class="sub">${r?`Your rating: <b>${r} out of 10</b>. Tap it again to clear.`:'Your rating out of 10'}</p>`;
 function sheet(x){const l=L[x.k];
-  $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"')+act('stopped','Stopped',l?.s==='stopped','data-a="stopped"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}${whenBox(l,l?.s==='seen')}<button class="btn wide" data-close>Done</button>`;
+  $('#sbody').innerHTML=`<div class="t">${E(x.title)}</div>${scoreLine(x).replace('class="sl"','class="sl" style="justify-content:center"')}<div class="acts">${act('seen','Watched',l?.s==='seen','data-a="seen"')}${x.type==='t'?act('watching','Watching',l?.s==='watching','data-a="watching"')+act('stopped','Stopped',l?.s==='stopped','data-a="stopped"'):''}${act('want','Watchlist',l?.s==='want','data-a="want"')}${act('no','Not for me',l?.i===-1,`data-say="${x.k}:-1"`)}</div>${fiveStars(l?.s&&l.r||0,'star')}${whenBox(l,x.type!=='t'&&l?.s==='seen')}<button class="btn wide" data-close>Done</button>`;
   if(!$('#sd').open)$('#sd').showModal()}
 const iso=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const dayTime=v=>new Date(v+'T12:00:00').getTime();
@@ -1195,4 +1195,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=45"></script></body></html>
+<script src="games.js?v=47"></script></body></html>
