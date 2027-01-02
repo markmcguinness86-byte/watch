@@ -230,6 +230,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
 .ygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ytile{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:3px;min-height:92px;padding:12px 10px;border:1px solid var(--line);background:var(--card);border-radius:14px;text-align:left;position:relative}.ytile svg{width:24px;height:24px;fill:none;stroke:var(--green);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:auto}.ytile b{position:absolute;top:10px;right:12px;font-size:20px}.ytile span{font-size:13.5px;font-weight:600;line-height:1.25}
 @media (min-width:760px){.ygrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media (min-width:900px){#td{width:min(1040px,94vw)}.tcols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:0 28px;align-items:start}#td .banner>img{height:300px}#td .banner.pic>div{padding-top:240px}}
+.fsea b small{font-weight:400;color:var(--soft);font-size:13px;margin-left:6px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <g id="leaf"><path d="M20 11c-2-3-6-4-9-2 3 0 4 2 5 4-2 0-4 1-5 3 3-1 6-1 9-3 3 2 6 2 9 3-1-2-3-3-5-3 1-2 2-4 5-4-3-2-7-1-9 2z" fill="#2E8B45"/><path d="M19 12c0-3 .6-5 2.6-7l2 1.300c-1.700 1.700-2.300 3.300-2.300 5.700z" fill="#1F6B33"/></g>
@@ -275,7 +276,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 47, 2 January 2027';
+const VERSION='Version 48, 2 January 2027';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -930,9 +931,9 @@ function synopsis(x,n){const ov=x.eps?.[0]?.find(q=>q[0]===n)?.[1],l=(x.eps?.[n]
   return text?`<button class="syn" data-fsyn aria-label="What happens in season ${n}">${text}</button>`:''}
 let srOpen='';
 function progress(x){if(x.type!=='t')return'';if(!x.d)return x.err?'<p class="m">Episodes need a connection.</p>':'';const l=L[x.k],all=aired(x);if(!all.length)return'';
- seasonScores(x);const r=upNext(x),open=r?.[0]?.[0],year=new Map((x.d[7]||[]).map(([n,y])=>[n,y]));
+ seasonScores(x);const r=upNext(x),open=r?.[0]?.[0];
  const cards=all.map(([s,ns])=>{const c=ns.filter(n=>seenEp(l,s,n)).length,v=l?.sr?.[s],key=x.k+':'+s,seen=l?.s==='seen'||c===ns.length||!!v;
- return`<details class="scard" data-k2="s${s}" ${s===open||srOpen===key?'open':''}><summary class="shead"><b>Season ${s}</b><span>${[year.get(s),l?.s==='seen'||c===ns.length?'Watched':c?`${c} of ${ns.length} watched`:`${ns.length} episode${ns.length===1?'':'s'}`].filter(Boolean).join(' · ')}${v?` · <em>${v}/10</em>`:''}</span></summary>
+ return`<details class="scard" data-k2="s${s}" ${s===open||srOpen===key?'open':''}><summary class="shead"><b>Season ${s}</b><span>${[aired_on(x,s),l?.s==='seen'||c===ns.length?'Watched':c?`${c} of ${ns.length} watched`:`${ns.length} episode${ns.length===1?'':'s'}`].filter(Boolean).join(' · ')}${v?` · <em>${v}/10</em>`:''}</span></summary>
  ${seasonScore(x,s)}<button class="btn srb" data-srate="${s}" aria-expanded="${srOpen===key}">${v?`Your score: <b>${v}/10</b>`:'Score this season'}</button>
  ${srOpen===key?`<div class="nums">${range(1,10).map(n=>`<button data-srv="${s}:${n}" aria-pressed="${v===n}">${n}</button>`).join('')}</div>${v?'<p class="sub">Tap your score again to clear it.</p>':''}`:''}
  ${seen?synopsis(x,s):''}
@@ -1060,8 +1061,10 @@ function fHow(c){const x=c.x,l=aired(x),loading=!x.d&&!x.err;
   let how=loading?'<p class="note">Loading the seasons</p>':'<p class="note">The seasons need a connection.</p>';
   if(l.length){const[s,ns]=l.find(q=>q[0]===fAt?.s)||l[0],e=ns.includes(fAt?.e)?fAt.e:ns.at(-1);fAt={s,e};
     how=`<p class="sub">${fStop?'Which season did you stop in?':'Or only up to here. Which season did you get to?'}</p>${l.map(([n,eps])=>{const on=n===s;
-      return`<div class="fsea ${on?'on':''}"><button data-fseason="${n}" aria-pressed="${on}"><b>Season ${n}</b>${fAbout(x,n)}</button>${on?`<div class="fupto"><label>Up to episode<select class="fld" id="fe">${eps.map(v=>`<option ${v===e?'selected':''}>${v}</option>`).join('')}</select></label><button class="btn pri" data-fh="upto">${fStop?'I stopped here':'I’ve watched up to here'}</button></div>`:''}</div>`}).join('')}`}
+      return`<div class="fsea ${on?'on':''}"><button data-fseason="${n}" aria-pressed="${on}"><b>Season ${n}${aired_on(x,n)?` <small>${aired_on(x,n)}</small>`:''}</b>${fAbout(x,n)}</button>${on?`<div class="fupto"><label>Up to episode<select class="fld" id="fe">${eps.map(v=>`<option ${v===e?'selected':''}>${v}</option>`).join('')}</select></label><button class="btn pri" data-fh="upto">${fStop?'I stopped here':'I’ve watched up to here'}</button></div>`:''}</div>`}).join('')}`}
   return`<div class="frate">${fPic(c)}<div class="t">${E(x.title)}</div><p class="m">${fStop?'Where did you stop?':'How much have you watched?'}</p>${fStop?`<button class="btn wide" data-fh="all">Not sure, just stopped</button>${how}`:`<button class="btn pri wide" data-fh="all">All of it</button>${how}`}<button class="link" data-fh="cancel">Cancel</button></div>`}
+// The day a season's first episode went out, or only its year when the episodes aren't listed
+function aired_on(x,n){const d=x.eps?.[n]?.map(e=>e[2]).filter(Boolean).sort()[0];return d?long(d):x.d?.[7]?.find(q=>q[0]===n)?.[1]||''}
 // What a season is about, to jog your memory: its own description, or how it opens. Never how it ends
 function fAbout(x,n){const t=x.eps?.[0]?.find(q=>q[0]===n)?.[1]||x.eps?.[n]?.find(q=>q[3])?.[3];return t?`<span>${E(t)}</span>`:''}
 function fHave(how){const c=fAsk;if(!c)return;fAsk=null;
@@ -1195,4 +1198,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=47"></script></body></html>
+<script src="games.js?v=48"></script></body></html>
