@@ -136,6 +136,8 @@ nav button[aria-current=page] .badge{background:var(--on);color:var(--green)}
 .epi button[aria-pressed=true]{background:var(--green);color:var(--on);border-color:transparent}
 .epi b{display:block;font-weight:600}.epi span{font-size:13.5px;color:var(--soft)}.db .epi p{margin-top:4px;font-size:14.5px}
 /* discover */
+.feps{text-align:left;margin-top:8px}.feps summary{cursor:pointer;color:var(--green);font-weight:600;padding:10px 0}.feps summary small{font-weight:400;color:var(--soft);margin-left:6px}.feps .feps{margin:0 0 0 2px}.feps .feps summary{color:inherit;border-top:1px solid var(--line)}
+.fep{padding:10px 0;border-top:1px solid var(--line)}.fep b{display:block;font-weight:600}.fep span{display:block;font-size:13.5px;color:var(--soft)}.fep p{margin:4px 0 0;font-size:14.5px}
 .fwhy{font-size:14px;font-weight:600;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .fchips{justify-content:center;margin-bottom:12px}.fsub{text-align:center}
 .deck{position:relative;width:clamp(120px,calc((100dvh - 455px - env(safe-area-inset-top)) * .667),300px);max-width:100%;aspect-ratio:2/3;margin:0 auto}.fc{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:var(--card)}
@@ -277,7 +279,7 @@ details.scard>summary.shead{list-style:none;cursor:pointer;min-height:44px;align
 <dialog id="sd" aria-label="Your say"><div class="db" id="sbody"></div></dialog>
 <dialog class="sheet" id="td" aria-label="Title details"><div class="dh"><h2 id="tdk"></h2><button class="btn" data-close>Close</button></div><div class="db" id="tbody"></div></dialog>
 <script>
-const VERSION='Version 49, 2 January 2027';
+const VERSION='Version 50, 2 January 2027';
 const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 const F0={svc:[],rtT:'',mcT:'',rt:0,mc:0,any:0,split:0,g:[],len:0,year:0,eng:0,hide:0};
@@ -1067,21 +1069,30 @@ function flick(box){if(!D){box.innerHTML='<p class="note">Loading films and TV</
   // The one you went back to is shown first, whatever tab or order you are in now
   if(fBack){if(fBack.k!==c?.k)behind=c;c=fBack}
   fCard=c||null;fKeep=behind||null;
+  if(c&&fOpenFor!==c.k){fOpen.clear();fOpenFor=c.k}
   if(!c){box.innerHTML=chips+`<p class="note">${fType==='g'&&window.Play?.status()||'You’ve been through everything here.'}</p>`+under;return}
   const i=fInfo(c);
   box.innerHTML=`${chips}<div class="deck">${behind?`<div class="fc back" aria-hidden="true">${fPic(behind)}</div>`:''}<div class="fc" id="fc">${fPic(c)}<b class="stamp" id="fstamp"></b></div></div>
   <div class="finfo"><button class="open t" ${c.g?`data-gk="${c.g.id}"`:`data-k="${c.k}"`}>${E(i.name)}</button><div class="m">${E(i.line.filter(Boolean).join(' · '))}</div>${i.score}${fWhy(c)?`<div class="fwhy">${E(fWhy(c))}</div>`:''}</div>
-  <div class="fbtns ${c.g||c.x.type==='t'?'five':''}">${[['no','✕','Not for me'],['skip','↓','Skip'],...(c.g||c.x.type==='t'?[['stop','■','Stopped']]:[]),['seen','✓',c.g?'Played':'Watched'],['want','＋',c.g?'Playlist':'Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div><button class="fsyn" id="fsyn" data-fsyn hidden></button>${under}`;fSyn(c,behind)}
+  <div class="fbtns ${c.g||c.x.type==='t'?'five':''}">${[['no','✕','Not for me'],['skip','↓','Skip'],...(c.g||c.x.type==='t'?[['stop','■','Stopped']]:[]),['seen','✓',c.g?'Played':'Watched'],['want','＋',c.g?'Playlist':'Watchlist']].map(([v,s,n])=>`<button data-fl="${v}"><i>${s}</i>${n}</button>`).join('')}</div><button class="fsyn" id="fsyn" data-fsyn hidden></button>${c.x?.type==='t'?'<div id="feps"></div>':''}${under}`;fSyn(c,behind)}
 // The text arrives after the card, so fill it in place rather than redraw under a swipe
 function fSyn(c,next){const put=()=>{const el=$('#fsyn'),t=c.g?c.g.sum:c.x.d?.[0];if(el&&fCard===c&&t){el.textContent=t;el.hidden=false}};
-  put();if(!c.g&&!c.x.d)det(c.x).then(put);if(next&&!next.g&&!next.x.d)det(next.x)}
+  const eps=()=>{const el=$('#feps');if(el&&fCard===c)el.innerHTML=fEpisodes(c.x)};
+  put();eps();if(!c.g&&(!c.x.d||c.x.type==='t'&&c.x.eps===undefined))det(c.x).then(()=>{put();eps()});if(next&&!next.g&&!next.x.d)det(next.x)}
+// Episode summaries, as on the series page but only to read. Kept open through a redraw, until you move to another series
+const fOpen=new Set();let fOpenFor='';
+const fFold=(key,head,body)=>`<details class="feps" data-fk="${key}" ${fOpen.has(key)?'open':''}><summary>${head}</summary>${body}</details>`;
+const fList=(x,n,ns)=>(x.eps?.[n]||[]).filter(e=>ns.includes(e[0])).map(([e,name,date,text])=>`<div class="fep"><b>${e}. ${E(name||'Episode '+e)}</b><span>${date?long(date):''}</span><p>${E(text||'No summary available.')}</p></div>`).join('');
+function fEpisodes(x){if(!x.eps)return'';const l=aired(x).filter(([n])=>x.eps[n]);
+  return l.length?fFold('all','Episode synopses',l.map(([n,ns])=>fFold('s'+n,`Season ${n}${aired_on(x,n)?` <small>${aired_on(x,n)}</small>`:''}`,fList(x,n,ns))).join('')):''}
+document.addEventListener('toggle',e=>{const k=e.target.dataset?.fk;if(k)e.target.open?fOpen.add(k):fOpen.delete(k)},true);
 // A series asks how far you have got: all of it, or up to a season and episode
 function fHow(c){const x=c.x,l=aired(x),loading=!x.d&&!x.err;
   if(loading||x.eps===undefined&&!x.err)det(x).then(()=>{if(fAsk===c&&here().id==='flick')refresh()});
   let how=loading?'<p class="note">Loading the seasons</p>':'<p class="note">The seasons need a connection.</p>';
   if(l.length){const[s,ns]=l.find(q=>q[0]===fAt?.s)||l[0],e=ns.includes(fAt?.e)?fAt.e:ns.at(-1);fAt={s,e};
     how=`<p class="sub">${fStop?'Which season did you stop in?':'Or only up to here. Which season did you get to?'}</p>${l.map(([n,eps])=>{const on=n===s;
-      return`<div class="fsea ${on?'on':''}"><button data-fseason="${n}" aria-pressed="${on}"><b>Season ${n}${aired_on(x,n)?` <small>${aired_on(x,n)}</small>`:''}</b>${fAbout(x,n)}</button>${on?`<div class="fupto"><label>Up to episode<select class="fld" id="fe">${eps.map(v=>`<option ${v===e?'selected':''}>${v}</option>`).join('')}</select></label><button class="btn pri" data-fh="upto">${fStop?'I stopped here':'I’ve watched up to here'}</button></div>`:''}</div>`}).join('')}`}
+      return`<div class="fsea ${on?'on':''}"><button data-fseason="${n}" aria-pressed="${on}"><b>Season ${n}${aired_on(x,n)?` <small>${aired_on(x,n)}</small>`:''}</b>${fAbout(x,n)}</button>${on?`<div class="fupto"><label>Up to episode<select class="fld" id="fe">${eps.map(v=>`<option ${v===e?'selected':''}>${v}</option>`).join('')}</select></label><button class="btn pri" data-fh="upto">${fStop?'I stopped here':'I’ve watched up to here'}</button></div>${x.eps?.[n]?fFold('h'+n,'Episode synopses',fList(x,n,eps)):''}`:''}</div>`}).join('')}`}
   return`<div class="frate">${fPic(c)}<div class="t">${E(x.title)}</div><p class="m">${fStop?'Where did you stop?':'How much have you watched?'}</p>${fStop?`<button class="btn wide" data-fh="all">Not sure, just stopped</button>${how}`:`<button class="btn pri wide" data-fh="all">All of it</button>${how}`}<button class="link" data-fh="cancel">Cancel</button></div>`}
 // The day a season's first episode went out, or only its year when the episodes aren't listed
 function aired_on(x,n){const d=x.eps?.[n]?.map(e=>e[2]).filter(Boolean).sort()[0];return d?long(d):x.d?.[7]?.find(q=>q[0]===n)?.[1]||''}
@@ -1218,4 +1229,4 @@ unPreset();segs();syncBox();show();driveBox();get().then(()=>{getSoon();sync();d
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();if(!document.hidden&&D&&Date.now()-Date.parse(D.updated)>25*36e5&&!document.querySelector('dialog[open]')&&Date.now()-(get.t||0)>6e5){get.t=Date.now();get()}});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="games.js?v=49"></script></body></html>
+<script src="games.js?v=50"></script></body></html>
