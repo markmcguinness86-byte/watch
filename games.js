@@ -94,8 +94,9 @@ window.Play={status,row,rank,cover,tile,score,say,scoreLine:scoreLine_,
   page:(view,box)=>{GU.view=view||GU.view||'new';draw_(box)},
   // Recommended: close to what you liked, not yet played, and well reviewed
   recs:n=>{if(!G)return[];const T=taste(),all=G.items.filter(x=>{const e=entry(x.id);return T.rec[x.id]>0&&out(x)&&good(x)&&!e.s&&!e.i&&!e.r}).map(x=>[T.appeal(x),x]).sort((a,b)=>b[0]-a[0]).map(a=>a[1]);return window.vary(all,x=>T.why[x.id]?.[0],n).map(x=>[x,T.because(x.id)])},
-  // For Quick sort: the best-known games you have said nothing about
+  // For Discover: the best-known games you have said nothing about, and what you seem to like
   key:x=>gk(x.id),
+  taste,
   deck:()=>{if(!G)return[];if(!deck_||deck_.of!==G)deck_={of:G,l:G.items.filter(x=>x.c&&x.d&&x.d<=today()).sort((a,b)=>b.pop-a.pop)};
     return deck_.l.filter(x=>{const e=entry(x.id);return!e.s&&!e.i&&!e.r&&!e.sk})},
   flick:(x,a)=>{if(a==='skip'){change(x.id,l=>{l.sk=1});return()=>change(x.id,l=>{l.sk=0})}
